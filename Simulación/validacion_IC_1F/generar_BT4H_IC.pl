@@ -261,6 +261,43 @@ sub _barra {
   return { pts => [[$n->[0], $y]], br => [ $hoja, _barra($y, @resto) ] };
 }
 
+# ---- Mascaras: icono dibujado con Lua (MaskDisplayLang 2) ----
+sub mascara {
+  my ($c, $lua) = @_;
+  my @c = grep { !(!$_->{c} && $_->{k} =~ /^MaskDisplay(Lang)?$/) } @{ $c->{c} };
+  my ($i) = grep { !$c[$_]{c} && $c[$_]{k} eq 'MaskIconFrame' } 0 .. $#c;
+  splice @c, $i, 0, { k => 'MaskDisplay', s => $lua }, { k => 'MaskDisplayLang', s => '2' };
+  $c->{c} = \@c;
+}
+sub lua { join('\n', @_) }
+# IC: el simbolo del inversor (cuadro con diagonal, continua arriba a la izquierda, alterna abajo a la derecha)
+my @sx = map { 8 + 3.5 * $_ } 0 .. 8;  my @sy = map { 30 - 7 * sin(3.14159265 * $_ / 4) } 0 .. 8;
+our $ICONO_IC = lua(
+  "Icon:line({-45, 45, 45, -45, -45}, {-45, -45, 45, 45, -45})",
+  "Icon:line({-45, 45}, {45, -45})",
+  "Icon:line({-36, -12}, {-31, -31})",
+  "Icon:line({-36, -12}, {-24, -24})",
+  'Icon:line({' . join(', ', map { sprintf '%.1f', $_ } @sx) . '}, {' . join(', ', map { sprintf '%.1f', $_ } @sy) . '})',
+  "Icon:text(-75, 0, 'DC+')", "Icon:text(-75, 40, 'DC-')",
+  "Icon:text(82, -40, 'L')", "Icon:text(82, -10, 'N')",
+  "Icon:text(0, 58, 'IC monofasico')");
+our $ICONO_PR = lua(
+  "Icon:text(0, -20, 'Control del IC')",
+  "Icon:text(0, 0, 'PLL + PR 50 Hz')",
+  "Icon:text(0, 20, 'grid-following, Q = 0')",
+  "Icon:text(-15, -50, 'P*')", "Icon:text(-45, 52, 'v*')", "Icon:text(15, 50, 'med.')");
+# Micro-red: fuente (bateria) detras de R_th, con el bus DC (condensador) en bornes
+our $ICONO_MR = lua(
+  "Icon:line({-42, -18}, {-4, -4})", "Icon:line({-36, -24}, {4, 4})",
+  "Icon:line({-30, -30, -12}, {-4, -20, -20})",
+  "Icon:line({-12, -9, -3, 3, 9, 15, 18}, {-20, -26, -14, -26, -14, -26, -20})",
+  "Icon:line({18, 60}, {-20, -20})",
+  "Icon:line({-30, -30, 60}, {4, 20, 20})",
+  "Icon:line({40, 40}, {-20, -4})", "Icon:line({32, 48}, {-4, -4})",
+  "Icon:line({32, 48}, {4, 4})", "Icon:line({40, 40}, {4, 20})",
+  "Icon:text(0, -38, 'Micro-red DC')", "Icon:text(-30, 32, 'V_th')",
+  "Icon:text(3, -6, 'R_th')");
+
 # =============================================================================
 #  Nivel superior: S/E, alimentador de 4 hilos, cargas, IC en la fase a
 # =============================================================================
@@ -326,6 +363,8 @@ set_attr($ic, 'Position', "[$xIC, $yIC]");
 my $pr = clonar($TPL{'Primario IC (g-f)'});
 my ($xPR, $yPR) = ($xIC + 15, 170);
 set_attr($pr, 'Position', "[$xPR, $yPR]");
+mascara($ic, $ICONO_IC);
+mascara($pr, $ICONO_PR);
 push @top, $ic, $pr,
   nuevo('Clock_plan', name => 'Reloj', x => 880, y => 60, show => 'off'),
   nuevo('Consigna P* (IC)', name => 'Consigna P_IC', x => 960, y => 60, show => 'on', p => { x => 't_ic1', 'f(x)' => 'P_IC1' }),
@@ -339,21 +378,25 @@ push @top, $ic, $pr,
   goto_('G_ic_P5', 'Pdc_IC', $xIC + 160, $yIC + 20),
   sig('IC', 5, 'G_ic_P5', 1);
 
-# ---- Lado DC: la Micro-red vista desde el IC (equivalente de Thevenin) ----
-my ($xC, $xR, $xV) = ($xIC - 160, $xIC - 230, $xIC - 300);
-my ($yDp, $yDn) = ($yIC - 40, $yIC + 70);
-push @top,
-  nuevo('constant', name => 'V_th', x => $xV - 55, y => $yIC + 15, show => 'on', lab => 'south', p => { Value => 'V_th' }),
-  nuevo('Fuente promedio v_inv', name => 'Fuente Vth', x => $xV, y => $yIC + 15, dir => 'up', show => 'on', lab => 'west'),
-  nuevo('R_f', name => 'Rth', x => $xR, y => $yDp, dir => 'right', show => 'on', lab => 'north', p => { R => 'R_th' }),
-  nuevo('C_bus', name => 'C_bus', x => $xC, y => $yIC + 15, dir => 'up', show => 'on', lab => 'east', p => { v_init => 'V_th' }),
+# ---- Lado DC: la Micro-red vista desde el IC (equivalente de Thevenin), con mascara ----
+my @mr_in = (
+  nuevo('DC+', name => 'DC+', x => 420, y => 120, dir => 'left', show => 'on', p => { Index => 1 }),
+  nuevo('DC+', name => 'DC-', x => 420, y => 260, dir => 'left', show => 'on', p => { Index => 2 }),
+  nuevo('constant', name => 'V_th', x => 90, y => 190, show => 'on', lab => 'south', p => { Value => 'V_th' }),
+  nuevo('Fuente promedio v_inv', name => 'Fuente Vth', x => 160, y => 190, dir => 'up', show => 'on', lab => 'west'),
+  nuevo('R_f', name => 'Rth', x => 240, y => 120, dir => 'right', show => 'on', lab => 'north', p => { R => 'R_th' }),
+  nuevo('C_bus', name => 'C_bus', x => 330, y => 190, dir => 'up', show => 'on', lab => 'east', p => { v_init => 'V_th' }),
   sig('V_th', 1, 'Fuente Vth', 3),
-  cab('Fuente Vth', 1, 'Rth', 2, [$xV, $yDp]),
-  conn('Wire', 'Rth', 1, { pts => [[$xC, $yDp]], br => [ { dst => ['C_bus', 1] },
-        { pts => [[$xIC - 130, $yDp], [$xIC - 130, $yIC]], dst => ['IC', 1] } ] }),
-  conn('Wire', 'Fuente Vth', 2, { pts => [[$xV, $yDn]], br => [
-        { pts => [[$xC, $yDn]], br => [ { dst => ['C_bus', 2] },
-          { pts => [[$xIC - 130, $yDn], [$xIC - 130, $yIC + 40]], dst => ['IC', 2] } ] } ] });
+  cab('Fuente Vth', 1, 'Rth', 2, [160, 120]),
+  conn('Wire', 'Rth', 1, { pts => [[330, 120]], br => [ { dst => ['C_bus', 1] }, { dst => ['DC+', 1] } ] }),
+  conn('Wire', 'Fuente Vth', 2, { pts => [[160, 260]], br => [
+        { pts => [[330, 260]], br => [ { dst => ['C_bus', 2] }, { dst => ['DC-', 1] } ] } ] }),
+  nota(250, 40, titulo('Micro-red DC vista desde el IC', $COL{sec}), linea('V_dc = V_th &minus; R_th i_dc &middot; R_th = droop de la BESS')),
+);
+my $MR = subsistema('Micro-red a1', $xIC - 250, $yIC + 20, '[-60, -50; 60, 50]',
+                    [ ['Port', [60, -20], 'right'], ['Port', [60, 20], 'right'] ], \@mr_in);
+mascara($MR, $ICONO_MR);
+push @top, $MR, cab('Micro-red a1', 1, 'IC', 1), cab('Micro-red a1', 2, 'IC', 2);
 
 # ---- Mediciones de un ciclo y calculo fasorial (subsistema) ----
 my @med;
@@ -451,9 +494,6 @@ push @top,
 
 # ---- Recuadros y textos ----
 push @top,
-  zona(40, 250, 230, 760, $COL{red}), zona(245, 250, 500, 560, $COL{red}), zona(515, 250, 840, 670, $COL{red}),
-  zona($xV - 95, 345, $xIC - 115, 515, $COL{sec}), zona($xIC - 110, 345, $xIC + 160, 515, $COL{prim}),
-  zona(860, 20, $xIC + 160, 290, $COL{prim}), zona(1530, 60, 1880, 860, $COL{gris}),
   nota(450, 30, titulo('Alimentador BT trif&aacute;sico de 4 hilos con un IC en la fase a', '#263238', 14),
        linea('Tesis de Mag&iacute;ster &middot; USACH &middot; validaci&oacute;n del IC conectado fase-neutro')),
   nota(135, 235, titulo('Subestaci&oacute;n', $COL{red}), linea('400/230 V, estrella a tierra')),
@@ -461,8 +501,7 @@ push @top,
   nota(690, 235, titulo('Final del alimentador (PCC)', $COL{red}), linea('cargas monof&aacute;sicas no gestionadas')),
   nota(410, 600, linea('<b>neutro</b>', $COL{red})),
   nota(610, 700, linea('V_n: tensi&oacute;n del neutro lejano respecto de la tierra de la S/E', $COL{red})),
-  nota($xV + 70, 540, titulo('Micro-red (equivalente de Th&eacute;venin)', $COL{sec}), linea('V_dc = V_th &minus; R_th i_dc')),
-  nota($xIC + 70, 560, titulo('IC de la fase a', $COL{prim}), linea('inversor promedio + filtro R_f, L_f')),
+  nota($xIC, 570, titulo('IC de la fase a', $COL{prim}), linea('doble clic: inversor promedio + filtro R_f, L_f')),
   nota(1050, 270, titulo('Control de corriente del IC', $COL{prim}), linea('PLL (SOGI) &middot; i_ac* = 2P* sin&theta;/V &middot; PR a 50 Hz')),
   nota(1150, 680, titulo('C&oacute;mo leer la simulaci&oacute;n', $COL{gris}),
        linea('1. Scope <b>Cabecera</b>: con P_IC = 1850 W la fase a queda en el promedio de las tres.'),
@@ -531,25 +570,31 @@ my @ini = (
   '%% Admitancia de la rama: Y_k = G_k/(1 + Z_l G_k).  Neutro lejano (Millman):',
   '%%   V_N = sum(Y_k E_k) / (sum(Y_k) + 1/Z_n),   I_k = Y_k (E_k - V_N),   V_kn = E_k - V_N - Z_l I_k',
   '%% G_a depende de |V_an|: se itera hasta converger.',
-  'j1 = sqrt(-1);',
-  'E_s = Vg_rms*exp(j1*[phi_a phi_b phi_c]);    % fasores de la S/E [V rms]',
-  'Z_l = R_lin + j1*2*pi*f_g*L_lin;   Z_n = R_neu + j1*2*pi*f_g*L_neu;',
+  '%% PLECS no admite numeros complejos aqui: cada fasor se lleva como parte real (r) e imaginaria (i).',
+  'Er = Vg_rms*cos([phi_a phi_b phi_c]);  Ei = Vg_rms*sin([phi_a phi_b phi_c]);   % S/E [V rms]',
+  'Rl = R_lin;  Xl = 2*pi*f_g*L_lin;  Rn = R_neu;  Xn = 2*pi*f_g*L_neu;',
+  'Bn_r = Rn/(Rn^2 + Xn^2);  Bn_i = -Xn/(Rn^2 + Xn^2);       % 1/Z_n',
   'nP = length(P_IC1);',
   'teo_Pa = zeros(1,nP); teo_Pb = teo_Pa; teo_Pc = teo_Pa; teo_Van = teo_Pa; teo_Vbn = teo_Pa;',
   'teo_Vcn = teo_Pa; teo_In = teo_Pa; teo_Vn = teo_Pa;',
   'for m = 1:nP',
   '  Van_it = Vg_rms;',
   '  for it = 1:50',
-  '    G_k = [1/R_nog_a - P_IC1(m)/Van_it^2, 1/R_nog_b, 1/R_nog_c];',
-  '    Y_k = G_k./(1 + Z_l*G_k);',
-  '    V_N = sum(Y_k.*E_s)/(sum(Y_k) + 1/Z_n);',
-  '    I_k = Y_k.*(E_s - V_N);',
-  '    V_kn = E_s - V_N - Z_l*I_k;',
-  '    Van_it = abs(V_kn(1));',
+  '    G = [1/R_nog_a - P_IC1(m)/Van_it^2, 1/R_nog_b, 1/R_nog_c];',
+  '    d  = (1 + Rl*G).^2 + (Xl*G).^2;                       % Y_k = G/(1 + Z_l G)',
+  '    Yr = G.*(1 + Rl*G)./d;   Yi = -Xl*G.^2./d;',
+  '    Nr = sum(Yr.*Er - Yi.*Ei);   Ni = sum(Yr.*Ei + Yi.*Er);   % sum(Y_k E_k)',
+  '    Dr = sum(Yr) + Bn_r;         Di = sum(Yi) + Bn_i;         % sum(Y_k) + 1/Z_n',
+  '    VNr = (Nr*Dr + Ni*Di)/(Dr^2 + Di^2);  VNi = (Ni*Dr - Nr*Di)/(Dr^2 + Di^2);   % V_N',
+  '    Ar = Er - VNr;  Ai = Ei - VNi;                          % E_k - V_N',
+  '    Ir = Yr.*Ar - Yi.*Ai;  Ii = Yr.*Ai + Yi.*Ar;            % I_k',
+  '    Vr = Ar - (Rl*Ir - Xl*Ii);  Vi = Ai - (Rl*Ii + Xl*Ir);  % V_kn = E_k - V_N - Z_l I_k',
+  '    Van_it = sqrt(Vr(1)^2 + Vi(1)^2);',
   '  end',
-  '  teo_Van(m) = abs(V_kn(1));  teo_Vbn(m) = abs(V_kn(2));  teo_Vcn(m) = abs(V_kn(3));',
-  '  teo_Pa(m) = real(E_s(1)*conj(I_k(1)));  teo_Pb(m) = real(E_s(2)*conj(I_k(2)));  teo_Pc(m) = real(E_s(3)*conj(I_k(3)));',
-  '  teo_In(m) = abs(sum(I_k));  teo_Vn(m) = abs(V_N);',
+  '  Vmod = sqrt(Vr.^2 + Vi.^2);  P_k = Er.*Ir + Ei.*Ii;      % P_k = Re(E_k conj(I_k))',
+  '  teo_Van(m) = Vmod(1);  teo_Vbn(m) = Vmod(2);  teo_Vcn(m) = Vmod(3);',
+  '  teo_Pa(m) = P_k(1);  teo_Pb(m) = P_k(2);  teo_Pc(m) = P_k(3);',
+  '  teo_In(m) = sqrt(sum(Ir)^2 + sum(Ii)^2);  teo_Vn(m) = sqrt(VNr^2 + VNi^2);',
   'end',
   'teo_Pdc = P_IC1 + R_f*(P_IC1./teo_Van).^2;               % sale del bus DC (incluye perdidas en R_f) [W]',
   'teo_Vdc = (V_th + sqrt(V_th^2 - 4*R_th*teo_Pdc))/2;      % de V_dc = V_th - R_th P_dc/V_dc [V]',

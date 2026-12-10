@@ -162,3 +162,58 @@ El IC se suma a G_a como −P_IC/|V_an|².
 - **Neutro:** el IC de una sola fase cambia I_n de 8,4 a 2,6 A cuando iguala P_a con el promedio. I_n no llega a cero, porque P_b ≠ P_c.
 - **Acople por el neutro (fenómeno 3):** V_bn y V_cn cambian aunque el IC está en la fase a, porque cambia V_n.
 - **MR al final del alimentador (`largo = 0.5`):** con −3000 W, V_n sube a 3,5 V y V_an baja a 222,4 V.
+
+---
+
+## 7. Máscaras de los subsistemas (10-dic)
+
+La Micro-red (equivalente de Thévenin), el IC y su control tienen máscara con un icono dibujado en Lua:
+- **IC:** el símbolo del inversor, un cuadro con diagonal, continua arriba y alterna abajo.
+- **Micro-red:** una fuente detrás de R_th, con el condensador del bus.
+- **Control del IC:** solo texto.
+
+Con doble clic se entra al circuito interno.
+
+Si PLECS no muestra un icono, se puede pegar a mano: clic derecho en el subsistema → *Subsystem → Edit mask…* → pestaña *Icon* → lenguaje Lua.
+
+### IC
+```lua
+Icon:line({-45, 45, 45, -45, -45}, {-45, -45, 45, 45, -45})
+Icon:line({-45, 45}, {45, -45})
+Icon:line({-36, -12}, {-31, -31})
+Icon:line({-36, -12}, {-24, -24})
+Icon:line({8.0, 11.5, 15.0, 18.5, 22.0, 25.5, 29.0, 32.5, 36.0}, {30.0, 25.1, 23.0, 25.1, 30.0, 34.9, 37.0, 34.9, 30.0})
+Icon:text(-75, 0, 'DC+')
+Icon:text(-75, 40, 'DC-')
+Icon:text(82, -40, 'L')
+Icon:text(82, -10, 'N')
+Icon:text(0, 58, 'IC monofasico')
+```
+
+### Primario IC (g-f)
+```lua
+Icon:text(0, -20, 'Control del IC')
+Icon:text(0, 0, 'PLL + PR 50 Hz')
+Icon:text(0, 20, 'grid-following, Q = 0')
+Icon:text(-15, -50, 'P*')
+Icon:text(-45, 52, 'v*')
+Icon:text(15, 50, 'med.')
+```
+
+### Micro-red a1
+```lua
+Icon:line({-42, -18}, {-4, -4})
+Icon:line({-36, -24}, {4, 4})
+Icon:line({-30, -30, -12}, {-4, -20, -20})
+Icon:line({-12, -9, -3, 3, 9, 15, 18}, {-20, -26, -14, -26, -14, -26, -20})
+Icon:line({18, 60}, {-20, -20})
+Icon:line({-30, -30, 60}, {4, 20, 20})
+Icon:line({40, 40}, {-20, -4})
+Icon:line({32, 48}, {-4, -4})
+Icon:line({32, 48}, {4, 4})
+Icon:line({40, 40}, {4, 20})
+Icon:text(0, -38, 'Micro-red DC')
+Icon:text(-30, 32, 'V_th')
+Icon:text(3, -6, 'R_th')
+```
+

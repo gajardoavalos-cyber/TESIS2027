@@ -83,23 +83,32 @@ Plecs {
 "carga de la fase a: G_a = 1/R_nog_a - P_IC/|V_an|^2.\n%% Admitancia de l"
 "a rama: Y_k = G_k/(1 + Z_l G_k).  Neutro lejano (Millman):\n%%   V_N = s"
 "um(Y_k E_k) / (sum(Y_k) + 1/Z_n),   I_k = Y_k (E_k - V_N),   V_kn = E_k "
-"- V_N - Z_l I_k\n%% G_a depende de |V_an|: se itera hasta converger.\nj1"
-" = sqrt(-1);\nE_s = Vg_rms*exp(j1*[phi_a phi_b phi_c]);    % fasores de "
-"la S/E [V rms]\nZ_l = R_lin + j1*2*pi*f_g*L_lin;   Z_n = R_neu + j1*2*pi"
-"*f_g*L_neu;\nnP = length(P_IC1);\nteo_Pa = zeros(1,nP); teo_Pb = teo_Pa;"
-" teo_Pc = teo_Pa; teo_Van = teo_Pa; teo_Vbn = teo_Pa;\nteo_Vcn = teo_Pa;"
-" teo_In = teo_Pa; teo_Vn = teo_Pa;\nfor m = 1:nP\n  Van_it = Vg_rms;\n  "
-"for it = 1:50\n    G_k = [1/R_nog_a - P_IC1(m)/Van_it^2, 1/R_nog_b, 1/R_"
-"nog_c];\n    Y_k = G_k./(1 + Z_l*G_k);\n    V_N = sum(Y_k.*E_s)/(sum(Y_k"
-") + 1/Z_n);\n    I_k = Y_k.*(E_s - V_N);\n    V_kn = E_s - V_N - Z_l*I_k"
-";\n    Van_it = abs(V_kn(1));\n  end\n  teo_Van(m) = abs(V_kn(1));  teo_"
-"Vbn(m) = abs(V_kn(2));  teo_Vcn(m) = abs(V_kn(3));\n  teo_Pa(m) = real(E"
-"_s(1)*conj(I_k(1)));  teo_Pb(m) = real(E_s(2)*conj(I_k(2)));  teo_Pc(m) "
-"= real(E_s(3)*conj(I_k(3)));\n  teo_In(m) = abs(sum(I_k));  teo_Vn(m) = "
-"abs(V_N);\nend\nteo_Pdc = P_IC1 + R_f*(P_IC1./teo_Van).^2;              "
-" % sale del bus DC (incluye perdidas en R_f) [W]\nteo_Vdc = (V_th + sqrt"
-"(V_th^2 - 4*R_th*teo_Pdc))/2;      % de V_dc = V_th - R_th P_dc/V_dc [V]"
-"\n"
+"- V_N - Z_l I_k\n%% G_a depende de |V_an|: se itera hasta converger.\n%%"
+" PLECS no admite numeros complejos aqui: cada fasor se lleva como parte "
+"real (r) e imaginaria (i).\nEr = Vg_rms*cos([phi_a phi_b phi_c]);  Ei = "
+"Vg_rms*sin([phi_a phi_b phi_c]);   % S/E [V rms]\nRl = R_lin;  Xl = 2*pi"
+"*f_g*L_lin;  Rn = R_neu;  Xn = 2*pi*f_g*L_neu;\nBn_r = Rn/(Rn^2 + Xn^2);"
+"  Bn_i = -Xn/(Rn^2 + Xn^2);       % 1/Z_n\nnP = length(P_IC1);\nteo_Pa ="
+" zeros(1,nP); teo_Pb = teo_Pa; teo_Pc = teo_Pa; teo_Van = teo_Pa; teo_Vb"
+"n = teo_Pa;\nteo_Vcn = teo_Pa; teo_In = teo_Pa; teo_Vn = teo_Pa;\nfor m "
+"= 1:nP\n  Van_it = Vg_rms;\n  for it = 1:50\n    G = [1/R_nog_a - P_IC1("
+"m)/Van_it^2, 1/R_nog_b, 1/R_nog_c];\n    d  = (1 + Rl*G).^2 + (Xl*G).^2;"
+"                       % Y_k = G/(1 + Z_l G)\n    Yr = G.*(1 + Rl*G)./d;"
+"   Yi = -Xl*G.^2./d;\n    Nr = sum(Yr.*Er - Yi.*Ei);   Ni = sum(Yr.*Ei +"
+" Yi.*Er);   % sum(Y_k E_k)\n    Dr = sum(Yr) + Bn_r;         Di = sum(Yi"
+") + Bn_i;         % sum(Y_k) + 1/Z_n\n    VNr = (Nr*Dr + Ni*Di)/(Dr^2 + "
+"Di^2);  VNi = (Ni*Dr - Nr*Di)/(Dr^2 + Di^2);   % V_N\n    Ar = Er - VNr;"
+"  Ai = Ei - VNi;                          % E_k - V_N\n    Ir = Yr.*Ar -"
+" Yi.*Ai;  Ii = Yr.*Ai + Yi.*Ar;            % I_k\n    Vr = Ar - (Rl*Ir -"
+" Xl*Ii);  Vi = Ai - (Rl*Ii + Xl*Ir);  % V_kn = E_k - V_N - Z_l I_k\n    "
+"Van_it = sqrt(Vr(1)^2 + Vi(1)^2);\n  end\n  Vmod = sqrt(Vr.^2 + Vi.^2); "
+" P_k = Er.*Ir + Ei.*Ii;      % P_k = Re(E_k conj(I_k))\n  teo_Van(m) = V"
+"mod(1);  teo_Vbn(m) = Vmod(2);  teo_Vcn(m) = Vmod(3);\n  teo_Pa(m) = P_k"
+"(1);  teo_Pb(m) = P_k(2);  teo_Pc(m) = P_k(3);\n  teo_In(m) = sqrt(sum(I"
+"r)^2 + sum(Ii)^2);  teo_Vn(m) = sqrt(VNr^2 + VNi^2);\nend\nteo_Pdc = P_I"
+"C1 + R_f*(P_IC1./teo_Van).^2;               % sale del bus DC (incluye p"
+"erdidas en R_f) [W]\nteo_Vdc = (V_th + sqrt(V_th^2 - 4*R_th*teo_Pdc))/2;"
+"      % de V_dc = V_th - R_th P_dc/V_dc [V]\n"
   InitialState  "1"
   SystemState   ""
   JacobianComputation "2"
@@ -775,6 +784,13 @@ Plecs {
       SampleTime    "-1"
       CodeGenDiscretizationMethod "2"
       CodeGenTarget "Generic"
+      MaskDisplay   "Icon:line({-45, 45, 45, -45, -45}, {-45, -45, 45, 45, -45})\nIcon:line({"
+"-45, 45}, {45, -45})\nIcon:line({-36, -12}, {-31, -31})\nIcon:line({-36,"
+" -12}, {-24, -24})\nIcon:line({8.0, 11.5, 15.0, 18.5, 22.0, 25.5, 29.0, "
+"32.5, 36.0}, {30.0, 25.1, 23.0, 25.1, 30.0, 34.9, 37.0, 34.9, 30.0})\nIc"
+"on:text(-75, 0, 'DC+')\nIcon:text(-75, 40, 'DC-')\nIcon:text(82, -40, 'L"
+"')\nIcon:text(82, -10, 'N')\nIcon:text(0, 58, 'IC monofasico')"
+      MaskDisplayLang "2"
       MaskIconFrame on
       MaskIconOpaque off
       MaskIconRotates on
@@ -2537,6 +2553,10 @@ Plecs {
       SampleTime    "-1"
       CodeGenDiscretizationMethod "2"
       CodeGenTarget "Generic"
+      MaskDisplay   "Icon:text(0, -20, 'Control del IC')\nIcon:text(0, 0, 'PLL + PR 50 Hz')\n"
+"Icon:text(0, 20, 'grid-following, Q = 0')\nIcon:text(-15, -50, 'P*')\nIc"
+"on:text(-45, 52, 'v*')\nIcon:text(15, 50, 'med.')"
+      MaskDisplayLang "2"
       MaskIconFrame on
       MaskIconOpaque off
       MaskIconRotates on
@@ -3748,75 +3768,207 @@ Plecs {
       }
     }
     Component {
-      Type          Constant
-      Name          "V_th"
+      Type          Subsystem
+      Name          "Micro-red a1"
       Show          on
-      Position      [885, 435]
-      Direction     right
+      Position      [990, 440]
+      Direction     up
       Flipped       off
       LabelPosition south
-      Frame         [-10, -10; 10, 10]
-      Parameter {
-        Variable      "Value"
-        Value         "V_th"
-        Show          off
+      Frame         [-60, -50; 60, 50]
+      SampleTime    "-1"
+      CodeGenDiscretizationMethod "2"
+      CodeGenTarget "Generic"
+      MaskDisplay   "Icon:line({-42, -18}, {-4, -4})\nIcon:line({-36, -24}, {4, 4})\nIcon:lin"
+"e({-30, -30, -12}, {-4, -20, -20})\nIcon:line({-12, -9, -3, 3, 9, 15, 18"
+"}, {-20, -26, -14, -26, -14, -26, -20})\nIcon:line({18, 60}, {-20, -20})"
+"\nIcon:line({-30, -30, 60}, {4, 20, 20})\nIcon:line({40, 40}, {-20, -4})"
+"\nIcon:line({32, 48}, {-4, -4})\nIcon:line({32, 48}, {4, 4})\nIcon:line("
+"{40, 40}, {4, 20})\nIcon:text(0, -38, 'Micro-red DC')\nIcon:text(-30, 32"
+", 'V_th')\nIcon:text(3, -6, 'R_th')"
+      MaskDisplayLang "2"
+      MaskIconFrame on
+      MaskIconOpaque off
+      MaskIconRotates on
+      Terminal {
+        Type          Port
+        Position      [60, -20]
+        Direction     right
       }
-      Parameter {
-        Variable      "DataType"
-        Value         "10"
-        Show          off
+      Terminal {
+        Type          Port
+        Position      [60, 20]
+        Direction     right
       }
-    }
-    Component {
-      Type          VoltageSource
-      Name          "Fuente Vth"
-      Show          on
-      Position      [940, 435]
-      Direction     up
-      Flipped       off
-      LabelPosition west
-      Parameter {
-        Variable      "DiscretizationBehavior"
-        Value         "1"
-        Show          off
-      }
-      Parameter {
-        Variable      "StateSpaceInlining"
-        Value         "1"
-        Show          off
-      }
-    }
-    Component {
-      Type          Resistor
-      Name          "Rth"
-      Show          on
-      Position      [1010, 380]
-      Direction     right
-      Flipped       off
-      LabelPosition north
-      Parameter {
-        Variable      "R"
-        Value         "R_th"
-        Show          off
-      }
-    }
-    Component {
-      Type          Capacitor
-      Name          "C_bus"
-      Show          on
-      Position      [1080, 435]
-      Direction     up
-      Flipped       off
-      LabelPosition east
-      Parameter {
-        Variable      "C"
-        Value         "C_bus"
-        Show          off
-      }
-      Parameter {
-        Variable      "v_init"
-        Value         "V_th"
-        Show          off
+      Schematic {
+        Location      [0, 26; 1536, 800]
+        ZoomFactor    0.8
+        SliderPosition [0, 0]
+        ShowBrowser   off
+        BrowserWidth  100
+        Component {
+          Type          Port
+          Name          "DC+"
+          Show          on
+          Position      [420, 120]
+          Direction     left
+          Flipped       off
+          LabelPosition south
+          Parameter {
+            Variable      "Index"
+            Value         "1"
+            Show          on
+          }
+          Parameter {
+            Variable      "Width"
+            Value         "-1"
+            Show          off
+          }
+        }
+        Component {
+          Type          Port
+          Name          "DC-"
+          Show          on
+          Position      [420, 260]
+          Direction     left
+          Flipped       off
+          LabelPosition south
+          Parameter {
+            Variable      "Index"
+            Value         "2"
+            Show          on
+          }
+          Parameter {
+            Variable      "Width"
+            Value         "-1"
+            Show          off
+          }
+        }
+        Component {
+          Type          Constant
+          Name          "V_th"
+          Show          on
+          Position      [90, 190]
+          Direction     right
+          Flipped       off
+          LabelPosition south
+          Frame         [-10, -10; 10, 10]
+          Parameter {
+            Variable      "Value"
+            Value         "V_th"
+            Show          off
+          }
+          Parameter {
+            Variable      "DataType"
+            Value         "10"
+            Show          off
+          }
+        }
+        Component {
+          Type          VoltageSource
+          Name          "Fuente Vth"
+          Show          on
+          Position      [160, 190]
+          Direction     up
+          Flipped       off
+          LabelPosition west
+          Parameter {
+            Variable      "DiscretizationBehavior"
+            Value         "1"
+            Show          off
+          }
+          Parameter {
+            Variable      "StateSpaceInlining"
+            Value         "1"
+            Show          off
+          }
+        }
+        Component {
+          Type          Resistor
+          Name          "Rth"
+          Show          on
+          Position      [240, 120]
+          Direction     right
+          Flipped       off
+          LabelPosition north
+          Parameter {
+            Variable      "R"
+            Value         "R_th"
+            Show          off
+          }
+        }
+        Component {
+          Type          Capacitor
+          Name          "C_bus"
+          Show          on
+          Position      [330, 190]
+          Direction     up
+          Flipped       off
+          LabelPosition east
+          Parameter {
+            Variable      "C"
+            Value         "C_bus"
+            Show          off
+          }
+          Parameter {
+            Variable      "v_init"
+            Value         "V_th"
+            Show          off
+          }
+        }
+        Connection {
+          Type          Signal
+          SrcComponent  "V_th"
+          SrcTerminal   1
+          DstComponent  "Fuente Vth"
+          DstTerminal   3
+        }
+        Connection {
+          Type          Wire
+          SrcComponent  "Fuente Vth"
+          SrcTerminal   1
+          Points        [160, 120]
+          DstComponent  "Rth"
+          DstTerminal   2
+        }
+        Connection {
+          Type          Wire
+          SrcComponent  "Rth"
+          SrcTerminal   1
+          Points        [330, 120]
+          Branch {
+            DstComponent  "C_bus"
+            DstTerminal   1
+          }
+          Branch {
+            DstComponent  "DC+"
+            DstTerminal   1
+          }
+        }
+        Connection {
+          Type          Wire
+          SrcComponent  "Fuente Vth"
+          SrcTerminal   2
+          Points        [160, 260]
+          Branch {
+            Points        [330, 260]
+            Branch {
+              DstComponent  "C_bus"
+              DstTerminal   2
+            }
+            Branch {
+              DstComponent  "DC-"
+              DstTerminal   1
+            }
+          }
+        }
+        Annotation {
+          Name          "<html><body><p><span style=\" font-size:10pt; font-weight:600; color:#00"
+"9688;\">Micro-red DC vista desde el IC</span></p><p><span style=\" font-"
+"size:8pt; color:#37474F;\">V_dc = V_th &minus; R_th i_dc &middot; R_th ="
+" droop de la BESS</span></p></body></html>"
+          Position      [250, 40]
+        }
       }
     }
     Component {
@@ -11829,52 +11981,18 @@ Plecs {
       DstTerminal   1
     }
     Connection {
-      Type          Signal
-      SrcComponent  "V_th"
+      Type          Wire
+      SrcComponent  "Micro-red a1"
       SrcTerminal   1
-      DstComponent  "Fuente Vth"
-      DstTerminal   3
+      DstComponent  "IC"
+      DstTerminal   1
     }
     Connection {
       Type          Wire
-      SrcComponent  "Fuente Vth"
-      SrcTerminal   1
-      Points        [940, 380]
-      DstComponent  "Rth"
-      DstTerminal   2
-    }
-    Connection {
-      Type          Wire
-      SrcComponent  "Rth"
-      SrcTerminal   1
-      Points        [1080, 380]
-      Branch {
-        DstComponent  "C_bus"
-        DstTerminal   1
-      }
-      Branch {
-        Points        [1110, 380; 1110, 420]
-        DstComponent  "IC"
-        DstTerminal   1
-      }
-    }
-    Connection {
-      Type          Wire
-      SrcComponent  "Fuente Vth"
+      SrcComponent  "Micro-red a1"
       SrcTerminal   2
-      Points        [940, 490]
-      Branch {
-        Points        [1080, 490]
-        Branch {
-          DstComponent  "C_bus"
-          DstTerminal   2
-        }
-        Branch {
-          Points        [1110, 490; 1110, 460]
-          DstComponent  "IC"
-          DstTerminal   2
-        }
-      }
+      DstComponent  "IC"
+      DstTerminal   2
     }
     Connection {
       Type          Signal
@@ -11995,83 +12113,6 @@ Plecs {
       DstComponent  "IC fase a"
       DstTerminal   4
     }
-    RectangleAnnotation {
-      Position      [135, 505]
-      Width         190
-      Height        510
-      CornerRadius  4
-      Thickness     2
-      PenColor      4282735204
-      PenAlpha      1
-      BrushColor    0
-      BrushAlpha    0
-    }
-    RectangleAnnotation {
-      Position      [372.5, 405]
-      Width         255
-      Height        310
-      CornerRadius  4
-      Thickness     2
-      PenColor      4282735204
-      PenAlpha      1
-      BrushColor    0
-      BrushAlpha    0
-    }
-    RectangleAnnotation {
-      Position      [677.5, 460]
-      Width         325
-      Height        420
-      CornerRadius  4
-      Thickness     2
-      PenColor      4282735204
-      PenAlpha      1
-      BrushColor    0
-      BrushAlpha    0
-    }
-    RectangleAnnotation {
-      Position      [985, 430]
-      Width         280
-      Height        170
-      CornerRadius  4
-      Thickness     2
-      PenColor      4278228616
-      PenAlpha      1
-      BrushColor    0
-      BrushAlpha    0
-    }
-    RectangleAnnotation {
-      Position      [1265, 430]
-      Width         270
-      Height        170
-      CornerRadius  4
-      Thickness     2
-      PenColor      4280246191
-      PenAlpha      1
-      BrushColor    0
-      BrushAlpha    0
-    }
-    RectangleAnnotation {
-      Position      [1130, 155]
-      Width         540
-      Height        270
-      CornerRadius  4
-      Thickness     2
-      PenColor      4280246191
-      PenAlpha      1
-      BrushColor    0
-      BrushAlpha    0
-    }
-    RectangleAnnotation {
-      Position      [1705, 460]
-      Width         350
-      Height        800
-      CornerRadius  4
-      Thickness     2
-      PenColor      4286091420
-      PenAlpha      1
-      BrushColor    0
-      BrushAlpha    0
-    }
     Annotation {
       Name          "<html><body><p><span style=\" font-size:14pt; font-weight:600; color:#26"
 "3238;\">Alimentador BT trif&aacute;sico de 4 hilos con un IC en la fase "
@@ -12111,17 +12152,11 @@ Plecs {
       Position      [610, 700]
     }
     Annotation {
-      Name          "<html><body><p><span style=\" font-size:10pt; font-weight:600; color:#00"
-"9688;\">Micro-red (equivalente de Th&eacute;venin)</span></p><p><span st"
-"yle=\" font-size:8pt; color:#37474F;\">V_dc = V_th &minus; R_th i_dc</sp"
-"an></p></body></html>"
-      Position      [1010, 540]
-    }
-    Annotation {
       Name          "<html><body><p><span style=\" font-size:10pt; font-weight:600; color:#1F"
 "5FAF;\">IC de la fase a</span></p><p><span style=\" font-size:8pt; color"
-":#37474F;\">inversor promedio + filtro R_f, L_f</span></p></body></html>"
-      Position      [1310, 560]
+":#37474F;\">doble clic: inversor promedio + filtro R_f, L_f</span></p></"
+"body></html>"
+      Position      [1240, 570]
     }
     Annotation {
       Name          "<html><body><p><span style=\" font-size:10pt; font-weight:600; color:#1F"
