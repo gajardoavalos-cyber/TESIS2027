@@ -1,0 +1,130 @@
+# Propuesta de simulación: un IC conectado fase-neutro en el alimentador BT
+
+**Origen:** acuerdo 2 de la reunión del miércoles 9-dic-2026, confirmado por el Prof. Espina ("Todo ok", 9-dic 22:39).
+
+> Validar la simulación del alimentador con 1 IC conectado entre fase y neutro, incorporando un control de corriente o su equivalente de Thévenin, de modo que se puedan validar las variables mostradas en el circuito equivalente de la micro-red.
+
+**Archivo:** `Simulación/Validacion_IC_1F.plecs`, generado con `validacion_IC_1F/generar_IC_1F.pl`.
+**Estado:** pasó el verificador estructural (`red_3F/verificar.pl`). **No se ha abierto en PLECS**, porque este PC no lo tiene.
+
+---
+
+## 1. Idea: aislar una sola fase antes de volver a las tres
+
+El modelo `Red_3F_MR_por_fase.plecs` corre, pero mezcla muchas cosas: tres fases, el acople por el neutro, el lazo rápido, la MR completa con su secundario y el SOC. Si algo sale raro, no se sabe de dónde viene.
+
+Por eso la propuesta es validar **un solo tramo fase-neutro**, con todo lo demás congelado. Así cada variable del circuito equivalente se puede comparar con un valor calculado a mano.
+
+```
+ S/E 230 V          alimentador (fase)                PCC
+  v_s ──i_h──R_lin──L_lin──────────────────●───────────────┐
+   │                                        │               │ L
+   │                                      R_nog           ┌─┴──────────────┐      ┌──────────────┐
+   │                                   (no gestionada)    │ IC monofásico  │ DC+  │ MR (Thévenin)│
+   │                                        │             │ PLL + PR 50 Hz ├──────┤ V_th  R_th   │
+   │                                        │             │ v_inv-R_f-L_f  ├──────┤ C_bus        │
+  ⏚ ──i_n──R_neu──L_neu────────────────────●─────────────┤ N              │ DC−  └──────────────┘
+                    alimentador (neutro)                  └────────────────┘
+```
+
+Las dos opciones que mencionó el profesor quedan **juntas** en el mismo modelo, una en cada lado del IC:
+
+| Lado | Qué tiene el modelo | Por qué |
+|---|---|---|
+| **AC: control de corriente** | El IC de `MicroRed_ACDC_IC.plecs` **sin cambios**: SOGI-PLL, i_ac* = 2P* sin θ / V̂ y PR a 50 Hz con feedforward de v_PCC. La red de 50 Hz interna sale por los bornes L y N, igual que en el modelo 3F. | Es el mismo control que usará la tesis. Si aquí sigue la consigna, en el modelo 3F también. |
+| **DC: equivalente de Thévenin de la MR** | V_th = V0 = 400 V detrás de R_th = Rd_b = 0,8 Ω (el droop de la BESS), más C_bus. | Con el secundario apagado, la MR vista desde el IC es eso. Así V_dc tiene un valor teórico exacto y se elimina la dinámica de FV, EV y SOC. |
+
+**Si el profesor pensaba en un Thévenin del lado AC** (el IC como una fuente E∠δ detrás de Z_f), el mismo modelo lo valida indirectamente. En régimen permanente se debe cumplir E = V_PCC + (R_f + jωL_f)·I_IC, y v_inv se ve en el scope interno del IC. Si lo pide como bloque aparte, se agrega un selector `Modelo_IC` en el generador.
+
+---
+
+## 2. Variables del circuito equivalente que se validan
+
+Signos con la **notación del 16-dic**: P_IC > 0 significa que el IC entrega a la red, y P_h > 0 que la S/E entrega. El bloque IC conserva su convención interna (P* > 0 importa), por eso en el modelo P* = −P_IC.
+
+| Variable | Qué es | Ecuación teórica (régimen permanente, fasores) |
+|---|---|---|
+| P_IC | potencia en bornes AC del IC | debe igualar la consigna P_IC ref |
+| V_PCC | tensión fase-neutro en el PCC | V = E / (1 + Z·g), con g = 1/R_nog − P_IC/V² |
+| ΔV = V_h − V_PCC | caída (o subida) en el alimentador | ΔV ≈ (R_lazo·P_h + X_lazo·Q_h)/V |
+| I_h = I_n | corriente de fase y de neutro (en 1F son iguales) | \|I\| = \|g\|·V |
+| P_h | potencia en cabecera | P_h = E·g·Re(V) ≈ P_nog − P_IC + pérdidas |
+| P_pérd | pérdidas en fase + neutro | R_lazo·I², con R_lazo = R_lin + R_neu |
+| Q_ac | reactiva del IC | ≈ 0 (Q* = 0) |
+| V_dc | tensión del bus DC | V_dc = (V_th + √(V_th² − 4R_th·P_dc))/2 |
+| P_dc vs P_ac | balance del IC | P_dc = P_IC + R_f·(P_IC/V)² |
+
+La inicialización calcula estos valores en la sección 7. El punto fijo en |V| converge en pocas iteraciones. Los valores se dibujan como escalones al lado de los simulados.
+
+---
+
+## 3. Ensayo (`Tsim = 2 s`)
+
+| t [s] | P_IC ref [W] | Qué se mira |
+|---|---|---|
+| 0 – 0,4 | 0 | el PLL engancha; solo la carga: P_h ≈ P_nog + pérdidas |
+| 0,4 – 0,9 | +3000 (entrega) | el IC cubre la carga y exporta: P_h < 0, sube V_PCC |
+| 0,9 – 1,4 | −3000 (toma) | el IC importa: P_h ≈ 4,5 kW, baja V_PCC, crecen las pérdidas |
+| 1,4 – 2,0 | +5000 (nominal) | mayor subida de tensión y menor V_dc |
+
+### Valores esperados
+
+Calculados con las mismas fórmulas de la sección 7, con R_f = 0,1 Ω, P_nog = 1,5 kW y R_th = 0,8 Ω.
+
+**`largo = 0.2` km (por defecto; R_lazo = 0,128 Ω):**
+
+| P_IC [W] | V_PCC [V] | ΔV [V] | I_n [A] | P_h [W] | P_pérd [W] | V_dc [V] |
+|---:|---:|---:|---:|---:|---:|---:|
+| 0 | 229,17 | 0,83 | 6,50 | 1495 | 5,4 | 400,0 |
+| +3000 | 230,83 | −0,83 | 6,45 | −1484 | 5,3 | 393,9 |
+| −3000 | 227,49 | 2,51 | 19,64 | 4517 | 49,4 | 405,9 |
+| +5000 | 231,92 | −1,92 | 14,98 | −3446 | 28,7 | 389,6 |
+
+**`largo = 0.5` km (MR al final del alimentador; R_lazo = 0,32 Ω):**
+
+| P_IC [W] | V_PCC [V] | ΔV [V] | I_n [A] | P_h [W] | P_pérd [W] | V_dc [V] |
+|---:|---:|---:|---:|---:|---:|---:|
+| 0 | 227,93 | 2,07 | 6,46 | 1487 | 13,4 | 400,0 |
+| +3000 | 232,03 | −2,03 | 6,35 | −1461 | 12,9 | 393,9 |
+| −3000 | 223,67 | 6,33 | 19,75 | 4544 | 124,9 | 405,9 |
+| +5000 | 234,69 | −4,69 | 14,65 | −3370 | 68,7 | 389,6 |
+
+Con 0,5 km se ve el fenómeno 2 de las láminas (subida de tensión local): +4,7 V con 5 kW, unas 2,5 veces más que a 0,2 km.
+
+### Criterio de aceptación (propuesto; conviene acordarlo con el profesor)
+
+Se evalúa en régimen permanente, 0,2 s después de cada escalón:
+
+- P_IC dentro del **±1 %** de la consigna; Q_ac < 50 var.
+- V_PCC dentro de **±0,3 V** del teórico; I_n dentro de **±2 %**.
+- P_h y pérdidas dentro de **±2 %**. Las pérdidas medidas salen por balance: P_h + P_IC − V²/R_nog.
+- V_dc medio dentro de **±1 V**.
+- **Ojo con el rizado:** encima del valor medio habrá un rizado de 100 Hz. A 5 kW se estima en **±4 V** (12,9 A de rizado sobre R_th ∥ C_bus ≈ 0,31 Ω). Es el fenómeno 5 de las láminas, y aquí se mide por primera vez.
+- Transitorio: el escalón de P_IC se asienta en menos de 2–3 ciclos (el PR tiene un ancho de banda de 800 Hz). El PLL no debe perder el enganche con la subida de tensión.
+
+---
+
+## 4. Cómo correrlo (en el otro PC)
+
+1. `git pull` en `TESIS2027`.
+2. Abrir `Simulación/Validacion_IC_1F.plecs` en PLECS y correr con los parámetros por defecto.
+3. Abrir los tres scopes del nivel superior:
+   - **Validacion (sim vs teo):** P_IC, P_h, V_PCC, ΔV, I_n (con I_h) y pérdidas. En cada eje van juntas la curva simulada y el escalón teórico.
+   - **Lado DC (Thevenin MR):** V_dc simulada contra la teórica, P_dc contra P_ac, y Q_ac.
+   - **Formas de onda:** v_PCC; i_ac contra i_ac*; i_h contra i_n. En 1F, i_n = −i_h por la convención de los amperímetros.
+4. Cambiar `largo = 0.5` en *Simulation Parameters › Initialization* y repetir.
+5. Anotar en una tabla el valor simulado de cada variable al final de cada tramo (t = 0,35 / 0,85 / 1,35 / 1,95 s) junto al teórico.
+
+**Si PLECS reclama al abrir el archivo:**
+- **No arreglar a mano el .plecs:** se corrige el generador y se vuelve a generar con `perl generar_IC_1F.pl` desde Git Bash, en esta carpeta.
+- El verificador marca de nuevo el terminal 2 de los `PeriodicAverage` del IC. Es tu bloque original, que ya corría en el modelo 3F, así que debería funcionar igual.
+- Los C-Script de medición usan la misma API que los del lazo rápido, que ya compilaron (`ParamRealData`, `DiscState`, `InputSignal`), más `sqrt` de `math.h`.
+
+---
+
+## 5. Qué falta después de esta validación
+
+1. **Dos IC en la misma fase:** uno cerca y otro al final. Sirve para medir la subida de tensión con el mismo u_k (fenómeno 2) y la interacción entre PLL (fenómeno 7). Se arma desde este mismo generador.
+2. **Volver al 3F** con un IC por fase, para medir el acople por el neutro (fenómeno 3) y el modo común de los tres PI (fenómeno 4).
+3. **Cambiar el Thévenin por la MR completa** y comprobar que nada cambia mientras la BESS no sature.
+4. **Acuerdo 3 del 9-dic:** el diagrama de bloques del lazo rápido (qué se mide, dónde se mide y sobre qué actúa). Esta simulación define dónde se mide: P_h en cabecera, y P_IC y V_PCC en bornes del IC.

@@ -3,6 +3,7 @@
 Este archivo es el punto de entrada para Claude Code. Léelo completo antes de trabajar en esta carpeta.
 
 ## 1. Quién y qué
+- **ESTADO AL 10-DIC-2026 (leer primero):** última reunión el miércoles **9-dic-2026**. Los acuerdos, lo validado y las tareas para el 16-dic están en `documentos/correos/minuta-reunion-9dic.md`. Desde diciembre, la reunión semanal es los **miércoles a las 17:00** en E2Tech. Lo que sigue en §1, §2 y §5 describe el estado al 17-nov y se conserva como histórico. Simulación vigente: `../Simulación/Validacion_IC_1F.plecs` (ver `../Simulación/validacion_IC_1F/PROPUESTA.md`).
 - **Estudiante:** Felipe Salvador Gajardo Ávalos. Ingeniero Civil Eléctrico (PUCV). Magíster en Ciencias de la Ingeniería, mención Eléctrica, USACH (ingresó en 1-2026). Docente de Circuitos Eléctricos I en USACH.
 - **Profesor guía:** Dr. Enrique Espina González (USACH). Su tesis doctoral (U. Chile / U. Waterloo, 2021, control secundario distribuido por consenso en Micro-redes híbridas AC/DC) y su tesis de magíster (U. Chile, 2017, droop por fase en Micro-redes de 4 hilos, PLECS) son la base metodológica.
 - **Reunión semanal:** lunes 17:00, Laboratorio E2Tech, con Espina, Bernhardt Gotschlich e Ignacio Staforelli (hasta el 21-dic-2026).
