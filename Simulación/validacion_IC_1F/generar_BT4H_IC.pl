@@ -1,0 +1,566 @@
+#!/usr/bin/perl
+# =============================================================================
+#  generar_BT4H_IC.pl - alimentador BT trifasico de 4 hilos con un IC en la fase a
+#
+#  S/E en estrella a tierra -> alimentador R-L por fase y en el neutro -> cargas
+#  monofasicas no gestionadas al final (3000 / 1500 / 800 W) -> IC entre la
+#  fase a y el neutro (PLL + PR, el de MicroRed_ACDC_IC) -> Micro-red vista desde
+#  el IC como equivalente de Thevenin. Initialization trae el calculo fasorial.
+#
+#  Uso (Git Bash, en esta carpeta):  perl generar_BT4H_IC.pl
+#  Salida: ../Alimentador_BT4H_IC_fase_a.plecs
+# =============================================================================
+use strict; use warnings;
+use FindBin; use lib "$FindBin::Bin/../red_3F";
+use plecs_io;
+
+my $BASE = "$FindBin::Bin/../MicroRed_ACDC_IC.plecs";
+my $CSCR = "$FindBin::Bin/../Parte 2.plecs";      # plantillas C-Script y Constant
+my $OUT  = "$FindBin::Bin/../Alimentador_BT4H_IC_fase_a.plecs";
+$OUT = shift if @ARGV;
+
+my %COL = (terc => '#E77500', lazo => '#2E7D32', sec => '#009688', prim => '#1F5FAF',
+           red => '#455A64', gris => '#78909C');
+
+my $ARB   = leer($BASE);
+my $PLECS = $ARB->[0];
+my $TOP   = schematic($PLECS);
+my $AUX   = leer($CSCR)->[0];
+
+my %TPL;
+for my $n ('p_ac = v_g i_ac', 'R_f', 'L_f', 'Am_ac', 'Vm_g', 'Red fase a (50 Hz)', 'Neutro', 'DC+',
+           'Consigna P* (IC)', 'G_ic_vcmd', 'F_idc_cmd', 'Mux_e', 'Demux_in', 'Clock_plan', 'C_bus',
+           'Fuente promedio v_inv', 'Secundario MR a1', 'MR a1 vista desde la fase', 'IC', 'Primario IC (g-f)') {
+  $TPL{$n} = clonar(buscar($PLECS, $n) or die "Falta la plantilla '$n' en la MR base\n");
+}
+$TPL{cscript}  = clonar(buscar($AUX, 'Filtro primer orden1') or die "No encontre la plantilla C-Script\n");
+$TPL{constant} = clonar(buscar($AUX, 'Vnom') or die "No encontre la plantilla Constant\n");
+
+# ------------------------------- utilidades ----------------------------------
+# (las mismas de red_3F/generar_red.pl; se copian para no tocar ese generador)
+sub P { '[' . join('; ', map { "$_->[0], $_->[1]" } @_) . ']' }
+
+sub nuevo {
+  my ($tpl, %o) = @_;
+  my $c = clonar($TPL{$tpl});
+  set_attr($c, 'Name', $o{name}, 1);
+  set_attr($c, 'Position', "[$o{x}, $o{y}]");
+  set_attr($c, 'Direction', $o{dir} // 'right');
+  set_attr($c, 'Flipped', $o{flip} // 'off');
+  set_attr($c, 'Show', $o{show}) if $o{show};
+  set_attr($c, 'LabelPosition', $o{lab}) if $o{lab};
+  set_attr($c, 'Frame', $o{frame}) if $o{frame};
+  set_param($c, $_, $o{p}{$_}) for keys %{ $o{p} || {} };
+  return $c;
+}
+sub goto_ { my ($nm, $tag, $x, $y) = @_;
+  nuevo('G_ic_vcmd', name => $nm, x => $x, y => $y, show => 'off', p => { Tag => $tag }) }
+sub from_ { my ($nm, $tag, $x, $y) = @_;
+  nuevo('F_idc_cmd', name => $nm, x => $x, y => $y, show => 'off', p => { Tag => $tag }) }
+sub mux_  { my ($nm, $n, $x, $y) = @_; my $h = 10 * $n;
+  nuevo('Mux_e', name => $nm, x => $x, y => $y, show => 'off', frame => "[-2, -$h; 7, $h]", p => { Width => $n }) }
+sub fcn_  { my ($nm, $expr, $x, $y, $w) = @_; $w //= 55;
+  nuevo('p_ac = v_g i_ac', name => $nm, x => $x, y => $y, frame => "[-$w, -12; $w, 12]", p => { 'f(u)' => $expr }) }
+sub muxin { my ($n, $i) = @_; -10 * $n + 10 + 20 * $i }
+
+sub conn {
+  my ($tipo, $src, $st, $arbol) = @_;
+  my @c = ({ k => 'Type', v => $tipo }, { k => 'SrcComponent', s => $src }, { k => 'SrcTerminal', v => $st });
+  push @c, _rama($arbol);
+  return { k => 'Connection', c => \@c };
+}
+sub _rama {
+  my $t = shift; my @c;
+  push @c, { k => 'Points', v => P(@{ $t->{pts} }) } if $t->{pts} && @{ $t->{pts} };
+  if ($t->{dst}) {
+    push @c, { k => 'DstComponent', s => $t->{dst}[0] }, { k => 'DstTerminal', v => $t->{dst}[1] };
+  } else {
+    push @c, { k => 'Branch', c => [ _rama($_) ] } for @{ $t->{br} };
+  }
+  return @c;
+}
+sub sig { my ($s, $st, $d, $dt, @p) = @_; conn('Signal', $s, $st, { pts => \@p, dst => [$d, $dt] }) }
+sub cab { my ($s, $st, $d, $dt, @p) = @_; conn('Wire',   $s, $st, { pts => \@p, dst => [$d, $dt] }) }
+
+sub titulo { my ($txt, $col, $pt) = @_; $pt //= 10;
+  '<p><span style=\" font-size:' . $pt . 'pt; font-weight:600; color:' . $col . ';\">' . $txt . '</span></p>' }
+sub linea { my ($txt, $col) = @_; $col //= '#37474F';
+  '<p><span style=\" font-size:8pt; color:' . $col . ';\">' . $txt . '</span></p>' }
+sub nota { my ($x, $y, @p) = @_;
+  { k => 'Annotation', c => [ { k => 'Name', s => '<html><body>' . join('', @p) . '</body></html>' },
+                               { k => 'Position', v => "[$x, $y]" } ] } }
+sub zona {
+  my ($x1, $y1, $x2, $y2, $col) = @_;
+  { k => 'RectangleAnnotation', c => [
+      { k => 'Position', v => '[' . (($x1 + $x2) / 2) . ', ' . (($y1 + $y2) / 2) . ']' },
+      { k => 'Width', v => $x2 - $x1 }, { k => 'Height', v => $y2 - $y1 },
+      { k => 'CornerRadius', v => 4 }, { k => 'Thickness', v => 2 },
+      { k => 'PenColor', v => rgb($col) }, { k => 'PenAlpha', v => 1 },
+      { k => 'BrushColor', v => 0 }, { k => 'BrushAlpha', v => 0 } ] }
+}
+
+sub subsistema {
+  my ($nombre, $x, $y, $frame, $terms, $items) = @_;
+  my $s = clonar($TPL{'Secundario MR a1'});
+  set_attr($s, 'Name', $nombre, 1);
+  set_attr($s, 'Position', "[$x, $y]");
+  set_attr($s, 'Frame', $frame);
+  my @c = grep { !($_->{c} && ($_->{k} eq 'Terminal' || $_->{k} eq 'Schematic')) } @{ $s->{c} };
+  for my $t (@$terms) {
+    push @c, { k => 'Terminal', c => [ { k => 'Type', v => $t->[0] }, { k => 'Position', v => "[$t->[1][0], $t->[1][1]]" },
+                                       { k => 'Direction', v => $t->[2] } ] };
+  }
+  push @c, { k => 'Schematic', c => [
+      { k => 'Location', v => '[0, 26; 1536, 800]' }, { k => 'ZoomFactor', v => '0.8' },
+      { k => 'SliderPosition', v => '[0, 0]' }, { k => 'ShowBrowser', v => 'off' },
+      { k => 'BrowserWidth', v => '100' }, @$items ] };
+  $s->{c} = \@c;
+  return $s;
+}
+
+sub cscript {
+  my (%o) = @_;
+  my $c = clonar($TPL{cscript});
+  set_attr($c, 'Name', $o{name}, 1);
+  set_attr($c, 'Show', 'on');
+  set_attr($c, 'Position', "[$o{x}, $o{y}]");
+  set_attr($c, 'Direction', 'up');
+  my $nl = sub { my $t = shift; $t =~ s/\x5c/\x5c\x5c/g; $t =~ s/"/\x5c"/g; $t =~ s/\n/\x5cn/g; $t };
+  my %p = (NumInputs => "[$o{nin}]", NumOutputs => "[$o{nout}]", NumContStates => '0',
+           NumDiscStates => $o{nd}, NumZCSignals => '0', DirectFeedthrough => $o{df}, Ts => $o{ts},
+           Parameters => $o{par}, Declarations => $nl->($o{decl}), StartFcn => $nl->($o{start}),
+           OutputFcn => $nl->($o{out}), UpdateFcn => $nl->($o{upd}), DialogGeometry => '');
+  set_param($c, $_, $p{$_}) for keys %p;
+  return $c;
+}
+
+sub scope_ {               # ejes: [titulo, [[etiqueta, tag], ...], tag del vector, [min, max]?]
+  my ($nombre, $xs, $ys, @ejes) = @_;
+  my $n = @ejes;
+  my $sc = clonar($TPL{'MR a1 vista desde la fase'});
+  set_attr($sc, 'Name', $nombre, 1);
+  set_attr($sc, 'Position', "[$xs, $ys]");
+  my $h = 5 * $n + 10;
+  set_attr($sc, 'Frame', "[-15, -$h; 15, $h]");
+  set_attr($sc, 'Axes', $n, 1);
+  my @c;
+  for my $it (@{ $sc->{c} }) {
+    next if !$it->{c} && $it->{k} =~ /^(State|SavedViews|HeaderState|PlotPalettes)$/;
+    next if $it->{c} && $it->{k} eq 'Axis';
+    if ($it->{c} && $it->{k} eq 'Fourier') {
+      my @f = grep { !($_->{c} && $_->{k} eq 'Axis') } @{ $it->{c} };
+      for my $e (@ejes) {
+        push @f, { k => 'Axis', c => [ { k => 'Name', s => '' }, { k => 'AutoScale', v => 1 }, { k => 'MinValue', v => 0 },
+          { k => 'MaxValue', v => 1 }, { k => 'Signals', v => '{' . join(', ', map { "\"$_->[0]\"" } @{ $e->[1] }) . '}' },
+          { k => 'Untangle', v => 0 }, { k => 'KeepBaseline', v => 'off' }, { k => 'BaselineValue', v => 0 } ] };
+      }
+      push @c, { k => 'Fourier', c => \@f };
+      next;
+    }
+    push @c, $it;
+    if (!$it->{c} && $it->{k} eq 'ShowLegend') {
+      for my $e (@ejes) {
+        my ($mn, $mx) = $e->[3] ? @{ $e->[3] } : (0, 1);
+        push @c, { k => 'Axis', c => [ { k => 'Name', s => $e->[0] }, { k => 'AutoScale', v => ($e->[3] ? 0 : 1) },
+          { k => 'MinValue', v => $mn }, { k => 'MaxValue', v => $mx }, { k => 'Signals', v => '{' . join(', ', map { "\"$_->[0]\"" } @{ $e->[1] }) . '}' },
+          { k => 'SignalTypes', v => '[ ]' }, { k => 'Untangle', v => 0 }, { k => 'KeepBaseline', v => 'off' },
+          { k => 'BaselineValue', v => 0 } ] };
+      }
+    }
+  }
+  $sc->{c} = \@c;
+  my @items = ($sc);
+  for my $k (0 .. $n - 1) {
+    my $yc  = $ys + 30 * ($k - ($n - 1) / 2);
+    my $yin = $ys - 5 * ($n - 1) + 10 * $k;
+    my $fn  = "F_${nombre}_$k";
+    push @items, from_($fn, $ejes[$k][2], $xs - 110, $yc);
+    my $xb = $yc < $yin ? $xs - 45 - 10 * $k : $xs - 45 - 10 * ($n - 1 - $k);
+    push @items, abs($yc - $yin) < 0.5 ? sig($fn, 1, $nombre, $k + 1)
+                                       : sig($fn, 1, $nombre, $k + 1, [$xb, $yc], [$xb, $yin]);
+  }
+  return @items;
+}
+
+# --------------------- el IC: la red de 50 Hz sale por L y N --------------------
+# Igual que ajustar_ic de red_3F/generar_red.pl (ya probado en PLECS el 27-nov).
+sub _toca {
+  my ($x, @nombres) = @_;
+  for my $it (@{ $x->{c} }) {
+    if ($it->{c}) { return 1 if _toca($it, @nombres) }
+    elsif (defined $it->{s} && $it->{k} =~ /^(SrcComponent|DstComponent)$/) { return 1 if grep { $it->{s} eq $_ } @nombres }
+  }
+  return 0;
+}
+sub ic_con_bornes {
+  my $ic = clonar($TPL{IC});
+  my $s = schematic($ic);
+  quitar_por_nombre($s, 'Red fase a (50 Hz)');
+  quitar_por_nombre($s, 'Neutro');
+  push @{ $s->{c} },
+    nuevo('DC+', name => 'L', x => 910, y => 175, dir => 'up', show => 'on', lab => 'east', p => { Index => 6 }),
+    nuevo('DC+', name => 'N', x => 910, y => 285, dir => 'up', show => 'on', lab => 'east', p => { Index => 7 });
+  @{ $s->{c} } = grep {
+    !($_->{c} && $_->{k} eq 'Connection' && _toca($_, 'Red fase a (50 Hz)', 'Neutro'))
+  } @{ $s->{c} };
+  push @{ $s->{c} },
+    conn('Wire', 'Am_ac', 1, { pts => [[910, 120]], br => [ { dst => ['L', 1] }, { pts => [[1045, 120]], dst => ['Vm_g', 1] } ] }),
+    conn('Wire', 'N', 1, { pts => [[910, 230]], br => [ { pts => [[600, 230]], dst => ['Fuente promedio v_inv', 2] },
+                                                       { pts => [[1045, 230]], dst => ['Vm_g', 2] } ] });
+  my @c = @{ $ic->{c} };
+  my ($ult) = grep { $c[$_]{c} && $c[$_]{k} eq 'Terminal' } reverse 0 .. $#c;
+  splice @c, $ult + 1, 0,
+    { k => 'Terminal', c => [ { k => 'Type', v => 'Port' }, { k => 'Position', v => '[100, -40]' }, { k => 'Direction', v => 'right' } ] },
+    { k => 'Terminal', c => [ { k => 'Type', v => 'Port' }, { k => 'Position', v => '[100, -10]' }, { k => 'Direction', v => 'right' } ] };
+  $ic->{c} = \@c;
+  return $ic;
+}
+
+# --------------------- C-Script: promedio de x*y en un ciclo --------------------
+my $CS_M = <<'C';
+#include <math.h>
+/* Promedio movil de x*y sobre un ciclo de la red (raiz = 1: devuelve la raiz, es decir el valor RMS si x = y).
+   Parametros: [f_g, Ts_m, raiz]   Entradas: x, y   Estados: buffer (NB), suma, indice */
+#define NB    400
+#define NCALC ((int)(1.0 / (ParamRealData(0,0) * ParamRealData(0,1)) + 0.5))
+#define NPROM (NCALC > NB ? NB : (NCALC < 1 ? 1 : NCALC))
+#define RAIZ  (ParamRealData(0,2) > 0.5)
+#define SUMA  DiscState(NB)
+#define IDX   DiscState(NB + 1)
+C
+my $CS_M_INI = "{ int i; for (i = 0; i < NB + 2; i++) DiscState(i) = 0.0; }";
+my $CS_M_OUT = <<'C';
+{
+  double m = SUMA / NPROM;
+  if (RAIZ) m = sqrt(m > 0.0 ? m : 0.0);
+  OutputSignal(0,0) = m;
+}
+C
+my $CS_M_UPD = <<'C';
+{
+  int k = (int)IDX;
+  double p = InputSignal(0,0) * InputSignal(0,1);
+  SUMA += p - DiscState(k);
+  DiscState(k) = p;
+  k++; if (k >= NPROM) k = 0;
+  IDX = k;
+}
+C
+
+
+# ---- barra horizontal con derivaciones; cada nodo: [x, componente, terminal, puntos extra] ----
+sub barra {
+  my ($src, $st, $y, @n) = @_;
+  @n = sort { $a->[0] <=> $b->[0] } @n;
+  return conn('Wire', $src, $st, _barra($y, @n));
+}
+sub _barra {
+  my ($y, $n, @resto) = @_;
+  my $hoja = { $n->[3] ? (pts => $n->[3]) : (), dst => [$n->[1], $n->[2]] };
+  return { pts => [[$n->[0], $y], @{ $n->[3] || [] }], dst => [$n->[1], $n->[2]] } unless @resto;
+  return { pts => [[$n->[0], $y]], br => [ $hoja, _barra($y, @resto) ] };
+}
+
+# =============================================================================
+#  Nivel superior: S/E, alimentador de 4 hilos, cargas, IC en la fase a
+# =============================================================================
+my %yF = (a => 300, b => 360, c => 420);       # conductores de fase
+my $yN = 520;                                  # neutro
+my %xS = (a => 100, b => 150, c => 200);       # fuentes de la S/E
+my %xL = (c => 580, b => 680, a => 780);       # carga de cada fase (en escalera: los cables no se cruzan)
+my @F = qw(a b c);
+my @top;
+
+# ---- Subestacion: tres fuentes en estrella con el neutro a tierra ----
+push @top, nuevo('Neutro', name => 'Tierra SE', x => 60, y => 720, dir => 'up', show => 'off');
+for my $f (@F) {
+  push @top,
+    nuevo('Red fase a (50 Hz)', name => "v$f", x => $xS{$f}, y => 620, dir => 'up', show => 'on', lab => 'west',
+          p => { V => 'Vg_pk', w => '2*pi*f_g', phi => "phi_$f" }),
+    nuevo('Am_ac', name => "i$f", x => 280, y => $yF{$f}, dir => 'left', show => 'on', lab => 'south'),
+    goto_("G_i$f", "i$f", 330, $yF{$f} - 25),
+    sig("i$f", 3, "G_i$f", 1, [280, $yF{$f} - 25]),
+    cab("v$f", 1, "i$f", 1, [$xS{$f}, $yF{$f}]),
+    nuevo('R_f', name => "R$f", x => 380, y => $yF{$f}, dir => 'right', show => 'on', lab => 'north', p => { R => 'R_lin' }),
+    nuevo('L_f', name => "L$f", x => 460, y => $yF{$f}, dir => 'right', show => 'on', lab => 'north', p => { L => 'L_lin' }),
+    cab("i$f", 2, "R$f", 2), cab("R$f", 1, "L$f", 2);
+}
+push @top,
+  nuevo('Am_ac', name => 'in', x => 280, y => $yN, dir => 'left', show => 'on', lab => 'south'),
+  goto_('G_in', 'in', 330, $yN + 30),
+  sig('in', 3, 'G_in', 1, [280, $yN + 30]),
+  nuevo('R_f', name => 'Rn', x => 380, y => $yN, dir => 'right', show => 'on', lab => 'south', p => { R => 'R_neu' }),
+  nuevo('L_f', name => 'Ln', x => 460, y => $yN, dir => 'right', show => 'on', lab => 'south', p => { L => 'L_neu' }),
+  cab('in', 2, 'Rn', 2), cab('Rn', 1, 'Ln', 2),
+  conn('Wire', 'Tierra SE', 1, { pts => [[60, 680]], br => [
+    { pts => [[100, 680]], br => [ { dst => ['va', 2] },
+      { pts => [[150, 680]], br => [ { dst => ['vb', 2] },
+        { pts => [[200, 680]], br => [ { dst => ['vc', 2] },
+          { pts => [[240, 680], [240, $yN]], dst => ['in', 1] } ] } ] } ] } ] });
+
+# ---- Final del alimentador: carga monofasica y voltimetro fase-neutro por fase ----
+my ($xIC, $yIC) = (1240, 420);                 # IC: L en (xIC+100, yIC-40), N en (xIC+100, yIC-10)
+my @neutro;
+for my $f (@F) {
+  my $x = $xL{$f}; my $yc = ($yF{$f} + $yN) / 2;
+  push @top,
+    nuevo('R_f', name => "Carga $f", x => $x, y => $yc, dir => 'up', show => 'on', lab => 'west', p => { R => "R_nog_$f" }),
+    nuevo('Vm_g', name => "v${f}n", x => $x + 40, y => $yc, dir => 'up', show => 'on', lab => 'east'),
+    goto_("G_v${f}n", "v${f}n", $x + 40, $yF{$f} - 25),
+    sig("v${f}n", 3, "G_v${f}n", 1, [$x + 60, $yc], [$x + 60, $yF{$f} - 25]);
+  my @nodos = ([$x, "Carga $f", 1], [$x + 40, "v${f}n", 1]);
+  push @nodos, [$xIC + 120, 'IC', 6, [[$xIC + 120, $yIC - 40]]] if $f eq 'a';
+  push @top, barra("L$f", 1, $yF{$f}, @nodos);
+  push @neutro, [$x, "Carga $f", 2], [$x + 40, "v${f}n", 2];
+}
+push @top,
+  nuevo('Vm_g', name => 'vn', x => 520, y => 580, dir => 'up', show => 'on', lab => 'east'),
+  nuevo('Neutro', name => 'Tierra referencia', x => 520, y => 640, dir => 'up', show => 'off'),
+  cab('vn', 2, 'Tierra referencia', 1),
+  goto_('G_vn', 'vn', 580, 610), sig('vn', 3, 'G_vn', 1, [545, 610]),
+  barra('Ln', 1, $yN, [520, 'vn', 1], @neutro, [$xIC + 140, 'IC', 7, [[$xIC + 140, $yIC - 10]]]);
+
+# ---- IC de la fase a y su control (los de MicroRed_ACDC_IC, sin cambios) ----
+my $ic = ic_con_bornes();
+set_attr($ic, 'Position', "[$xIC, $yIC]");
+my $pr = clonar($TPL{'Primario IC (g-f)'});
+my ($xPR, $yPR) = ($xIC + 15, 170);
+set_attr($pr, 'Position', "[$xPR, $yPR]");
+push @top, $ic, $pr,
+  nuevo('Clock_plan', name => 'Reloj', x => 880, y => 60, show => 'off'),
+  nuevo('Consigna P* (IC)', name => 'Consigna P_IC', x => 960, y => 60, show => 'on', p => { x => 't_ic1', 'f(x)' => 'P_IC1' }),
+  fcn_('P* = -P_IC', '-u[1]', 1100, 60, 40),
+  goto_('G_Pref', 'Pref', 1030, 100),
+  sig('Reloj', 1, 'Consigna P_IC', 1),
+  conn('Signal', 'Consigna P_IC', 2, { pts => [[1030, 60]], br => [ { dst => ['P* = -P_IC', 1] }, { dst => ['G_Pref', 1] } ] }),
+  sig('P* = -P_IC', 2, 'Primario IC (g-f)', 1, [$xPR - 15, 60]),
+  sig('Primario IC (g-f)', 3, 'IC', 3, [$xPR - 45, $yPR + 90], [$xIC - 60, $yPR + 90]),
+  sig('IC', 4, 'Primario IC (g-f)', 2, [$xIC, $yPR + 110], [$xPR + 15, $yPR + 110]),
+  goto_('G_ic_P5', 'Pdc_IC', $xIC + 160, $yIC + 20),
+  sig('IC', 5, 'G_ic_P5', 1);
+
+# ---- Lado DC: la Micro-red vista desde el IC (equivalente de Thevenin) ----
+my ($xC, $xR, $xV) = ($xIC - 160, $xIC - 230, $xIC - 300);
+my ($yDp, $yDn) = ($yIC - 40, $yIC + 70);
+push @top,
+  nuevo('constant', name => 'V_th', x => $xV - 55, y => $yIC + 15, show => 'on', lab => 'south', p => { Value => 'V_th' }),
+  nuevo('Fuente promedio v_inv', name => 'Fuente Vth', x => $xV, y => $yIC + 15, dir => 'up', show => 'on', lab => 'west'),
+  nuevo('R_f', name => 'Rth', x => $xR, y => $yDp, dir => 'right', show => 'on', lab => 'north', p => { R => 'R_th' }),
+  nuevo('C_bus', name => 'C_bus', x => $xC, y => $yIC + 15, dir => 'up', show => 'on', lab => 'east', p => { v_init => 'V_th' }),
+  sig('V_th', 1, 'Fuente Vth', 3),
+  cab('Fuente Vth', 1, 'Rth', 2, [$xV, $yDp]),
+  conn('Wire', 'Rth', 1, { pts => [[$xC, $yDp]], br => [ { dst => ['C_bus', 1] },
+        { pts => [[$xIC - 130, $yDp], [$xIC - 130, $yIC]], dst => ['IC', 1] } ] }),
+  conn('Wire', 'Fuente Vth', 2, { pts => [[$xV, $yDn]], br => [
+        { pts => [[$xC, $yDn]], br => [ { dst => ['C_bus', 2] },
+          { pts => [[$xIC - 130, $yDn], [$xIC - 130, $yIC + 40]], dst => ['IC', 2] } ] } ] });
+
+# ---- Mediciones de un ciclo y calculo fasorial (subsistema) ----
+my @med;
+{
+  my $y = 60;
+  push @med, nuevo('Clock_plan', name => 'Reloj', x => 60, y => 20, show => 'off'), goto_('G_t', 't', 120, 20), sig('Reloj', 1, 'G_t', 1);
+  for my $f (@F) {        # tension de la S/E en cada fase (fuente ideal: se conoce)
+    push @med, from_("F_t_$f", 't', 60, $y),
+      fcn_("v$f en cabecera", "Vg_pk*sin(2*pi*f_g*u[1] + phi_$f)", 190, $y, 85),
+      goto_("G_v${f}h", "v${f}h", 330, $y),
+      sig("F_t_$f", 1, "v$f en cabecera", 1), sig("v$f en cabecera", 2, "G_v${f}h", 1);
+    $y += 45;
+  }
+  $y += 20;
+  my @prom = (   # [bloque, x, y, raiz, salida]
+    (map { ["P$_ = prom(v$_ i$_)", "v${_}h", "i$_", 0, "P$_"] } @F),
+    (map { ["V${_}n rms", "v${_}n", "v${_}n", 1, "V${_}n"] } @F),
+    (map { ["I$_ rms", "i$_", "i$_", 1, "I$_"] } @F),
+    ['In rms', 'in', 'in', 1, 'In'],
+    ['Vn rms', 'vn', 'vn', 1, 'Vn']);
+  for my $m (@prom) {
+    my ($nm, $tx, $ty, $raiz, $tout) = @$m;
+    push @med,
+      from_("F_${tout}_x", $tx, 60, $y - 10), from_("F_${tout}_y", $ty, 60, $y + 10),
+      mux_("Mux_$tout", 2, 120, $y),
+      cscript(name => $nm, x => 230, y => $y, nin => 2, nout => 1, nd => 402, df => 0, ts => 'Ts_m',
+              par => "[f_g, Ts_m, $raiz]", decl => $CS_M, start => $CS_M_INI, out => $CS_M_OUT, upd => $CS_M_UPD),
+      goto_("G_$tout", $tout, 340, $y),
+      sig("F_${tout}_x", 1, "Mux_$tout", 2), sig("F_${tout}_y", 1, "Mux_$tout", 3),
+      sig("Mux_$tout", 1, $nm, 1), sig($nm, 2, "G_$tout", 1);
+    $y += 60;
+  }
+  push @med, from_('F_Pic', 'icp_Pac', 60, $y), fcn_('P_IC (entrega > 0)', '-u[1]', 200, $y, 60),
+    goto_('G_Pic', 'Pic', 340, $y), sig('F_Pic', 1, 'P_IC (entrega > 0)', 1), sig('P_IC (entrega > 0)', 2, 'G_Pic', 1);
+  # valores del calculo fasorial (seccion 7 de Initialization), como escalones en el tiempo
+  my $yt = 60;
+  for my $t (qw(Pa Pb Pc Van Vbn Vcn In Vn Vdc)) {
+    push @med,
+      from_("F_teo_$t", 't', 520, $yt),
+      nuevo('Consigna P* (IC)', name => "$t calculada", x => 620, y => $yt, show => 'on', p => { x => 't_ic1', 'f(x)' => "teo_$t" }),
+      goto_("G_teo_$t", "${t}_teo", 720, $yt),
+      sig("F_teo_$t", 1, "$t calculada", 1), sig("$t calculada", 2, "G_teo_$t", 1);
+    $yt += 55;
+  }
+  unshift @med,
+    nota(230, -20, titulo('Medici&oacute;n (promedio de un ciclo de 50 Hz)', $COL{gris})),
+    nota(230, $y + 40, linea('P = promedio de v&middot;i &middot; V, I = valor RMS')),
+    nota(620, 20, titulo('C&aacute;lculo fasorial (r&eacute;gimen permanente)', $COL{terc})),
+    nota(620, $yt + 10, linea('valores de Initialization, secci&oacute;n 7')),
+    nota(620, $yt + 30, linea('sirven para comprobar la simulaci&oacute;n'));
+}
+push @top, subsistema('Mediciones', 1600, 110, '[-50, -25; 50, 25]', [], \@med);
+
+# ---- Scopes ----
+my @sc_cab = (
+  ['Potencia por fase en cabecera [W]', [['P_a', 'Pa'], ['P_b', 'Pb'], ['P_c', 'Pc']], 'sc_P'],
+  ['P_IC [W] (> 0 entrega a la red)',    [['consigna', 'Pref'], ['medida', 'Pic']], 'sc_Pic']);
+my @sc_pcc = (
+  ['Tension fase-neutro en el PCC [V rms]', [['V_an', 'Van'], ['V_bn', 'Vbn'], ['V_cn', 'Vcn']], 'sc_V'],
+  ['Tension del neutro [V rms]',            [['V_n', 'Vn'], ['V_n calculada', 'Vn_teo']], 'sc_Vn']);
+my @sc_i = (
+  ['Corriente de fase [A rms]',    [['I_a', 'Ia'], ['I_b', 'Ib'], ['I_c', 'Ic']], 'sc_I'],
+  ['Corriente de neutro [A rms]',  [['I_n', 'In']], 'sc_In']);
+my @sc_teo = (
+  ['P_a [W]',      [['simulada', 'Pa'],  ['calculada', 'Pa_teo']],  'tc_Pa'],
+  ['V_an [V rms]', [['simulada', 'Van'], ['calculada', 'Van_teo']], 'tc_Van'],
+  ['V_bn [V rms]', [['simulada', 'Vbn'], ['calculada', 'Vbn_teo']], 'tc_Vbn'],
+  ['I_n [A rms]',  [['simulada', 'In'],  ['calculada', 'In_teo']],  'tc_In'],
+  ['V_dc [V]',     [['simulada', 'icp_Vdc'], ['calculada', 'Vdc_teo']], 'tc_Vdc']);
+my @sc_ic = (
+  ['v_an [V]',                    [['v_an', 'van']], 'ic_v'],
+  ['i_ac e i_ac* [A] (> 0 importa)', [['i_ac', 'icp_iac'], ['i_ac*', 'pi_iref']], 'ic_i'],
+  ['V_dc [V]',                    [['V_dc', 'icp_Vdc']], 'ic_Vdc'],
+  ['P_dc, P_ac [W] y Q_ac [var]', [['P_dc', 'icp_Pdc'], ['P_ac', 'icp_Pac'], ['Q_ac', 'icp_Qac']], 'ic_P']);
+{
+  my @items; my $y = 60;
+  for my $e (@sc_cab, @sc_pcc, @sc_i, @sc_teo, @sc_ic) {
+    my ($tv, $s) = ($e->[2], $e->[1]); my $m = @$s;
+    my $yc = $y + 10 * $m;
+    push @items, mux_("Mux_$tv", $m, 200, $yc), goto_("G_$tv", $tv, 280, $yc), sig("Mux_$tv", 1, "G_$tv", 1);
+    for my $i (0 .. $m - 1) {
+      push @items, from_("F_${tv}_$i", $s->[$i][1], 130, $yc + muxin($m, $i)), sig("F_${tv}_$i", 1, "Mux_$tv", $i + 2);
+    }
+    $y += 20 * $m + 40;
+  }
+  unshift @items, nota(230, 20, titulo('Se&ntilde;ales que leen los scopes', $COL{gris}));
+  push @top, subsistema('Senales scopes', 1600, 190, '[-50, -20; 50, 20]', [], \@items);
+}
+push @top,
+  scope_('Cabecera', 1800, 300, @sc_cab),
+  scope_('Tensiones PCC', 1800, 400, @sc_pcc),
+  scope_('Corrientes', 1800, 500, @sc_i),
+  scope_('Simulado vs calculado', 1800, 640, @sc_teo),
+  scope_('IC fase a', 1800, 780, @sc_ic);
+
+# ---- Recuadros y textos ----
+push @top,
+  zona(40, 250, 230, 760, $COL{red}), zona(245, 250, 500, 560, $COL{red}), zona(515, 250, 840, 670, $COL{red}),
+  zona($xV - 95, 345, $xIC - 115, 515, $COL{sec}), zona($xIC - 110, 345, $xIC + 160, 515, $COL{prim}),
+  zona(860, 20, $xIC + 160, 290, $COL{prim}), zona(1530, 60, 1880, 860, $COL{gris}),
+  nota(450, 30, titulo('Alimentador BT trif&aacute;sico de 4 hilos con un IC en la fase a', '#263238', 14),
+       linea('Tesis de Mag&iacute;ster &middot; USACH &middot; validaci&oacute;n del IC conectado fase-neutro')),
+  nota(135, 235, titulo('Subestaci&oacute;n', $COL{red}), linea('400/230 V, estrella a tierra')),
+  nota(372, 235, titulo('Alimentador', $COL{red}), linea('R, L por fase y en el neutro')),
+  nota(690, 235, titulo('Final del alimentador (PCC)', $COL{red}), linea('cargas monof&aacute;sicas no gestionadas')),
+  nota(410, 600, linea('<b>neutro</b>', $COL{red})),
+  nota(610, 700, linea('V_n: tensi&oacute;n del neutro lejano respecto de la tierra de la S/E', $COL{red})),
+  nota($xV + 70, 540, titulo('Micro-red (equivalente de Th&eacute;venin)', $COL{sec}), linea('V_dc = V_th &minus; R_th i_dc')),
+  nota($xIC + 70, 560, titulo('IC de la fase a', $COL{prim}), linea('inversor promedio + filtro R_f, L_f')),
+  nota(1050, 270, titulo('Control de corriente del IC', $COL{prim}), linea('PLL (SOGI) &middot; i_ac* = 2P* sin&theta;/V &middot; PR a 50 Hz')),
+  nota(1150, 680, titulo('C&oacute;mo leer la simulaci&oacute;n', $COL{gris}),
+       linea('1. Scope <b>Cabecera</b>: con P_IC = 1850 W la fase a queda en el promedio de las tres.'),
+       linea('2. Scope <b>Corrientes</b>: I_n baja de 8,4 A a 2,6 A; con P_IC = &minus;3000 W sube a 21 A.'),
+       linea('3. Scope <b>Tensiones PCC</b>: V_bn y V_cn cambian aunque el IC est&aacute; en la fase a (acople por el neutro).'),
+       linea('4. Scope <b>Simulado vs calculado</b>: cada curva debe caer sobre su escal&oacute;n fasorial.'),
+       linea('5. Scope <b>IC fase a</b>: i_ac sigue a i_ac*, P_dc &asymp; P_ac, Q_ac &asymp; 0 y rizado de 100 Hz en V_dc.')),
+  nota(1705, 45, titulo('Resultados', $COL{gris})),
+  nota(600, 800, linea('Convenci&oacute;n: P_IC &gt; 0 el IC entrega a la red &middot; P_&phi; &gt; 0 la S/E entrega a la fase &phi; &middot; '
+       . 'el bloque IC trabaja con P* &gt; 0 = importa, por eso P* = &minus;P_IC'));
+
+# =============================================================================
+#  Initialization
+# =============================================================================
+my @base = split /\\n/, attr($PLECS, 'InitializationCommands');
+my ($i9) = grep { $base[$_] =~ /^%% -+ 9\. IC MONOFASICO/ } 0 .. $#base;
+die "No encontre la seccion 9 (IC) en la inicializacion base\n" unless defined $i9;
+my @sec_ic = @base[$i9 .. $#base];
+$sec_ic[0] = '%% ---------- 3. IC MONOFASICO: LADO AC -------------------------------';
+
+my @ini = (
+  '%% =====================================================================',
+  '%%  ALIMENTADOR BT 3F-4H CON UN IC CONECTADO ENTRE LA FASE a Y EL NEUTRO',
+  '%%  Tesis Magister USACH - F. Gajardo A. - modelo promedio (no conmutado)',
+  '%%  Convencion: P_IC > 0 el IC entrega a la red | P_phi > 0 la S/E entrega a la fase.',
+  '%%  El bloque IC usa P* > 0 = importa (igual que MicroRed_ACDC_IC): P* = -P_IC.',
+  '%% =====================================================================',
+  '',
+  '%% ---------- 1. MUESTREO Y BUS DC ---------------------------------------',
+  'Ts   = 1/15000;   % muestreo del control del IC [s]',
+  'Ts_m = 1e-4;      % muestreo de las mediciones (200 muestras por ciclo) [s]',
+  'V0   = 400;       % tension nominal del bus DC [V]',
+  'C_bus = 4.7e-3;   % capacidad del bus DC [F]',
+  '',
+  '%% ---------- 2. MICRO-RED VISTA DESDE EL IC (Thevenin) -----------------',
+  '%% Sin secundario, la BESS en droop fija V_dc = V0 - Rd_b i_dc.',
+  'Pb_max = 5000;  Ib_max = Pb_max/V0;  dV_max = 10;',
+  'V_th = V0;               % [V]',
+  'R_th = dV_max/Ib_max;    % resistencia de droop de la BESS [Ohm]',
+  '',
+  @sec_ic,
+  '',
+  '%% ---------- 4. SUBESTACION Y ALIMENTADOR DE 4 HILOS -------------------',
+  'phi_a = 0;  phi_b = -2*pi/3;  phi_c = 2*pi/3;   % secuencia positiva [rad]',
+  'r_km = 0.320;  x_km = 0.0785;   % Al 95 mm2 [Ohm/km]',
+  'largo = 0.2;                    % S/E - final del alimentador [km] (probar 0.5)',
+  'R_lin = r_km*largo;  L_lin = x_km*largo/(2*pi*f_g);   % cada fase',
+  'R_neu = R_lin;       L_neu = L_lin;                   % neutro, misma seccion',
+  '',
+  '%% ---------- 5. CARGAS MONOFASICAS NO GESTIONADAS (desbalance base) ----',
+  'P_nog_a = 3000;  P_nog_b = 1500;  P_nog_c = 800;      % a tension nominal [W]',
+  'R_nog_a = Vg_rms^2/P_nog_a;  R_nog_b = Vg_rms^2/P_nog_b;  R_nog_c = Vg_rms^2/P_nog_c;',
+  '',
+  '%% ---------- 6. ENSAYO: CONSIGNA DEL IC DE LA FASE a ------------------',
+  '%%  0   - 0.4 s : P_IC = 0       (desbalance base; el PLL engancha)',
+  '%%  0.4 - 0.9 s : P_IC = 1850 W  (P_a queda igual al promedio de las tres fases)',
+  '%%  0.9 - 1.4 s : P_IC = -3000 W (el IC importa: el desbalance empeora)',
+  '%%  1.4 - 2.0 s : P_IC = 5000 W  (potencia nominal)',
+  'Tsim  = 2.0;',
+  't_ic1 = [0 0.4 0.4001 0.9 0.9001 1.4 1.4001 1e6];',
+  'P_IC1 = [0 0 1850 1850 -3000 -3000 5000 5000];   % [W]',
+  '',
+  '%% ---------- 7. CALCULO FASORIAL EN REGIMEN PERMANENTE ----------------',
+  '%% Rama de cada fase: E_k -> Z_l -> PCC_k -> carga G_k -> neutro lejano N -> Z_n -> tierra S/E.',
+  '%% El IC (fp = 1) se suma a la carga de la fase a: G_a = 1/R_nog_a - P_IC/|V_an|^2.',
+  '%% Admitancia de la rama: Y_k = G_k/(1 + Z_l G_k).  Neutro lejano (Millman):',
+  '%%   V_N = sum(Y_k E_k) / (sum(Y_k) + 1/Z_n),   I_k = Y_k (E_k - V_N),   V_kn = E_k - V_N - Z_l I_k',
+  '%% G_a depende de |V_an|: se itera hasta converger.',
+  'j1 = sqrt(-1);',
+  'E_s = Vg_rms*exp(j1*[phi_a phi_b phi_c]);    % fasores de la S/E [V rms]',
+  'Z_l = R_lin + j1*2*pi*f_g*L_lin;   Z_n = R_neu + j1*2*pi*f_g*L_neu;',
+  'nP = length(P_IC1);',
+  'teo_Pa = zeros(1,nP); teo_Pb = teo_Pa; teo_Pc = teo_Pa; teo_Van = teo_Pa; teo_Vbn = teo_Pa;',
+  'teo_Vcn = teo_Pa; teo_In = teo_Pa; teo_Vn = teo_Pa;',
+  'for m = 1:nP',
+  '  Van_it = Vg_rms;',
+  '  for it = 1:50',
+  '    G_k = [1/R_nog_a - P_IC1(m)/Van_it^2, 1/R_nog_b, 1/R_nog_c];',
+  '    Y_k = G_k./(1 + Z_l*G_k);',
+  '    V_N = sum(Y_k.*E_s)/(sum(Y_k) + 1/Z_n);',
+  '    I_k = Y_k.*(E_s - V_N);',
+  '    V_kn = E_s - V_N - Z_l*I_k;',
+  '    Van_it = abs(V_kn(1));',
+  '  end',
+  '  teo_Van(m) = abs(V_kn(1));  teo_Vbn(m) = abs(V_kn(2));  teo_Vcn(m) = abs(V_kn(3));',
+  '  teo_Pa(m) = real(E_s(1)*conj(I_k(1)));  teo_Pb(m) = real(E_s(2)*conj(I_k(2)));  teo_Pc(m) = real(E_s(3)*conj(I_k(3)));',
+  '  teo_In(m) = abs(sum(I_k));  teo_Vn(m) = abs(V_N);',
+  'end',
+  'teo_Pdc = P_IC1 + R_f*(P_IC1./teo_Van).^2;               % sale del bus DC (incluye perdidas en R_f) [W]',
+  'teo_Vdc = (V_th + sqrt(V_th^2 - 4*R_th*teo_Pdc))/2;      % de V_dc = V_th - R_th P_dc/V_dc [V]',
+);
+die "Comillas dobles en la inicializacion\n" if grep { /"/ } @ini;
+set_attr($PLECS, 'InitializationCommands', join('\n', @ini) . '\n', 1);
+my $nombre_mod = $OUT; $nombre_mod =~ s{^.*[\x2F\x5C]}{}; $nombre_mod =~ s{\.plecs$}{};
+set_attr($PLECS, 'Name', $nombre_mod, 1);
+
+my @cab = grep { !($_->{c} && $_->{k} =~ /^(Component|Connection|Annotation|RectangleAnnotation)$/) } @{ $TOP->{c} };
+$TOP->{c} = [ @cab, @top ];
+ordenar($_) for @$ARB;
+escribir($ARB, $OUT);
+print "Escrito $OUT\n";

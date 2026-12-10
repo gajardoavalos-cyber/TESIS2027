@@ -128,3 +128,37 @@ Se evalúa en régimen permanente, 0,2 s después de cada escalón:
 2. **Volver al 3F** con un IC por fase, para medir el acople por el neutro (fenómeno 3) y el modo común de los tres PI (fenómeno 4).
 3. **Cambiar el Thévenin por la MR completa** y comprobar que nada cambia mientras la BESS no sature.
 4. **Acuerdo 3 del 9-dic:** el diagrama de bloques del lazo rápido (qué se mide, dónde se mide y sobre qué actúa). Esta simulación define dónde se mide: P_h en cabecera, y P_IC y V_PCC en bornes del IC.
+
+---
+
+## 6. Versión trifásica de 4 hilos (`Simulación/Alimentador_BT4H_IC_fase_a.plecs`)
+
+Mismo IC y mismo Thévenin DC, pero ahora con el alimentador completo:
+- S/E en estrella a tierra.
+- R-L en cada fase y en el neutro (0,2 km).
+- Cargas no gestionadas al final del alimentador: 3000 / 1500 / 800 W.
+- El IC conectado entre la fase a y el neutro.
+
+Se genera con `validacion_IC_1F/generar_BT4H_IC.pl`.
+
+El cálculo fasorial de la sección 7 de Initialization resuelve el neutro lejano con Millman:
+
+V_N = Σ Y_k E_k / (Σ Y_k + 1/Z_n), con Y_k = G_k / (1 + Z_l G_k).
+
+El IC se suma a G_a como −P_IC/|V_an|².
+
+**Ensayo:** 0 → 1850 W (P_a queda igual al promedio de las tres fases) → −3000 W → 5000 W.
+
+**Valores esperados (`largo = 0.2`):**
+
+| P_IC [W] | P_a | P_b | P_c [W] | V_an | V_bn | V_cn [V] | I_a | I_n [A] | V_n [V] | V_dc [V] |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 0 | 2982 | 1499 | 800 | 228,62 | 229,82 | 230,09 | 12,97 | 8,37 | 0,55 | 400,0 |
+| 1850 | 1142 | 1496 | 800 | 229,64 | 229,46 | 229,94 | 4,97 | 2,62 | 0,17 | 396,3 |
+| −3000 | 6001 | 1503 | 801 | 226,94 | 230,42 | 230,34 | 26,09 | 21,21 | 1,40 | 405,9 |
+| 5000 | −1953 | 1492 | 799 | 231,36 | 228,85 | 229,70 | 8,49 | 13,70 | 0,90 | 389,6 |
+
+**Qué muestra:**
+- **Neutro:** el IC de una sola fase cambia I_n de 8,4 a 2,6 A cuando iguala P_a con el promedio. I_n no llega a cero, porque P_b ≠ P_c.
+- **Acople por el neutro (fenómeno 3):** V_bn y V_cn cambian aunque el IC está en la fase a, porque cambia V_n.
+- **MR al final del alimentador (`largo = 0.5`):** con −3000 W, V_n sube a 3,5 V y V_an baja a 222,4 V.
