@@ -67,3 +67,46 @@ Anexos: KKT y cálculo de λ_φ; pérdidas, tensión y neutro; parámetros del m
 | `Simulación/validacion_IC_1F/generar_IC_1F.pl` | generador (Perl, usa `red_3F/plecs_io.pm`) |
 | `Simulación/validacion_IC_1F/PROPUESTA.md` | propuesta, ecuaciones, ensayo y valores esperados |
 | `Presentación_Profesor_Enrique_16_de_Diciembre.pdf` | láminas presentadas el 9-dic; solo en la carpeta local, no en el repo |
+
+## 5. Registro de la simulación (10-dic)
+
+### Modelo vigente
+`Simulación/Alimentador_BT4H_IC_fase_a.plecs`. Contiene:
+- S/E en estrella a tierra.
+- R-L por fase y en el neutro (0,2 km).
+- Cargas no gestionadas de 3000 / 1500 / 800 W.
+- El IC entre la fase a y el neutro, con PLL + PR.
+- La Micro-red como equivalente de Thévenin del lado DC.
+
+Se genera con `Simulación/validacion_IC_1F/generar_BT4H_IC.pl`. Los valores esperados están en `PROPUESTA.md`, secciones 6 y 7.
+
+### Historial
+| Commit | Qué pasó |
+|---|---|
+| `b33770e` | Primera versión del modelo de 4 hilos. |
+| `f4720df` | Corrige el error al iniciar: *"Initialization commands … cannot be evaluated: Complex numbers are not supported"*. |
+
+**Causa del error:** el cálculo fasorial de Initialization usaba `sqrt(-1)`, `exp` y `conj`, y PLECS no acepta números complejos en Initialization.
+
+**Corrección:** se reescribió con partes real e imaginaria por separado. Las fórmulas siguen siendo las de Millman:
+- V_N = Σ Y_k E_k / (Σ Y_k + 1/Z_n), con Y_k = G_k / (1 + Z_l G_k);
+- I_k = Y_k (E_k − V_N);
+- V_kn = E_k − V_N − Z_l I_k.
+
+Con P_IC = 0 / 1850 / −3000 / 5000 W, las nuevas fórmulas dan los mismos valores que la versión con complejos: I_n = 8,37 / 2,62 / 21,21 / 13,70 A.
+
+En la misma versión cambió el dibujo:
+- se quitaron los recuadros de color, que tapaban las conexiones;
+- la Micro-red (V_th, R_th, C_bus) quedó encapsulada en el subsistema "Micro-red a1";
+- hay máscaras con icono en Lua:
+  - **IC:** símbolo del inversor, cuadro con diagonal, "=" y "~";
+  - **Micro-red:** batería detrás de R_th y condensador del bus;
+  - **control del IC:** texto "PLL + PR 50 Hz".
+
+### Pendiente de comprobar en PLECS
+- [ ] Que Initialization corra sin errores.
+- [ ] Que los iconos de las máscaras se vean. Si no, el código Lua para pegarlo a mano está en `PROPUESTA.md` §7: clic derecho → *Subsystem → Edit mask… → Icon*.
+- [ ] Que los scopes "Simulado vs calculado" coincidan con la tabla de `PROPUESTA.md` §6.
+- [ ] Repetir con `largo = 0.5`.
+
+**Regla de trabajo:** si PLECS da un error, no se corrige el `.plecs` a mano. Se corrige el generador, se vuelve a generar el archivo y se sube.
