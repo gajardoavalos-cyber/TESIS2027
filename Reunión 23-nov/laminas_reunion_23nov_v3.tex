@@ -1,0 +1,716 @@
+% =====================================================================
+%  Reunión de tesis con Prof. Enrique Espina — lunes 23-11-2026, 17:00
+%  Felipe Gajardo Ávalos · Magíster en Ciencias de la Ingeniería, USACH
+%  Tema: margen de error del terciario y lazo rápido (acuerdo 3, acta 16-11)
+%  v3 (23-11): corrige inconsistencias de la v2 y aligera el texto.
+%   - L5 de la v2 se divide en dos láminas (acumulación / restricción (c)).
+%   - Comparación de MR1: margen contra margen (1,21 vs 0,14 kWh).
+%   - e_phi antes y después del lazo (d_phi), con anexo B.
+%   - y_k como potencia media [kW]; W^min/max incluyen el error propio.
+%   - Lámina de notación con unidades. Anexo A: álgebra de f(n).
+%   1 Niveles · 2 Notación · 3 Dos tipos de desbalance · 4 Política afín
+%   5 Modelo del error · 6 El error se acumula · 7 Restricción (c)
+%   8 LP completo · 9 Lazo rápido · 10 Decisiones
+%   Anexo: A.1 a A.4 (error acumulado) · B (error de la fase)
+%  Compilar con XeLaTeX (recomendado) o pdfLaTeX, dos pasadas.
+%  Requiere fig/fondo_usach_contenido.png
+% =====================================================================
+\PassOptionsToPackage{table}{xcolor}
+\documentclass[aspectratio=169,10pt,t]{beamer}
+
+\usefonttheme{professionalfonts}
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[utf8]{inputenc}
+  \usepackage[T1]{fontenc}
+  \usepackage{lmodern}
+  \usepackage[spanish,es-noshorthands,es-nodecimaldot]{babel}
+\else
+  \usepackage{fontspec}
+  \usepackage{polyglossia}
+  \setmainlanguage{spanish}
+\fi
+\usepackage{amsmath,amssymb,bm}
+\usepackage{exscale}   % sumatorias del tamaño de la letra (sin esto salen gigantes)
+\usepackage{graphicx}
+\usepackage{array}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc,fit,backgrounds,shapes.misc,decorations.pathreplacing}
+\graphicspath{{fig/}}
+\hyphenpenalty=10000\exhyphenpenalty=10000
+
+% ------------------------------- Colores USACH -----------------------
+\definecolor{usachT}{HTML}{009688}
+\definecolor{usachTd}{HTML}{00695C}
+\definecolor{usachO}{HTML}{E77500}
+\definecolor{usachOl}{HTML}{FDF0E3}
+\definecolor{usachR}{HTML}{C62828}
+\definecolor{verdeL}{HTML}{2E7D32}
+\definecolor{azulP}{HTML}{1F5FAF}
+\definecolor{grisM}{HTML}{55606E}
+\colorlet{cT}{usachO}\colorlet{cL}{verdeL}\colorlet{cS}{usachT}\colorlet{cP}{azulP}
+
+\setbeamercolor{normal text}{fg=black}
+\setbeamercolor{structure}{fg=usachT}
+\setbeamercolor{frametitle}{fg=usachT}
+\setbeamertemplate{navigation symbols}{}
+\setbeamerfont{frametitle}{size=\Large}
+\setbeamersize{text margin left=2.75cm,text margin right=0.55cm}
+\usebackgroundtemplate{\includegraphics[width=\paperwidth,height=\paperheight]{fondo_usach_contenido.png}}
+\setbeamertemplate{headline}{%
+  \begin{tikzpicture}[remember picture,overlay]
+    \node[fill=usachT!55,text=white,rounded corners=1.5pt,font=\tiny,inner sep=2pt,anchor=north east]
+      at ([xshift=-0.22cm,yshift=-0.16cm]current page.north east) {\insertframenumber/\inserttotalframenumber};
+  \end{tikzpicture}}
+\setbeamertemplate{frametitle}{\vskip0.36cm\usebeamerfont{frametitle}\usebeamercolor[fg]{frametitle}\insertframetitle\par\vskip0.04cm}
+\setbeamertemplate{footline}{\vbox to 0.62cm{}}
+
+\tikzset{
+  tag/.style={fill=#1,text=white,rounded corners=3pt,align=center,text width=2.3cm,minimum height=1.95cm,inner sep=3pt,font=\footnotesize},
+  ent/.style={draw=gray!55,fill=white,rounded corners=2pt,align=left,text width=4.55cm,minimum height=1.95cm,inner sep=4pt,font=\footnotesize,line width=.6pt},
+  dec/.style={draw=#1,line width=1.3pt,fill=#1!10,rounded corners=3pt,align=center,text width=2.95cm,minimum height=1.95cm,inner sep=3pt,font=\footnotesize},
+  fin/.style={-{Latex[length=2.4mm]},line width=1.1pt,gray!60!black},
+  hdr/.style={font=\footnotesize\bfseries,text=grisM},
+  out/.style={draw=#1,line width=.9pt,fill=white,rounded corners=2pt,align=left,text width=2.95cm,minimum height=0.8cm,inner sep=3pt,font=\footnotesize},
+  dest/.style={fill=#1,text=white,rounded corners=5pt,align=center,text width=1.7cm,minimum height=0.42cm,inner sep=2pt,font=\footnotesize\bfseries},
+  fo/.style={-{Latex[length=2.2mm]},line width=1.2pt,#1},
+  jd/.style={circle,fill=#1,inner sep=0pt,minimum size=3.2pt},
+  kc/.style={draw=#1,line width=.8pt,rounded corners=2pt,fill=white,align=left,inner sep=4pt,font=\fontsize{7.4}{9.2}\selectfont},
+  blq/.style={draw=#1,line width=1.1pt,fill=white,rounded corners=2pt,align=center,font=\small,inner sep=3pt,minimum height=0.95cm},
+  sm/.style={circle,draw=#1,line width=1.1pt,fill=white,inner sep=0pt,minimum size=0.55cm,font=\small\bfseries},
+  ar/.style={-{Latex[length=2.3mm]},line width=1.2pt,#1},
+}
+\newcommand{\kt}[2]{{\fontsize{8}{9.6}\selectfont\bfseries\color{#1}#2}}
+
+\begin{document}
+
+% =====================================================================
+%  1 — NIVELES
+% =====================================================================
+\begin{frame}{Niveles de control: qué mide, decide e informa}
+  \vspace{-0.28cm}
+  \centering
+  \resizebox{!}{6.1cm}{%
+  \begin{tikzpicture}[x=1cm,y=1cm]
+    \node[hdr] at (1.3,9.55) {NIVEL};
+    \node[hdr] at (5.2,9.55) {1.\; MIDE O RECIBE};
+    \node[hdr] at (9.55,9.55) {2.\; DECIDE};
+    \node[hdr] at (13.25,9.55) {3.\; INFORMA};
+    \node[hdr] at (16.35,9.55) {4.\; A QUIÉN};
+    \foreach \y in {7.2,5.0,2.8}{\draw[gray!30,line width=.5pt] (0,\y) -- (17.3,\y);}
+
+    % TERCIARIO
+    \node[tag=cT] (gT) at (1.3,8.2) {\textbf{TERCIARIO}\\[1pt] uno, central\\ cada 15 min};
+    \node[ent] (eT) at (5.2,8.2) {%
+      $\mathcal E_k,\ E_k$: envolvente de cada MR\\[2pt]
+      $\hat D_\phi,\ \sigma_\phi,\ a_\phi$: pronóstico\\ y estadística de su error\\[2pt]
+      $c(t)$: tarifa};
+    \node[dec=cT] (T) at (9.55,8.2) {\textbf{Solo energía}\\[1pt]
+      LP de mínimo costo\\ $H=12$ h\\ aparta energía y margen};
+    \node[out=cT] (oT1) at (13.25,8.67) {$P^*_k,\ \alpha_k$\\ {\scriptsize plan y participación}};
+    \node[out=cT] (oT2) at (13.25,7.73) {$b_\phi,\ \rho_\phi,\ R^{\varepsilon}_\phi$\\ {\scriptsize banda de la fase}};
+    \node[dest=cP] (dT1) at (16.35,8.67) {IC$_k$};
+    \node[dest=cL] (dT3) at (16.35,7.73) {Lazo rápido};
+
+    % LAZO RÁPIDO
+    \node[tag=cL] (gL) at (1.3,6.1) {\textbf{LAZO RÁPIDO}\\[1pt] uno por fase\\ cada $\sim$1 s};
+    \node[ent] (eL) at (5.2,6.1) {%
+      $P_{h,a},\ P_{h,b},\ P_{h,c}$: cabecera\\[2pt]
+      $b_\phi,\ \rho_\phi,\ R^{\varepsilon}_\phi$: del terciario};
+    \node[dec=cL] (L) at (9.55,6.1) {\textbf{Solo balance}\\[1pt]
+      iguala las 3 fases\\ PI en $b_\phi\pm R^{\varepsilon}_\phi$};
+    \node[out=cL] (oL1) at (13.25,6.35) {$\Delta P_\phi$\\ {\scriptsize corrección de la fase}};
+    \node[dest=cP] (dL1) at (16.35,6.35) {IC de la fase $\phi$};
+
+    % SECUNDARIO
+    \node[tag=cS] (gS) at (1.3,3.9) {\textbf{SECUNDARIO}\\[1pt] uno por MR\\ segundos};
+    \node[ent] (eS) at (5.2,3.9) {%
+      $V_{dc,k}$, SoC de BESS y EV,\\ FV disponible\\[2pt]
+      (medidas locales de la MR)};
+    \node[dec=cS] (S) at (9.55,3.9) {Restaura $V_{dc,k}$\\ cuida BESS y EV\\ calcula su envolvente};
+    \node[out=cS] (oS1) at (13.25,4.37) {$V^*_{dc,d}$\\ {\scriptsize referencia de cada DER}};
+    \node[out=cS] (oS2) at (13.25,3.43) {$\mathcal E_k,\;E_k$\\ {\scriptsize envolvente}};
+    \node[dest=cP] (dS1) at (16.35,4.37) {Primario DER};
+    \node[dest=cT] (dS2) at (16.35,3.43) {Terciario};
+
+    % PRIMARIO
+    \node[tag=cP] (gP) at (1.3,1.7) {\textbf{PRIMARIO}\\[1pt] uno por\\ convertidor\\ milisegundos};
+    \node[ent] (eP) at (5.2,1.7) {%
+      DER: $V_{dc,k}$ y su referencia\\[2pt]
+      IC$_k$: $P_{\mathrm{ref},k}=P^*_k+\alpha_k\,\Delta P_\phi$};
+    \node[dec=cP] (P) at (9.55,1.7) {\textbf{DER}: droop $V_{dc}$--$P$\\[3pt]
+      \textbf{IC$_k$}: grid-following\\ ($Q_{\mathrm{ref},k}=0$)};
+    \node[out=cP] (oP1) at (13.25,2.17) {DER: $i_d$};
+    \node[out=cP] (oP2) at (13.25,1.23) {IC$_k$: $p_k$};
+    \node[dest=grisM] (dP1) at (16.35,2.17) {Barra DC};
+    \node[dest=grisM] (dP2) at (16.35,1.23) {Fase $\phi$};
+
+    \foreach \n in {T,L,S,P}{\draw[fin] (e\n.east) -- (\n.west);}
+    \foreach \n/\c/\yc in {T/cT/8.2,S/cS/3.9,P/cP/1.7}{
+      \draw[line width=1.2pt,\c] (\n.east) -- (11.4,\yc);
+      \draw[fo=\c] (11.4,\yc) |- (o\n1.west);
+      \draw[fo=\c] (11.4,\yc) |- (o\n2.west);
+      \node[jd=\c] at (11.4,\yc) {};
+    }
+    \draw[fo=cL] (L.east) -- (11.4,6.1) |- (oL1.west);
+    \draw[fo=cT] (oT1.east) -- (dT1.west);
+    \draw[fo=cT] (oT2.east) -- (dT3.west);
+    \draw[fo=cL] (oL1.east) -- (dL1.west);
+    \draw[fo=cS] (oS1.east) -- (dS1.west);
+    \draw[fo=cS] (oS2.east) -- (dS2.west);
+    \draw[fo=cP] (oP1.east) -- (dP1.west);
+    \draw[fo=cP] (oP2.east) -- (dP2.west);
+  \end{tikzpicture}}
+\end{frame}
+
+% =====================================================================
+%  2 — NOTACIÓN
+% =====================================================================
+\begin{frame}{Notación: qué es cada símbolo y en qué se mide}
+  \vspace{-0.32cm}
+  {\footnotesize Fase $\phi\in\{a,b,c\}$ · Micro-red $k$ (y su IC) · tramo $\Delta t=0{,}25$ h · $P_{\mathrm{IC},k}>0$: el IC entrega a la red\par}
+  \vspace{3pt}
+  \begin{columns}[T,onlytextwidth]
+    \column{.495\textwidth}
+    \begin{tikzpicture}\node[kc=cS,text width=5.95cm]{%
+      \kt{usachTd}{Medidas, pronóstico y error}\\[3pt]
+      \renewcommand{\arraystretch}{1.08}%
+      \begin{tabular}{@{}p{1.15cm}p{3.6cm}@{\hspace{2pt}}r@{}}
+        $P_{h,\phi}$ & potencia de fase en cabecera & kW\\
+        $P_{\mathrm{IC},k}$ & potencia del IC$_k$ & kW\\
+        $c(t)$ & tarifa de compra & \$/kWh\\
+        $\hat D_\phi$ & desbalance previsto & kW\\
+        $\xi_\phi$ & error del pronóstico & kW\\
+        $d_\phi$ & desbalance sin corregir & kW\\
+        $\sigma_\phi$ & tamaño típico del error & kW\\
+        $a_\phi$ & persistencia del error & --\\
+        $\varepsilon$ & riesgo aceptado (1\,\%) & --\\
+        $z$ & factor gaussiano (2,33) & --\\
+        $m$ & variación que 15 min no ve & kW\\
+        $E_k$ & energía útil de la MR & kWh\\
+        $W^{\min/\max}_k$ & energía acumulada admisible$^{*}$ & kWh\\
+      \end{tabular}};\end{tikzpicture}
+    \column{.495\textwidth}
+    \begin{tikzpicture}\node[kc=cT,text width=5.95cm]{%
+      \kt{cT!85!black}{Terciario y lazo rápido}\\[3pt]
+      \renewcommand{\arraystretch}{1.08}%
+      \begin{tabular}{@{}p{1.15cm}p{3.6cm}@{\hspace{2pt}}r@{}}
+        $g(t)$ & compra a la S/E & kW\\
+        $P^*_k(t)$ & plan del IC$_k$ & kW\\
+        $\rho_\phi$ & residual aceptado & kW\\
+        $\hat e_\phi$ & desbalance previsible & kW\\
+        $b_\phi$ & previsible a corregir & kW\\
+        $\alpha_k$ & participación en su fase & --\\
+        $\hat y_k$ & previsible de la MR (media) & kW\\
+        $\tilde P_k$ & potencia media esperada & kW\\
+        $R^{\varepsilon}_\phi$ & margen de potencia (fase) & kW\\
+        $r_k$ & margen de potencia (MR) & kW\\
+        $Z_\phi(t)$ & margen de energía (fase) & kWh\\
+        $\Delta P_\phi$ & corrección del lazo & kW\\
+        $u_\phi$ & uso del margen ($-1$ a $1$) & --\\
+      \end{tabular}};\end{tikzpicture}
+  \end{columns}
+  \vspace{3pt}
+  {\scriptsize\color{grisM}$^{*}$ Las calcula cada MR y ya incluyen su propio error (FV y carga). Glosario completo en el documento de respaldo.\par}
+\end{frame}
+
+% =====================================================================
+%  3 — DOS TIPOS DE DESBALANCE
+% =====================================================================
+\begin{frame}{Dos tipos de desbalance: energía y margen}
+  \vspace{-0.30cm}
+  \begin{columns}[T,onlytextwidth]
+    \column{.54\textwidth}
+    \centering
+    \begin{tikzpicture}[x=0.86cm,y=0.82cm,font=\fontsize{6.6}{7.8}\selectfont]
+      \node[font=\fontsize{7.4}{9}\selectfont\bfseries,anchor=west] at (-0.3,4.15) {Fase $a$: cuánto se aparta del promedio [kW]};
+      \fill[cP!10] (1,1.5) rectangle (5,2.87);
+      \fill[cT!20] (1,0) rectangle (5,1.5);
+      \draw[gray!60,-{Latex[length=1.5mm]}] (0,0) -- (6.4,0);
+      \draw[gray!60,-{Latex[length=1.5mm]}] (0,0) -- (0,3.6);
+      \foreach \x/\l in {0/17,1/18,2/19,3/20,4/21,5/22,6/23}{\draw[gray!60] (\x,0) -- (\x,-0.08) node[below]{\l};}
+      \node at (3,-0.62) {hora};
+      \foreach \v in {1,2,3}{\draw[gray!60] (0,\v) -- (-0.08,\v) node[left]{\v};}
+      \draw[cT,line width=1.4pt] (0,0.02) -- (1,0.02) -- (1,1.5) -- (5,1.5) -- (5,0.02) -- (6,0.02);
+      \draw[cP,line width=.8pt,densely dashed] (1,2.87) -- (5,2.87);
+      \node[cT!80!black,align=center,font=\fontsize{6.6}{7.8}\selectfont\bfseries] at (3,0.72) {previsible\\ $1{,}5$ kW $\times$ 4 h $=6$ kWh};
+      \node[cP,anchor=south,font=\fontsize{6.6}{7.8}\selectfont\bfseries] at (3,2.9) {margen para el error: $+1{,}37$ kW};
+      \draw[usachR,line width=1pt] plot[smooth] coordinates {(0,0.18) (0.5,0.08) (0.92,0.25) (1.15,1.45) (1.5,1.85) (2,2.05) (2.5,1.85) (3,2.12) (3.5,1.92) (4,2.15) (4.5,1.82) (4.9,1.92) (5.12,0.45) (5.5,0.18) (6,0.28)};
+      \node[usachR,anchor=west,align=left,font=\fontsize{6.6}{7.8}\selectfont\bfseries] at (5.15,1.25) {lo que\\ ocurre};
+    \end{tikzpicture}\\[6pt]
+    \raggedright
+    \begin{tikzpicture}\node[kc=usachR,text width=6.1cm]{%
+      \kt{usachR}{Antes}\\[2pt]
+      Todo se cubría con margen de potencia de 15 min. Nadie apartaba los 6 kWh previsibles: la BESS se agotaba a las 20:40.};\end{tikzpicture}
+
+    \column{.44\textwidth}
+    \begin{tikzpicture}\node[kc=cT,text width=5.3cm]{%
+      \kt{cT!85!black}{Lo previsible: $\hat e_\phi$}\\[3pt]
+      Clientes monofásicos de siempre. Dura horas.\\[3pt]
+      $\Rightarrow$ se aparta como \textbf{energía} en la trayectoria de SoC.};\end{tikzpicture}\\[8pt]
+    \begin{tikzpicture}\node[kc=cP,text width=5.3cm]{%
+      \kt{cP}{El error del pronóstico: $\xi_\phi$}\\[3pt]
+      Lo que no se sabe de antemano. Media cero, pero persiste.\\[3pt]
+      $\Rightarrow$ se aparta como \textbf{margen}, en kW y en kWh.};\end{tikzpicture}\\[8pt]
+    \begin{tikzpicture}\node[kc=cL,text width=5.3cm]{%
+      \kt{verdeL}{Los roles no cambian}\\[3pt]
+      El lazo rápido es el único que balancea. El terciario solo aparta lo que el lazo va a gastar.};\end{tikzpicture}
+  \end{columns}
+\end{frame}
+
+% =====================================================================
+%  4 — POLÍTICA AFÍN
+% =====================================================================
+\begin{frame}{El lazo rápido: plan más reacción proporcional}
+  \vspace{-0.30cm}
+  \begin{columns}[T,onlytextwidth]
+    \column{.47\textwidth}
+    \begin{tikzpicture}\node[kc=cS,text width=5.65cm]{%
+      \kt{usachTd}{Lo que hace cada IC de la fase $\phi$}\\[5pt]
+      \hspace*{4pt}$P_{\mathrm{IC},k}=\underbrace{P^*_k}_{\text{plan}}+\underbrace{\alpha_k}_{\text{su parte}}\,\underbrace{\Delta P_\phi}_{\text{corrección}}$\\[5pt]
+      $\alpha_k\ge0$, $\ \sum_{k}\alpha_k=1$: \textbf{factores de participación}.\\[3pt]
+      Es una \textbf{política afín de reserva}, como la reserva secundaria clásica [Warrington et al., 2013].};\end{tikzpicture}\\[8pt]
+    \begin{tikzpicture}\node[kc=cT,text width=5.65cm]{%
+      \kt{cT!85!black}{En régimen: $\Delta P_\phi=b_\phi+\xi_\phi$}\\[5pt]
+      \hspace*{4pt}$P_{\mathrm{IC},k}=P^*_k+\underbrace{\alpha_k\,b_\phi}_{\hat y_k\ \text{[kW]}}+\underbrace{\alpha_k\,\xi_\phi}_{\text{usa margen}}$\\[5pt]
+      $\hat y_k$ es potencia media; la energía comprometida es $\sum_t\hat y_k\,\Delta t$ [kWh].};\end{tikzpicture}
+
+    \column{.51\textwidth}
+    \begin{tikzpicture}\node[kc=grisM,text width=6.15cm]{%
+      \kt{grisM}{Por qué el terciario debe usar los mismos $\alpha_k$}\\[3pt]
+      Fase $a$, evento previsto de $1{,}5$ kW durante 4 h.\\[4pt]
+      \renewcommand{\arraystretch}{1.12}%
+      \begin{tabular}{@{}l@{\hspace{8pt}}c@{\hspace{8pt}}c@{\hspace{8pt}}c@{}}
+        & MR$_1$ & MR$_2$ & MR$_3$\\\hline
+        $E_k$ [kWh] & 10 & 10 & 5\\[2pt]
+        \multicolumn{4}{@{}l}{\textcolor{usachR}{\textbf{Reparto libre}}}\\
+        plan del terciario [kW] & 1,5 & 0 & 0\\
+        lo que hace el lazo [kW] & 0,6 & 0,6 & 0,3\\[2pt]
+        \multicolumn{4}{@{}l}{\textcolor{verdeL}{\textbf{Con $\alpha_k=E_k/\sum_jE_j$}}}\\
+        plan $=$ lazo [kW] & 0,6 & 0,6 & 0,3\\
+        $\Delta$SoC en 4 h & 24\,\% & 24\,\% & 24\,\%\\
+      \end{tabular}\\[5pt]
+      Con $\alpha_k$ fijo, lo planificado es lo que ocurre, ninguna MR se agota antes y el problema sigue siendo un \textbf{LP}.};\end{tikzpicture}
+  \end{columns}
+\end{frame}
+
+% =====================================================================
+%  5 — MODELO DEL ERROR
+% =====================================================================
+\begin{frame}{Cuánto margen de potencia guardar}
+  \vspace{-0.30cm}
+  \centering
+  \begin{tikzpicture}[x=1cm,y=1cm]
+    \node[kc=cS,text width=3.6cm,minimum height=1.6cm,anchor=north west] (A) at (0,0) {%
+      \kt{usachTd}{1. Pronóstico simple}\\[3pt]
+      mismo tramo de 15 min de los últimos $n$ días};
+    \node[kc=cS,text width=3.6cm,minimum height=1.6cm,anchor=north west] (B) at (4.25,0) {%
+      \kt{usachTd}{2. Su error histórico}\\[3pt]
+      $\xi_\phi=D_\phi-\hat D_\phi$\\
+      tamaño $\sigma_\phi$ y persistencia $a_\phi$};
+    \node[kc=cT,text width=3.6cm,minimum height=1.6cm,anchor=north west] (C) at (8.5,0) {%
+      \kt{cT!85!black}{3. Margen al riesgo $\varepsilon$}\\[3pt]
+      $R^{\varepsilon}_\phi=q_{1-\varepsilon}(\xi_\phi)+m$\\
+      alcanza el 99\,\% de las veces};
+    \draw[ar=grisM] (A.east) -- (B.west);
+    \draw[ar=grisM] (B.east) -- (C.west);
+  \end{tikzpicture}\\[8pt]
+  \raggedright
+  \begin{columns}[T,onlytextwidth]
+    \column{.40\textwidth}
+    \centering
+    \begin{tikzpicture}[x=0.62cm,y=0.85cm,font=\fontsize{6.6}{7.8}\selectfont]
+      \fill[usachR!25] (2.33,0) -- plot[domain=2.33:3.4,samples=20] (\x,{1.5*exp(-((\x)^2)/2)}) -- (3.4,0) -- cycle;
+      \draw[gray!60,-{Latex[length=1.4mm]}] (-3.6,0) -- (3.9,0) node[below left]{$\xi_\phi$};
+      \draw[cT,line width=1pt] plot[domain=-3.4:3.4,samples=60,smooth] (\x,{1.5*exp(-((\x)^2)/2)});
+      \draw[usachR,line width=.8pt] (2.33,0) -- (2.33,1.0);
+      \node[usachR,anchor=south] at (2.33,1.0) {$q_{1-\varepsilon}$};
+      \node[usachR,anchor=west] at (2.75,0.32) {área $\varepsilon$};
+      \node at (0,-0.25) {0};
+    \end{tikzpicture}\\[4pt]
+    \raggedright
+    {\fontsize{7.4}{9}\selectfont $m$: lo que el promedio de 15 min no ve (variación dentro del tramo, medida y seguimiento del PI).\par}
+
+    \column{.58\textwidth}
+    \begin{tikzpicture}\node[kc=cT,text width=7.0cm]{%
+      \kt{cT!85!black}{Tres formas de obtener $q_{1-\varepsilon}$ ($\varepsilon=1\,\%$)}\\[4pt]
+      \begin{tabular}{@{}p{4.6cm}@{\hspace{6pt}}l@{}}
+        Gaussiana, $z\,\sigma_\phi$ & $2{,}33\,\sigma_\phi$\\
+        Sin supuestos (Cantelli) & $9{,}95\,\sigma_\phi$\\
+        \textbf{Cuantil empírico de la historia} & \textbf{propuesta}\\
+      \end{tabular}\\[5pt]
+      Precedente: la reserva FRR europea cubre el 99\,\% de los desbalances históricos [SOGL, art.~157].\\[5pt]
+      \kt{grisM}{Ejemplo (supuestos)}\\[2pt]
+      $R^{\varepsilon}_a=2{,}33\times0{,}5+0{,}2=1{,}37$ kW\\
+      $r_k=\alpha_kR^{\varepsilon}_a=0{,}55\,/\,0{,}55\,/\,0{,}27$ kW};\end{tikzpicture}
+  \end{columns}
+\end{frame}
+
+% =====================================================================
+%  6 — EL ERROR SE ACUMULA
+% =====================================================================
+\begin{frame}{El error de energía se acumula}
+  \vspace{-0.30cm}
+  \begin{columns}[T,onlytextwidth]
+    \column{.50\textwidth}
+    \begin{tikzpicture}\node[kc=cS,text width=6.0cm]{%
+      \kt{usachTd}{1. La energía del IC$_k$ tiene dos partes}\\[5pt]
+      \hspace*{2pt}$W_k(t)=\underbrace{\sum_{s\le t}\tilde P_k(s)\,\Delta t}_{\text{planificada}}+\underbrace{\alpha_k\sum_{s\le t}\xi_\phi(s)\,\Delta t}_{\text{error acumulado}}$\\[4pt]
+      El error de energía es una \textbf{suma} de errores de potencia.};\end{tikzpicture}\\[8pt]
+    \begin{tikzpicture}\node[kc=cS,text width=6.0cm]{%
+      \kt{usachTd}{2. Cuánto crece esa suma tras $n$ tramos}\\[5pt]
+      \hspace*{2pt}$\sigma_{E,\phi}(n)=\underbrace{\sigma_\phi\,\Delta t}_{\text{un tramo}}\cdot\underbrace{\sqrt{f(n)}}_{\text{acumulación}}$\\[4pt]
+      $\sqrt{f(n)}$: cuántos ``errores de un tramo'' se acumulan en $n$ tramos. Depende de la persistencia $a$ (derivación en el Anexo A).};\end{tikzpicture}
+
+    \column{.48\textwidth}
+    \begin{tikzpicture}\node[kc=cT,text width=5.75cm]{%
+      \kt{cT!85!black}{3. Valores de $\sqrt{f(n)}$}\\[4pt]
+      \renewcommand{\arraystretch}{1.15}%
+      \begin{tabular}{@{}l@{\hspace{10pt}}c@{\hspace{12pt}}c@{\hspace{12pt}}c@{}}
+        horizonte & $n$ & $a=0$ & $a=0{,}8$\\\hline
+        15 min & 1 & 1,00 & 1,00\\
+        1 h & 4 & 2,00 & 3,52\\
+        2 h & 8 & 2,83 & 6,22\\
+        4 h & 16 & 4,00 & \textbf{10,25}\\
+      \end{tabular}};\end{tikzpicture}\\[8pt]
+    \begin{tikzpicture}\node[kc=grisM,text width=5.75cm]{%
+      \kt{grisM}{Los dos extremos}\\[3pt]
+      $a=0$: los errores se compensan $\Rightarrow\sqrt{f}=\sqrt n$\\[2pt]
+      $a\to1$: no se compensan $\Rightarrow\sqrt{f}=n$\\[4pt]
+      Si la demanda viene más alta de lo previsto, suele seguir alta toda la tarde: la energía gastada no vuelve.};\end{tikzpicture}
+  \end{columns}
+\end{frame}
+
+% =====================================================================
+%  7 — RESTRICCIÓN (c)
+% =====================================================================
+\begin{frame}{Restricción (c): un margen de energía que crece}
+  \vspace{-0.30cm}
+  \begin{columns}[T,onlytextwidth]
+    \column{.49\textwidth}
+    \begin{tikzpicture}\node[kc=cT,text width=5.9cm]{%
+      \kt{cT!85!black}{Margen de energía de la fase hasta el tramo $t$}\\[5pt]
+      \hspace*{2pt}$Z_\phi(t)=\Big(\underbrace{z}_{\text{riesgo}}\,\underbrace{\sigma_\phi\sqrt{f(t+1)}}_{\text{error acumulado}}+\underbrace{m}_{\text{intra-tramo}}\Big)\Delta t$\\[6pt]
+      \kt{cT!85!black}{Restricción (c), para cada MR y cada $t$}\\[4pt]
+      \hspace*{2pt}$W^{\min}_k(t)+\alpha_kZ^{\downarrow}_\phi(t)\ \le\ \sum_{s\le t}\tilde P_k(s)\,\Delta t$\\[2pt]
+      \hspace*{2pt}$\sum_{s\le t}\tilde P_k(s)\,\Delta t\ \le\ W^{\max}_k(t)-\alpha_kZ^{\uparrow}_\phi(t)$};\end{tikzpicture}\\[8pt]
+    \begin{tikzpicture}\node[kc=cS,text width=5.9cm]{%
+      \kt{usachTd}{Qué pasó con $\tau$}\\[3pt]
+      En el primer tramo $f(1)=1$, así que $Z_\phi=R^{\varepsilon}_\phi\,\Delta t$. El antiguo $\tau$ \textbf{es} $\Delta t=15$ min: cada 15 min se mide el SoC y se re-planifica.};\end{tikzpicture}
+
+    \column{.49\textwidth}
+    \centering
+    \begin{tikzpicture}[x=1.3cm,y=0.92cm,font=\fontsize{6.6}{7.8}\selectfont]
+      \node[font=\fontsize{7.4}{9}\selectfont\bfseries,anchor=west] at (-0.4,3.75) {Margen de energía de la fase, $Z_\phi$ [kWh]};
+      \draw[gray!60,-{Latex[length=1.5mm]}] (0,0) -- (4.3,0);
+      \draw[gray!60,-{Latex[length=1.5mm]}] (0,0) -- (0,3.45);
+      \foreach \x in {0,1,2,3,4}{\draw[gray!60] (\x,0) -- (\x,-0.07) node[below]{\x};}
+      \node at (2,-0.62) {horizonte [h]};
+      \foreach \v in {1,2,3}{\draw[gray!60] (0,\v) -- (-0.07,\v) node[left]{\v}; \draw[gray!15] (0,\v) -- (4.1,\v);}
+      \draw[usachR,line width=1.3pt,densely dashed] (0.25,0.3425) -- (4,0.3425);
+      \draw[cP,line width=1.3pt] plot[smooth] coordinates {(0.25,0.341) (0.5,0.462) (0.75,0.554) (1,0.633) (1.5,0.763) (2,0.874) (3,1.059) (4,1.215)};
+      \draw[cT,line width=1.3pt] plot[smooth] coordinates {(0.25,0.341) (0.5,0.603) (0.75,0.847) (1,1.075) (1.5,1.491) (2,1.862) (3,2.500) (4,3.036)};
+      \fill[cT] (4,3.036) circle (1.6pt);
+      \node[cT!85!black,anchor=south east] at (3.95,3.06) {3,04};
+      \node[cP,anchor=south east] at (3.95,1.24) {1,22};
+      \node[usachR,anchor=south east] at (3.95,0.36) {0,34};
+    \end{tikzpicture}\\[2pt]
+    \raggedright
+    {\fontsize{6.8}{8.2}\selectfont
+    \textcolor{cT}{\rule[2pt]{0.5cm}{1.3pt}} persistente ($a=0{,}8$)\quad
+    \textcolor{cP}{\rule[2pt]{0.5cm}{1.3pt}} independiente ($a=0$)\quad
+    \textcolor{usachR}{\rule[2pt]{0.5cm}{1.3pt}} antes ($R^{\varepsilon}\tau$)\par}
+    \vspace{5pt}
+    \begin{tikzpicture}\node[kc=grisM,text width=5.9cm]{%
+      \kt{grisM}{MR$_1$ ($\alpha_1=0{,}4$), a las 4 h, $a=0{,}8$}\\[3pt]
+      Margen: $0{,}4\times3{,}04=\mathbf{1{,}21}$ kWh (antes: $0{,}14$ kWh).\\
+      Además aparta $2{,}4$ kWh previsibles, que antes no se apartaban.};\end{tikzpicture}
+  \end{columns}
+\end{frame}
+
+% =====================================================================
+%  8 — LP COMPLETO
+% =====================================================================
+\begin{frame}{Terciario: el LP completo}
+  \vspace{-0.30cm}
+  \begin{columns}[T,onlytextwidth]
+    \column{.36\textwidth}
+    \begin{tikzpicture}\node[kc=cS,text width=4.2cm]{%
+      \kt{usachTd}{Variables de decisión}\\[3pt]
+      $P^*_k(t)$: plan de cada IC\\
+      $\rho_\phi(t)$: residual aceptado\\
+      $g(t)$: compra a la S/E\\[3pt]
+      {\color{grisM}Todo lo demás es dato (lámina 2).}};\end{tikzpicture}\\[8pt]
+    \begin{tikzpicture}\node[kc=cP,text width=4.2cm]{%
+      \kt{cP}{Horizonte rodante}\\[3pt]
+      Cada 15 min: medir SoC $\to$ resolver 48 tramos (12 h) $\to$ aplicar solo el primero.};\end{tikzpicture}\\[8pt]
+    \begin{tikzpicture}\node[kc=grisM,text width=4.2cm]{%
+      \kt{grisM}{Por qué es lineal}\\[3pt]
+      $\alpha_k$, $R^{\varepsilon}$ y $Z$ se calculan antes de resolver.};\end{tikzpicture}
+
+    \column{.62\textwidth}
+    \begin{tikzpicture}\node[kc=cT,text width=7.4cm]{%
+      \kt{cT!85!black}{Objetivo: solo energía}\\[3pt]
+      \hspace*{4pt}$\min\ \sum_{t}c(t)\,g(t)\,\Delta t$\\[5pt]
+      \kt{cT!85!black}{Definiciones}\\[3pt]
+      \hspace*{4pt}$\hat e_\phi=\hat D_\phi-(S_\phi-\bar S),\quad S_\phi=\sum_{k\in\mathcal N_\phi}P^*_k$\\[2pt]
+      \hspace*{4pt}$b_\phi=\hat e_\phi-\rho_\phi,\quad \hat y_k=\alpha_kb_\phi,\quad \tilde P_k=P^*_k+\hat y_k,\quad r_k=\alpha_kR^{\varepsilon}_\phi$\\[5pt]
+      \kt{cT!85!black}{Restricciones (todo $t$, $\phi$ y $k\in\mathcal N_\phi$)}\\[3pt]
+      \textbf{(0)} compra: $\ g\ge\hat P_{L,\mathrm{tot}}-\sum_k\tilde P_k,\quad g\ge0$\\[3pt]
+      \textbf{(a)} residual: $\ |\rho_\phi|\le\bar\rho,\quad \sum_\phi\rho_\phi=0$\\[3pt]
+      \textbf{(b)} potencia: $\ P^{\min}_k+r^{\downarrow}_k\le\tilde P_k\le P^{\max}_k-r^{\uparrow}_k$\\[3pt]
+      \textbf{(c)} energía: $\ W^{\min}_k+\alpha_kZ^{\downarrow}_\phi\le\sum_{s\le t}\tilde P_k\Delta t\le W^{\max}_k-\alpha_kZ^{\uparrow}_\phi$\\[3pt]
+      \textbf{(d)} margen: $\ \sum_k r_k=R^{\varepsilon}_\phi$ (se cumple solo)\\[3pt]
+      \textbf{(e)} final: $\ \sum_{s<T}\tilde P_k\,\Delta t\le W^{\mathrm{fin}}_k$};\end{tikzpicture}
+  \end{columns}
+\end{frame}
+
+% =====================================================================
+%  9 — LAZO RÁPIDO
+% =====================================================================
+\begin{frame}{Lazo rápido coherente con el terciario}
+  \vspace{-0.30cm}
+  \centering
+  \resizebox{\linewidth}{!}{%
+  \begin{tikzpicture}[x=1cm,y=1cm,font=\small]
+    \fill[cL!7,rounded corners=4pt] (2.25,-0.65) rectangle (12.45,3.95);
+    \node[font=\small\bfseries,cL!80!black,anchor=south west] at (2.35,-0.6) {Lazo rápido de la fase $\phi$ (en la cabecera, cada $\sim$1 s)};
+    \fill[cP!7,rounded corners=4pt] (12.65,-0.65) rectangle (17.45,3.95);
+    \node[font=\small\bfseries,cP,anchor=south west] at (12.75,-0.6) {En cada IC de la fase};
+    \node[blq=gray!60!black,text width=1.6cm] (M) at (0.95,2.0) {Cabecera\\ mide $P_{h,\phi}$\\ en las 3 fases};
+    \node[blq=cL,text width=2.4cm] (EB) at (3.75,2.0) {error de la fase\\ $e_\phi=P_{h,\phi}-\bar P_h$};
+    \node[sm=cL] (S) at (5.75,2.0) {$\Sigma$};
+    \node[font=\scriptsize] at (5.32,2.38) {$+$};
+    \node[font=\scriptsize] at (6.15,1.6) {$-$};
+    \node[blq=cL,text width=3.3cm] (PI) at (8.8,2.0) {PI con anti-windup\\ salida limitada a\\ $[\,b_\phi-R^{\varepsilon\downarrow}_\phi,\;b_\phi+R^{\varepsilon\uparrow}_\phi\,]$};
+    \node[blq=cL!70!black,text width=2.0cm,font=\scriptsize] (U) at (11.35,0.55) {uso del margen\\ $u_\phi=\dfrac{\Delta P_\phi-b_\phi}{R^{\varepsilon}_\phi}$};
+    \draw[ar=gray!60!black] (M) -- (EB);
+    \draw[ar=cL] (EB) -- (S);
+    \draw[ar=cL] (S) -- node[above,font=\scriptsize]{$e_\phi-\rho_\phi$} (PI);
+    \draw[ar=cT,densely dotted] (5.75,0.75) node[below,font=\scriptsize,cT!85!black]{$\rho_\phi$} -- (S.south);
+    \draw[ar=cT,densely dotted] (8.8,4.55) node[above,font=\scriptsize,cT!85!black]{$b_\phi,\ R^{\varepsilon}_\phi$ (del terciario)} -- (PI.north);
+    \draw[line width=1.3pt,cL] (PI.east) -- node[pos=0.3,above,font=\scriptsize]{$\Delta P_\phi$} (12.95,2.0);
+    \draw[ar=cL,densely dotted] (11.35,2.0) -- (U.north);
+    \node[jd=cL] at (11.35,2.0) {};
+    \draw[line width=1.3pt,cL] (12.95,0.5) -- (12.95,3.4);
+    \node[jd=cL] at (12.95,2.0) {};
+    \foreach \y/\k in {3.4/1,2.0/2,0.5/N}{
+      \node[blq=cP,text width=0.95cm,minimum height=0.65cm] (X\k) at (14.0,\y) {$\times\,\alpha_{\k}$};
+      \node[sm=cP] (P\k) at (15.35,\y) {$+$};
+      \node[blq=cP,text width=0.8cm,minimum height=0.65cm] (I\k) at (16.75,\y) {IC$_{\k}$};
+      \draw[ar=cL] (12.95,\y) -- (X\k.west);
+      \draw[ar=cP] (X\k) -- (P\k);
+      \draw[ar=cP] (P\k) -- (I\k);
+    }
+    \draw[ar=cT] (15.35,4.3) node[above,font=\scriptsize,cT!85!black]{$P^*_1$} -- (P1.north);
+    \draw[ar=cT] (15.95,2.75) node[right,font=\scriptsize,cT!85!black]{$P^*_2$} -- (P2.north east);
+    \draw[ar=cT] (15.95,1.25) node[right,font=\scriptsize,cT!85!black]{$P^*_N$} -- (PN.north east);
+    \node[font=\small,cP] at (14.0,1.3) {$\vdots$};
+  \end{tikzpicture}}
+
+  \vspace{6pt}
+  \begin{columns}[T,onlytextwidth]
+    \column{.325\textwidth}
+    \begin{tikzpicture}\node[kc=cL,text width=3.8cm,minimum height=1.7cm]{%
+      \kt{verdeL}{1. Banda centrada en $b_\phi$}\\[3pt]
+      $b=1{,}5$, $R=1{,}37$ kW $\Rightarrow$ $\Delta P\in[0{,}13;\,2{,}87]$ kW. Con $\pm1{,}37$ quedaría saturado toda la tarde.};\end{tikzpicture}
+    \column{.335\textwidth}
+    \begin{tikzpicture}\node[kc=cT,text width=3.9cm,minimum height=1.7cm]{%
+      \kt{cT!85!black}{2. Qué entrega en régimen}\\[3pt]
+      El PI lleva $e_\phi$ a $\rho_\phi$, así que $\Delta P_\phi=b_\phi+\xi_\phi$. Las 3 fases suman cero: la compra no cambia (Anexo B).};\end{tikzpicture}
+    \column{.325\textwidth}
+    \begin{tikzpicture}\node[kc=cP,text width=3.8cm,minimum height=1.7cm]{%
+      \kt{cP}{3. Visto en el IC}\\[3pt]
+      $P_{\mathrm{ref},k}=P^*_k+\alpha_k\Delta P_\phi$\\
+      $\phantom{P_{\mathrm{ref},k}}=P^*_k+\hat y_k+u_\phi\,r_k$};\end{tikzpicture}
+  \end{columns}
+\end{frame}
+
+% =====================================================================
+%  10 — DECISIONES
+% =====================================================================
+\begin{frame}{Decisiones que necesito validar}
+  \vspace{-0.30cm}
+  \begin{tikzpicture}\node[kc=cS,text width=12.25cm,font=\fontsize{7.6}{9.4}\selectfont]{%
+    \renewcommand{\arraystretch}{1.3}%
+    \begin{tabular}{@{}>{\bfseries}p{2.9cm}p{4.8cm}p{3.9cm}@{}}
+      \textcolor{usachTd}{Decisión} & \textcolor{usachTd}{\textbf{Propuesta}} & \textcolor{usachTd}{\textbf{Alternativa}}\\\hline
+      1. Reparto en la fase & $\alpha_k=E_k/\sum_jE_j$, fijo en cada resolución & optimizar $\alpha_k$\\
+      2. Riesgo y margen & $\varepsilon=1\,\%$, cuantil empírico $+\,m$ & gaussiano $z\sigma_\phi+m$\\
+      3. Margen de energía & $Z_\phi(t)$ creciente & solo el primer tramo\\
+      4. Lo previsible en el IC & $\hat y_k$ como prealimentación & que lo alcance el integrador\\
+      5. Residual $\bar\rho$ & límite de desbalance (norma o diseño) & $\bar\rho=0$ con holgura\\
+      6. Fin del horizonte & SoC objetivo a las 12 h ($W^{\mathrm{fin}}_k$) & valorar la energía final\\
+      7. Pronóstico & naive estacional & corregido con la última medida\\
+      8. Lado AC del IC & el IC no regula $V_{dc}$ & que el IC regule $V_{dc}$\\
+    \end{tabular}};\end{tikzpicture}
+\end{frame}
+
+% =====================================================================
+%  ANEXO
+% =====================================================================
+\begin{frame}
+  \vfill
+  \centering
+  {\Huge\color{usachT} Anexo}\\[10pt]
+  {\large\color{grisM} A. Matemática del error acumulado, $f(n)$}\\[4pt]
+  {\large\color{grisM} B. El error de la fase antes y después del lazo}
+  \vfill
+\end{frame}
+
+% ---------------------------------------------------------------------
+%  A.1 — COVARIANZA DEL AR(1)
+% ---------------------------------------------------------------------
+\begin{frame}{A.1 \; El modelo del error y su covarianza}
+  \vspace{-0.30cm}
+  \begin{columns}[T,onlytextwidth]
+    \column{.49\textwidth}
+    \begin{tikzpicture}\node[kc=cS,text width=5.9cm]{%
+      \kt{usachTd}{Modelo AR(1)}\\[5pt]
+      \hspace*{4pt}$\xi(t)=\underbrace{a\,\xi(t-1)}_{\text{lo que se arrastra}}+\underbrace{\eta(t)}_{\text{error nuevo}}$\\[5pt]
+      $\eta(t)$: independiente de todo el pasado.\\
+      $a$: correlación entre tramos consecutivos.};\end{tikzpicture}\\[8pt]
+    \begin{tikzpicture}\node[kc=grisM,text width=5.9cm]{%
+      \kt{grisM}{Varianza constante (estacionario)}\\[4pt]
+      \hspace*{4pt}$\sigma^2=a^2\sigma^2+\sigma_\eta^2\ \Rightarrow\ \sigma_\eta^2=\sigma^2(1-a^2)$\\[4pt]
+      Con $a=0{,}8$, solo el 36\,\% de la varianza es error nuevo en cada tramo.};\end{tikzpicture}
+
+    \column{.49\textwidth}
+    \begin{tikzpicture}\node[kc=cT,text width=5.9cm]{%
+      \kt{cT!85!black}{Covarianza a distancia $d$}\\[5pt]
+      Se multiplica el modelo por $\xi(t-d)$ y se toma valor esperado:\\[4pt]
+      \hspace*{4pt}$\mathrm{Cov}\big(\xi(t),\xi(t-d)\big)$\\[2pt]
+      \hspace*{14pt}$=a\,\mathrm{Cov}\big(\xi(t-1),\xi(t-d)\big)$\\[2pt]
+      \hspace*{14pt}$+\underbrace{\mathrm{Cov}\big(\eta(t),\xi(t-d)\big)}_{=0\ (\eta\ \text{es nuevo})}$\\[5pt]
+      Cada paso hacia atrás multiplica por $a$:\\[4pt]
+      \hspace*{4pt}$\boxed{\mathrm{Cov}(\xi_i,\xi_j)=\sigma^2a^{|i-j|}}$\\[5pt]
+      Con $a=0{,}8$: $\ 1,\ 0{,}8,\ 0{,}64,\ 0{,}51,\dots$ La memoria decae geométricamente.};\end{tikzpicture}
+  \end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------------
+%  A.2 — VARIANZA DE LA SUMA
+% ---------------------------------------------------------------------
+\begin{frame}{A.2 \; Varianza de la suma: sumar una matriz}
+  \vspace{-0.30cm}
+  \begin{columns}[T,onlytextwidth]
+    \column{.49\textwidth}
+    \begin{tikzpicture}\node[kc=cS,text width=5.9cm]{%
+      \kt{usachTd}{La varianza de una suma es la suma de todas las covarianzas}\\[5pt]
+      \hspace*{4pt}$\mathrm{Var}\Big(\sum_{i=1}^{n}\xi_i\Big)=\sum_{i=1}^{n}\sum_{j=1}^{n}\mathrm{Cov}(\xi_i,\xi_j)$\\[3pt]
+      \hspace*{48pt}$=\sigma^2\sum_{i}\sum_{j}a^{|i-j|}=\sigma^2f(n)$\\[5pt]
+      $f(n)$ es la \textbf{suma de todos los elementos} de la matriz de la derecha.};\end{tikzpicture}\\[8pt]
+    \begin{tikzpicture}\node[kc=cT,text width=5.9cm]{%
+      \kt{cT!85!black}{Contar por diagonales}\\[4pt]
+      diagonal principal: $n$ unos\\
+      distancia $d$: dos diagonales de $n-d$ elementos $a^d$\\[5pt]
+      \hspace*{4pt}$\boxed{f(n)=n+2\sum_{d=1}^{n-1}(n-d)\,a^d}$};\end{tikzpicture}
+
+    \column{.49\textwidth}
+    \centering
+    \begin{tikzpicture}\node[kc=grisM,text width=5.6cm,align=center]{%
+      \kt{grisM}{Ejemplo con $n=4$: matriz $a^{|i-j|}$}\\[6pt]
+      {\large$\begin{array}{cccc}
+        \mathbf{1} & \textcolor{usachO}{a} & \textcolor{usachT}{a^2} & \textcolor{azulP}{a^3}\\[3pt]
+        \textcolor{usachO}{a} & \mathbf{1} & \textcolor{usachO}{a} & \textcolor{usachT}{a^2}\\[3pt]
+        \textcolor{usachT}{a^2} & \textcolor{usachO}{a} & \mathbf{1} & \textcolor{usachO}{a}\\[3pt]
+        \textcolor{azulP}{a^3} & \textcolor{usachT}{a^2} & \textcolor{usachO}{a} & \mathbf{1}
+      \end{array}$}\\[8pt]
+      $f(4)=4+2\big(\textcolor{usachO}{3a}+\textcolor{usachT}{2a^2}+\textcolor{azulP}{a^3}\big)$\\[4pt]
+      con $a=0{,}8$: $\ f(4)=4+2(4{,}19)=12{,}38$};\end{tikzpicture}
+  \end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------------
+%  A.3 — FORMA CERRADA
+% ---------------------------------------------------------------------
+\begin{frame}{A.3 \; Forma cerrada de $f(n)$}
+  \vspace{-0.30cm}
+  \begin{columns}[T,onlytextwidth]
+    \column{.58\textwidth}
+    \begin{tikzpicture}\node[kc=cS,text width=7.0cm]{%
+      \kt{usachTd}{Se calcula $S=\sum_{d=1}^{n-1}(n-d)\,a^d$}\\[6pt]
+      \textbf{1.} $(n-d)$ cuenta los $j$ con $d\le j\le n-1$. Reordenando:\\[3pt]
+      \hspace*{10pt}$S=\sum_{j=1}^{n-1}\ \sum_{d=1}^{j}a^d$\\[5pt]
+      \textbf{2.} La suma interior es geométrica:\\[3pt]
+      \hspace*{10pt}$\sum_{d=1}^{j}a^d=\dfrac{a(1-a^j)}{1-a}$\\[5pt]
+      \textbf{3.} Sumando en $j$ (otra geométrica):\\[3pt]
+      \hspace*{10pt}$S=\dfrac{a}{1-a}\Big[(n-1)-\dfrac{a(1-a^{n-1})}{1-a}\Big]$\\[5pt]
+      \textbf{4.} Con denominador común:\\[3pt]
+      \hspace*{10pt}$S=\dfrac{a\,\big[n(1-a)-(1-a^n)\big]}{(1-a)^2}$};\end{tikzpicture}
+
+    \column{.40\textwidth}
+    \begin{tikzpicture}\node[kc=cT,text width=4.7cm]{%
+      \kt{cT!85!black}{5. Resultado: $f=n+2S$}\\[6pt]
+      \hspace*{2pt}$f(n)=\underbrace{\dfrac{n(1+a)}{1-a}}_{\text{crecimiento lineal}}-\underbrace{\dfrac{2a(1-a^n)}{(1-a)^2}}_{\text{arranque}}$\\[6pt]
+      Primer término: lo que crece a largo plazo.\\[2pt]
+      Segundo: al comienzo aún no hay tramos pasados de los cuales arrastrar memoria.};\end{tikzpicture}\\[8pt]
+    \begin{tikzpicture}\node[kc=grisM,text width=4.7cm]{%
+      \kt{grisM}{Verificación con $n=4$, $a=0{,}8$}\\[3pt]
+      $36-40\,(1-0{,}8^4)=12{,}38$\\
+      igual que la doble suma (A.2).};\end{tikzpicture}
+  \end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------------
+%  A.4 — COMPROBACIONES Y DE f A Z
+% ---------------------------------------------------------------------
+\begin{frame}{A.4 \; Comprobaciones y de $f(n)$ a $Z_\phi(t)$}
+  \vspace{-0.30cm}
+  \begin{columns}[T,onlytextwidth]
+    \column{.45\textwidth}
+    \begin{tikzpicture}\node[kc=cS,text width=5.4cm]{%
+      \kt{usachTd}{Comprobaciones}\\[4pt]
+      \renewcommand{\arraystretch}{1.3}%
+      \begin{tabular}{@{}l@{\hspace{8pt}}l@{}}
+        $n=1$ & $f=1$ (un tramo)\\
+        $n=2$ & $f=2(1+a)$\\
+        $a=0$ & $f=n$ (independientes)\\
+        $a\to1$ & $f\to n+n(n-1)=n^2$\\
+        $n$ grande & $f\approx n\,\dfrac{1+a}{1-a}$\\
+      \end{tabular}\\[4pt]
+      Con $a=0{,}8$, $\frac{1+a}{1-a}=9$: el error acumulado vale como $n/9$ tramos independientes.};\end{tikzpicture}
+
+    \column{.53\textwidth}
+    \begin{tikzpicture}\node[kc=cT,text width=6.4cm]{%
+      \kt{cT!85!black}{De la varianza al margen}\\[4pt]
+      Error de energía de la MR $k$ hasta el tramo $t$ ($n=t+1$):\\[3pt]
+      \hspace*{4pt}$\alpha_k\,\Delta t\sum_{s=0}^{t}\xi_\phi(s)$\\[3pt]
+      Su desviación estándar es $\alpha_k\,\sigma_\phi\,\Delta t\sqrt{f(t+1)}$.\\[4pt]
+      Se cubre con probabilidad $1-\varepsilon$ con $z$ veces esa desviación, y se suma $m\,\Delta t$:\\[3pt]
+      \hspace*{4pt}$\alpha_kZ_\phi(t)=\alpha_k\big(z\,\sigma_\phi\sqrt{f(t+1)}+m\big)\Delta t$};\end{tikzpicture}\\[8pt]
+    \begin{tikzpicture}\node[kc=grisM,text width=6.4cm]{%
+      \kt{grisM}{Supuestos}\\[3pt]
+      $\sigma_\phi$ constante en el horizonte (si no, doble suma con $\sigma_i\sigma_j a^{|i-j|}$) · error de media cero (el sesgo se corrige antes) · la suma se aproxima como gaussiana: el cuantil empírico de una suma pide mucha más historia.};\end{tikzpicture}
+  \end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------------
+%  B — ERROR DE LA FASE ANTES Y DESPUÉS DEL LAZO
+% ---------------------------------------------------------------------
+\begin{frame}{B \; El error de la fase, antes y después del lazo}
+  \vspace{-0.30cm}
+  \begin{columns}[T,onlytextwidth]
+    \column{.49\textwidth}
+    \begin{tikzpicture}\node[kc=cS,text width=5.9cm]{%
+      \kt{usachTd}{1. Sin lazo (solo el plan)}\\[4pt]
+      \hspace*{4pt}$d_\phi=D_\phi-(S^*_\phi-\bar S^*)=\hat e_\phi+\xi_\phi$\\[3pt]
+      Es lo que habría que corregir.};\end{tikzpicture}\\[8pt]
+    \begin{tikzpicture}\node[kc=cS,text width=5.9cm]{%
+      \kt{usachTd}{2. Con lazo}\\[4pt]
+      $S_\phi=S^*_\phi+\Delta P_\phi$. Si $\sum_\phi\Delta P_\phi=0$, el promedio no cambia:\\[3pt]
+      \hspace*{4pt}$e_\phi=d_\phi-\Delta P_\phi$\quad (planta de ganancia uno)};\end{tikzpicture}
+
+    \column{.49\textwidth}
+    \begin{tikzpicture}\node[kc=cT,text width=5.9cm]{%
+      \kt{cT!85!black}{3. PI en régimen}\\[4pt]
+      El integrador se detiene cuando $e_\phi=\rho_\phi$:\\[3pt]
+      \hspace*{4pt}$\Delta P_\phi=d_\phi-\rho_\phi=\underbrace{b_\phi}_{\text{previsible}}+\underbrace{\xi_\phi}_{\text{error}}$};\end{tikzpicture}\\[8pt]
+    \begin{tikzpicture}\node[kc=grisM,text width=5.9cm]{%
+      \kt{grisM}{4. Coherencia}\\[3pt]
+      $\sum_\phi d_\phi=0$ y $\sum_\phi\rho_\phi=0$ $\Rightarrow$ $\sum_\phi\Delta P_\phi=0$: se cumple lo supuesto en 2.\\[3pt]
+      $\Delta P_\phi$ queda en la banda $b_\phi\pm R^{\varepsilon}_\phi$ mientras $|\xi_\phi|\le R^{\varepsilon}_\phi$, es decir, con probabilidad $1-\varepsilon$.};\end{tikzpicture}
+  \end{columns}
+\end{frame}
+
+\end{document}

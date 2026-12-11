@@ -1,0 +1,734 @@
+% =====================================================================
+%  Reunión de tesis con Prof. Enrique Espina — miércoles 02-12-2026
+%  Felipe Gajardo Ávalos · Magíster en Ciencias de la Ingeniería, USACH
+%  Tema: punto 1 del 25-11 — matemática del lazo rápido, cada variable
+%        justificada: reparto por igual costo incremental acotado por
+%        potencia firme.
+%  v4 (01-12): reordenada a partir de la versión editada por Felipe.
+%   - Contrato R1–R6 con etiquetas y con el "hueco" que lo motiva.
+%   - Nueva lámina "De dónde sale c_k" (requisito -> costo; factores de
+%     participación clásicos).
+%   - Garantías: el teorema de no agotamiento declara su supuesto
+%     (S1: el balance propio de la MR no descarga su batería). La
+%     versión con pronóstico dentro de W_k va al anexo B (Θ = t_fin - t).
+%   - Tabla de variables: fila F_k completa; e_φ con su condición.
+%   - Ejemplo numérico restituido; escalera pasa al anexo D.
+%   - Cada lámina de matemática cierra con una línea "En simple".
+%   1 Portada · 2 Niveles · 3 Qué cambia y contrato
+%   4 Potencia firme · 5 Origen · 6 Problema · 7 Solución
+%   8 De dónde sale c_k · 9 Variables · 10 Ejemplo · 11 Garantías
+%   12 Cierre · 13 Decisiones
+%   Anexo: A (KKT) · B (teoremas) · C (otras reglas) · D (niveles)
+%  Compilar con XeLaTeX (recomendado) o pdfLaTeX, DOS pasadas.
+%  Requiere fig/fondo_usach_contenido.png
+% =====================================================================
+\PassOptionsToPackage{table}{xcolor}
+\documentclass[aspectratio=169,10pt,t]{beamer}
+
+\usefonttheme{professionalfonts}
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[utf8]{inputenc}
+  \usepackage[T1]{fontenc}
+  \usepackage{lmodern}
+  \usepackage[spanish,es-noshorthands,es-nodecimaldot]{babel}
+\else
+  \usepackage{fontspec}
+  \usepackage{polyglossia}
+  \setmainlanguage{spanish}
+\fi
+\usepackage{amsmath,amssymb,bm}
+\usepackage{exscale}
+\usepackage{graphicx}
+\usepackage{array}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc,fit,backgrounds,shapes.misc,decorations.pathreplacing}
+\graphicspath{{fig/}}
+\hyphenpenalty=10000\exhyphenpenalty=10000
+
+% ------------------------------- Colores USACH -----------------------
+\definecolor{usachT}{HTML}{009688}
+\definecolor{usachTd}{HTML}{00695C}
+\definecolor{usachO}{HTML}{E77500}
+\definecolor{usachOl}{HTML}{FDF0E3}
+\definecolor{usachR}{HTML}{C62828}
+\definecolor{verdeL}{HTML}{2E7D32}
+\definecolor{azulP}{HTML}{1F5FAF}
+\definecolor{grisM}{HTML}{55606E}
+\colorlet{cT}{usachO}\colorlet{cL}{verdeL}\colorlet{cS}{usachT}\colorlet{cP}{azulP}
+
+% --------------------- Etapa del hilo y requisitos -------------------
+%  \etapa{n}: 0 = sin barra; 1..5 = etapa resaltada en el pie.
+%  \cumple{1/1,2/0,...}: requisitos R1..R6 que la lámina atiende
+%  (1 = verde). \cumple{} lo oculta. Se fijan en CADA lámina.
+\def\etapaact{0}
+\def\reqflags{}
+\newcommand{\etapa}[1]{\gdef\etapaact{#1}}
+\newcommand{\cumple}[1]{\gdef\reqflags{#1}}
+
+\setbeamercolor{normal text}{fg=black}
+\setbeamercolor{structure}{fg=usachT}
+\setbeamercolor{frametitle}{fg=usachT}
+\setbeamertemplate{navigation symbols}{}
+\setbeamerfont{frametitle}{size=\Large}
+\setbeamersize{text margin left=2.75cm,text margin right=0.55cm}
+\usebackgroundtemplate{\includegraphics[width=\paperwidth,height=\paperheight]{fondo_usach_contenido.png}}
+\setbeamertemplate{headline}{%
+  \begin{tikzpicture}[remember picture,overlay]
+    \node[fill=usachT!55,text=white,rounded corners=1.5pt,font=\tiny,inner sep=2pt,anchor=north east]
+      at ([xshift=-0.22cm,yshift=-0.16cm]current page.north east) {\insertframenumber/\inserttotalframenumber};
+    \ifx\reqflags\empty\else
+      \foreach \i/\f in \reqflags {%
+        \ifnum\f=1 \def\cc{verdeL}\def\tc{white}\else \def\cc{gray!18}\def\tc{gray!70}\fi
+        \node[fill=\cc,text=\tc,font=\fontsize{5.5}{6}\selectfont\bfseries,rounded corners=1pt,
+              inner sep=1.4pt,minimum width=0.46cm,anchor=north east]
+          at ([xshift={-0.22cm-(6-\i)*0.50cm},yshift=-0.52cm]current page.north east) {R\i};}
+    \fi
+    \ifnum\etapaact>0
+      \foreach \i/\etq in {1/Lo validado,2/El hueco,3/La matemática,4/La evidencia,5/Decisiones}{%
+        \ifnum\i=\etapaact \def\fc{usachT}\def\tc{white}\else \def\fc{gray!12}\def\tc{gray!75}\fi
+        \node[fill=\fc,text=\tc,font=\fontsize{5.8}{6.5}\selectfont\bfseries,rounded corners=1.5pt,
+              inner sep=2pt,minimum width=2.25cm,anchor=south west]
+          at ([xshift={2.75cm+(\i-1)*2.42cm},yshift=0.16cm]current page.south west) {\i\;\etq};}
+    \fi
+  \end{tikzpicture}}
+\setbeamertemplate{frametitle}{\vskip0.36cm\usebeamerfont{frametitle}\usebeamercolor[fg]{frametitle}\insertframetitle\par\vskip0.04cm}
+\setbeamertemplate{footline}{\vbox to 0.62cm{}}
+
+\tikzset{
+  fin/.style={-{Latex[length=2.4mm]},line width=1.1pt,gray!60!black},
+  kc/.style={draw=#1,line width=.8pt,rounded corners=2pt,fill=white,align=left,inner sep=4pt,font=\fontsize{7.4}{9.2}\selectfont},
+  kg/.style={draw=#1,line width=.8pt,rounded corners=2pt,fill=white,align=left,inner sep=5pt,font=\footnotesize},
+  blq/.style={draw=#1,line width=1.1pt,fill=white,rounded corners=2pt,align=center,font=\small,inner sep=3pt,minimum height=1.05cm},
+  ar/.style={-{Latex[length=2.3mm]},line width=1.2pt,#1},
+  tag/.style={fill=#1,text=white,rounded corners=3pt,align=center,text width=2.3cm,minimum height=1.95cm,inner sep=3pt,font=\footnotesize},
+  ent/.style={draw=gray!55,fill=white,rounded corners=2pt,align=left,text width=4.55cm,minimum height=1.95cm,inner sep=4pt,font=\footnotesize,line width=.6pt},
+  dec/.style={draw=#1,line width=1.3pt,fill=#1!10,rounded corners=3pt,align=center,text width=2.95cm,minimum height=1.95cm,inner sep=3pt,font=\footnotesize},
+  hdr/.style={font=\footnotesize\bfseries,text=grisM},
+  out/.style={draw=#1,line width=.9pt,fill=white,rounded corners=2pt,align=left,text width=2.95cm,minimum height=0.8cm,inner sep=3pt,font=\footnotesize},
+  dest/.style={fill=#1,text=white,rounded corners=5pt,align=center,text width=1.7cm,minimum height=0.42cm,inner sep=2pt,font=\footnotesize\bfseries},
+  fo/.style={-{Latex[length=2.2mm]},line width=1.2pt,#1},
+  jd/.style={circle,fill=#1,inner sep=0pt,minimum size=3.2pt},
+}
+\newcommand{\kt}[2]{{\fontsize{8}{9.6}\selectfont\bfseries\color{#1}#2}}
+% Línea pedagógica al pie de cada lámina de matemática
+\newcommand{\ensimple}[1]{{\footnotesize\color{grisM}\textbf{En simple.} #1\par}}
+
+\begin{document}
+
+% =====================================================================
+%  1 — PORTADA
+% =====================================================================
+\etapa{0}\cumple{}
+\begin{frame}
+  \vfill
+  \centering
+  {\small\color{grisM} Reunión de tesis \textperiodcentered{} miércoles 2 de diciembre de 2026}\\[12pt]
+  {\LARGE\bfseries\color{usachT} Matemática del lazo rápido:\\[4pt] reparto por igual costo incremental}\\[10pt]
+  {\large\color{grisM} cada variable justificada, a partir de lo ya validado}\\[22pt]
+  {\small Felipe Gajardo Ávalos\\[2pt]
+  Profesor guía: Dr.~Enrique Espina González\\[2pt]
+  Magíster en Ciencias de la Ingeniería \textperiodcentered{} USACH}
+  \vfill
+\end{frame}
+
+% =====================================================================
+%  2 — NIVELES con reparto por igual costo marginal (opción C)
+%      Cambios respecto del 23-nov:
+%      - Terciario en gris y con borde punteado: trabajo futuro (acuerdo 3).
+%        Ya no entrega alpha_k ni b_phi, rho_phi, R^eps_phi.
+%      - El secundario envía la envolvente (Pi_k, W_k) al lazo rápido.
+%      - El lazo rápido decide cuánto (PI en [-F_dn, F_up]) y quién
+%        (c_k DeltaP_k = lambda_phi), envía DeltaP_k a cada IC e informa
+%        F_phi y lambda_phi hacia arriba.
+%      - El IC recibe P_ref,k = P*_k + DeltaP_k.
+% =====================================================================
+\etapa{0}\cumple{}
+\begin{frame}{Propuesta: niveles con reparto por igual costo marginal}
+  \colorlet{cF}{grisM!65}
+  \vspace{-0.28cm}
+  \centering
+  \resizebox{!}{5.75cm}{%
+  \begin{tikzpicture}[x=1cm,y=1cm]
+    \node[hdr] at (1.3,9.55) {NIVEL};
+    \node[hdr] at (5.2,9.55) {1.\; MIDE O RECIBE};
+    \node[hdr] at (9.55,9.55) {2.\; DECIDE};
+    \node[hdr] at (13.25,9.55) {3.\; INFORMA};
+    \node[hdr] at (16.35,9.55) {4.\; A QUIÉN};
+    \foreach \y in {7.2,5.0,2.8}{\draw[gray!30,line width=.5pt] (0,\y) -- (17.3,\y);}
+
+    % TERCIARIO (trabajo futuro)
+    \node[tag=cF] (gT) at (1.3,8.2) {\textbf{TERCIARIO}\\[1pt] trabajo futuro\\ cada 15 min};
+    \node[ent,dashed] (eT) at (5.2,8.2) {%
+      $F_\phi(\Theta),\ \lambda_\phi$: resumen\\ de cada fase\\[2pt]
+      $\hat D_\phi$: pronóstico \quad $c(t)$: tarifa};
+    \node[dec=cF,dashed] (T) at (9.55,8.2) {\textbf{Solo energía}\\[1pt]
+      planifica una batería\\ equivalente por fase};
+    \node[out=cF,dashed] (oT1) at (13.25,8.2) {$P^*_k$\\ {\scriptsize plan de cada MR}};
+    \node[dest=cF] (dT1) at (16.35,8.2) {IC$_k$};
+
+    % LAZO RÁPIDO
+    \node[tag=cL] (gL) at (1.3,6.1) {\textbf{LAZO RÁPIDO}\\[1pt] uno por fase\\ cada $\sim$1 s};
+    \node[ent] (eL) at (5.2,6.1) {%
+      $P_{h,a},\ P_{h,b},\ P_{h,c}$: cabecera\\[2pt]
+      $\Pi_k,\ W_k,\ \beta_k$: de cada MR\\ $\Rightarrow F_k=\min(\Pi_k,W_k/\Theta)$};
+    \node[dec=cL] (L) at (9.55,6.1) {\textbf{Cuánto}: PI en\\ $[-F^{\downarrow}_\phi,F^{\uparrow}_\phi]$\\[2pt]
+      \textbf{Quién}: igual costo\\ marginal $c_k\Delta P_k=\lambda_\phi$};
+    \node[out=cL] (oL1) at (13.25,6.57) {$\Delta P_k$\\ {\scriptsize aporte de cada MR}};
+    \node[out=cL] (oL2) at (13.25,5.63) {$F_\phi,\ \lambda_\phi$\\ {\scriptsize margen y precio}};
+    \node[dest=cP] (dL1) at (16.35,6.57) {IC$_k$ de la fase $\phi$};
+    \node[dest=cF] (dL2) at (16.35,5.63) {Terciario (futuro)};
+
+    % SECUNDARIO
+    \node[tag=cS] (gS) at (1.3,3.9) {\textbf{SECUNDARIO}\\[1pt] uno por MR\\ segundos};
+    \node[ent] (eS) at (5.2,3.9) {%
+      $V_{dc,k}$, SoC de BESS y EV,\\ FV disponible\\[2pt]
+      (medidas locales de la MR)};
+    \node[dec=cS] (S) at (9.55,3.9) {Restaura $V_{dc,k}$\\ cuida BESS y EV\\ calcula su envolvente};
+    \node[out=cS] (oS1) at (13.25,4.37) {$V^*_{dc,d}$\\ {\scriptsize referencia de cada DER}};
+    \node[out=cS] (oS2) at (13.25,3.43) {$\Pi_k,\ W_k,\ \beta_k$\\ {\scriptsize envolvente, vía su IC}};
+    \node[dest=cP] (dS1) at (16.35,4.37) {Primario DER};
+    \node[dest=cL] (dS2) at (16.35,3.43) {Lazo rápido};
+
+    % PRIMARIO
+    \node[tag=cP] (gP) at (1.3,1.7) {\textbf{PRIMARIO}\\[1pt] uno por\\ convertidor\\ milisegundos};
+    \node[ent] (eP) at (5.2,1.7) {%
+      DER: $V_{dc,k}$ y su referencia\\[2pt]
+      IC$_k$: $P_{\mathrm{ref},k}=P^*_k+\Delta P_k$};
+    \node[dec=cP] (P) at (9.55,1.7) {\textbf{DER}: droop $V_{dc}$--$P$\\[3pt]
+      \textbf{IC$_k$}: grid-following\\ ($Q_{\mathrm{ref},k}=0$)};
+    \node[out=cP] (oP1) at (13.25,2.17) {DER: $i_d$};
+    \node[out=cP] (oP2) at (13.25,1.23) {IC$_k$: $p_k$};
+    \node[dest=grisM] (dP1) at (16.35,2.17) {Barra DC};
+    \node[dest=grisM] (dP2) at (16.35,1.23) {Fase $\phi$};
+
+    % flechas: entradas -> decisión
+    \draw[fin,dashed,gray!60] (eT.east) -- (T.west);
+    \foreach \n in {L,S,P}{\draw[fin] (e\n.east) -- (\n.west);}
+    % decisión -> salidas (niveles con dos salidas)
+    \foreach \n/\c/\yc in {L/cL/6.1,S/cS/3.9,P/cP/1.7}{
+      \draw[line width=1.2pt,\c] (\n.east) -- (11.4,\yc);
+      \draw[fo=\c] (11.4,\yc) |- (o\n1.west);
+      \draw[fo=\c] (11.4,\yc) |- (o\n2.west);
+      \node[jd=\c] at (11.4,\yc) {};
+    }
+    % terciario: una sola salida, punteada
+    \draw[fo=cF,dashed] (T.east) -- (oT1.west);
+    \draw[fo=cF,dashed] (oT1.east) -- (dT1.west);
+    % salidas -> destinos
+    \draw[fo=cL] (oL1.east) -- (dL1.west);
+    \draw[fo=cF,dashed] (oL2.east) -- (dL2.west);
+    \draw[fo=cS] (oS1.east) -- (dS1.west);
+    \draw[fo=cS] (oS2.east) -- (dS2.west);
+    \draw[fo=cP] (oP1.east) -- (dP1.west);
+    \draw[fo=cP] (oP2.east) -- (dP2.west);
+  \end{tikzpicture}}\\[3pt]
+  \raggedright
+  {\footnotesize\color{grisM}\textbf{Qué cambió desde el 23-nov.} El lazo rápido ya no recibe $\alpha_k$ ni la banda $b_\phi\pm R^{\varepsilon}_\phi$ del terciario: recibe la envolvente de cada MR, fija su banda con la potencia firme y reparte igualando costos marginales. Sin terciario, $P^*_k$ lo fija la propia MR.\par}
+\end{frame}
+
+% =====================================================================
+%  3 — QUÉ CAMBIA Y CONTRATO
+% =====================================================================
+\etapa{2}\cumple{}
+\begin{frame}{Qué cambia en el lazo rápido y qué debe garantizar}
+  \vspace{-0.25cm}
+  \begin{tikzpicture}\node[kg=usachR,text width=12.25cm]{%
+    \kt{usachR}{El hueco que dejó el acuerdo 3 (25-nov)}\\[2pt]
+    En el esquema del 23-nov, la banda del PI ($b_\phi\pm R^{\varepsilon}_\phi$) y el reparto ($\alpha_k$) los entregaba el terciario. Con el terciario como trabajo futuro, ambos quedan sin respaldo. Antes de proponer una fórmula, fijo qué debe cumplir:};\end{tikzpicture}\\[6pt]
+  \begin{tikzpicture}\node[kg=cL,text width=12.25cm]{%
+    \renewcommand{\arraystretch}{1.22}%
+    \begin{tabular}{@{}>{\bfseries\color{verdeL}}l@{\hspace{10pt}}p{4.3cm}@{\hspace{10pt}}p{3.0cm}@{\hspace{10pt}}p{3.4cm}@{}}
+      & \textbf{En palabras} & \textbf{En símbolos} & \textbf{Qué lo asegura}\\\hline
+      R1 & el PI no se entera del reparto & $\sum_k\Delta P_k=\Delta P_\phi$ & la igualdad del problema\\
+      R2 & ninguna MR excede su inversor & $|\Delta P_k|\le\Pi_k$ & la cota $F_k\le\Pi_k$\\
+      R3 & ninguna MR agota su energía en $\Theta$ & $|\Delta P_k|\,\Theta\le W_k$ & la cota $F_k\le W_k/\Theta$\\
+      R4 & referencias sin saltos & $\Delta P_k$ continua & el costo cuadrático\\
+      R5 & solo información local & envolvente de cada MR & $F_k$ sale de ella\\
+      R6 & un resumen hacia arriba & $F_\phi(\Theta)$, $\lambda_\phi$ & la solución misma\\
+    \end{tabular}};\end{tikzpicture}\\[5pt]
+  \ensimple{Primero se escribe el contrato; después cada pieza de la fórmula se justifica por el requisito que cumple. El marcador R1--R6 arriba a la derecha indica cuál atiende cada lámina.}
+\end{frame}
+
+% =====================================================================
+%  4 — POTENCIA FIRME
+% =====================================================================
+\etapa{3}\cumple{1/0,2/1,3/1,4/0,5/1,6/0}
+\begin{frame}{Paso 1: cada Micro-red informa su potencia firme}
+  \vspace{-0.25cm}
+  \begin{columns}[T,onlytextwidth]
+    \column{.47\textwidth}
+    \begin{tikzpicture}\node[kg=cS,text width=5.6cm]{%
+      \kt{usachTd}{¿Qué potencia constante puedes sostener durante $\Theta$ horas?}\\[8pt]
+      \hspace*{4pt}$F_k=\min\!\Big(\underbrace{\Pi_k}_{\text{inversor}},\ \underbrace{W_k/\Theta}_{\text{batería}}\Big)\ \text{[kW]}$\\[8pt]
+      $\Pi_k$: holgura de potencia sobre el plan.\\
+      $W_k$: energía sobre el piso de SoC.\\
+      $\Theta$: duración del compromiso (4 h).\\[4pt]
+      Sale de la envolvente que la MR ya informa (R5).};\end{tikzpicture}\\[8pt]
+    \begin{tikzpicture}\node[kg=cL,text width=5.6cm]{%
+      \kt{verdeL}{Cierra la banda del PI}\\[2pt]
+      $\Delta P_\phi\in[-F^{\downarrow}_\phi,F^{\uparrow}_\phi]$, \ $F_\phi=\sum_kF_k$.\\
+      La fase nunca promete más de lo que sus MR sostienen.};\end{tikzpicture}
+
+    \column{.51\textwidth}
+    \centering
+    \begin{tikzpicture}[x=1cm,y=0.64cm,font=\fontsize{7}{8.2}\selectfont]
+      \node[font=\footnotesize\bfseries,anchor=west] at (-0.5,4.2) {Fase $a$, $\Theta=4$ h [kW]};
+      \draw[gray!60,-{Latex[length=1.4mm]}] (-0.2,0) -- (5.9,0);
+      \foreach \v in {1,2,3}{\draw[gray!15] (-0.2,\v) -- (5.7,\v); \node[left] at (-0.2,\v) {\v};}
+      \fill[gray!40] (0.1,0) rectangle (0.7,3.0);   \fill[usachT!60] (0.8,0) rectangle (1.4,2.5);
+      \draw[verdeL,line width=2.2pt] (0,2.5) -- (1.5,2.5);
+      \fill[gray!40] (2.1,0) rectangle (2.7,3.0);   \fill[usachT!60] (2.8,0) rectangle (3.4,0.5);
+      \draw[verdeL,line width=2.2pt] (2.0,0.5) -- (3.5,0.5);
+      \fill[gray!40] (4.1,0) rectangle (4.7,0.5);   \fill[usachT!60] (4.8,0) rectangle (5.4,1.0);
+      \draw[verdeL,line width=2.2pt] (4.0,0.5) -- (5.5,0.5);
+      \node[below] at (0.75,0) {MR$_1$}; \node[below] at (2.75,0) {MR$_2$}; \node[below] at (4.75,0) {MR$_3$};
+      \node[verdeL,above,font=\fontsize{7}{8.2}\selectfont\bfseries] at (0.75,3.05) {$F_1=2{,}5$};
+      \node[verdeL,above,font=\fontsize{7}{8.2}\selectfont\bfseries] at (2.75,3.05) {$F_2=0{,}5$};
+      \node[verdeL,above,font=\fontsize{7}{8.2}\selectfont\bfseries] at (4.75,1.05) {$F_3=0{,}5$};
+      \node[grisM,align=center] at (0.75,-1.05) {manda\\ batería};
+      \node[grisM,align=center] at (2.75,-1.05) {manda\\ batería};
+      \node[grisM,align=center] at (4.75,-1.05) {manda\\ inversor};
+    \end{tikzpicture}\\[2pt]
+    \raggedright
+    {\fontsize{7}{8.4}\selectfont
+    \textcolor{gray!60}{\rule{0.3cm}{0.2cm}} $\Pi_k$\quad
+    \textcolor{usachT!60}{\rule{0.3cm}{0.2cm}} $W_k/\Theta$\quad
+    \textcolor{verdeL}{\rule[1pt]{0.4cm}{1.8pt}} $F_k$\\[2pt]
+    $W=10/2/4$ kWh, $\Pi=3/3/0{,}5$ kW $\Rightarrow F_a=3{,}5$ kW.\par}
+  \end{columns}
+  \vspace{4pt}
+  \ensimple{Una MR con inversor grande y batería casi vacía da mucho, pero poco rato; $F_k$ las pone a todas en la misma unidad: kW sostenibles durante $\Theta$. Es la misma idea con la que los mercados acreditan el almacenamiento (potencia sostenible durante 4 h).}
+\end{frame}
+
+% =====================================================================
+%  5 — ORIGEN
+% =====================================================================
+\etapa{3}\cumple{}
+\begin{frame}{Paso 2: el criterio viene del despacho económico}
+  \vspace{-0.25cm}
+  \begin{tikzpicture}\node[kg=cS,text width=12.25cm]{%
+    \renewcommand{\arraystretch}{1.36}%
+    \begin{tabular}{@{}>{\bfseries}p{2.5cm}p{4.0cm}p{4.9cm}@{}}
+      & \textcolor{usachTd}{\textbf{Despacho de generadores}} & \textcolor{verdeL}{\textbf{Reparto en la fase $\phi$}}\\\hline
+      Quiénes aportan & generadores & Micro-redes de la fase, por su IC\\
+      Qué se cubre & demanda total & $\Delta P_\phi$, lo que pide el PI\\
+      Costo & $C_i(P_i)$ cuadrático & $\tfrac12\,c_k\,\Delta P_k^2$, \ $c_k=(1+\beta_k)/F_k$\\
+      Límites & $P^{\min}_i\le P_i\le P^{\max}_i$ & $-F^{\downarrow}_k\le\Delta P_k\le F^{\uparrow}_k$\\
+      Regla de óptimo & $dC_i/dP_i=\lambda$ & $c_k\,\Delta P_k=\lambda_\phi$\\
+      Participación (AGC) & $\alpha_i=\dfrac{1/C_i''}{\sum_j1/C_j''}$ & $\alpha_k=\dfrac{F_k/(1+\beta_k)}{\sum_jF_j/(1+\beta_j)}$\\[4pt]
+    \end{tabular}};\end{tikzpicture}\\[8pt]
+  \begin{columns}[T,onlytextwidth]
+    \column{.49\textwidth}
+    \begin{tikzpicture}\node[kg=cL,text width=5.75cm]{%
+      \kt{verdeL}{De ahí el nombre}\\[2pt]
+      \textbf{Igual costo incremental}: en el óptimo, todos los que aportan quedan al mismo costo marginal.};\end{tikzpicture}
+    \column{.49\textwidth}
+    \begin{tikzpicture}\node[kg=cT,text width=5.75cm]{%
+      \kt{cT!85!black}{No es un terciario}\\[2pt]
+      Se resuelve en el instante, sin horizonte ni pronóstico. La energía entra solo como cota.};\end{tikzpicture}
+  \end{columns}
+  \vspace{4pt}
+  \ensimple{No se inventa una regla: se usa la del despacho económico, cambiando generadores por Micro-redes y demanda por corrección de fase.}
+\end{frame}
+
+% =====================================================================
+%  6 — EL PROBLEMA
+% =====================================================================
+\etapa{3}\cumple{1/1,2/1,3/1,4/1,5/0,6/0}
+\begin{frame}{Paso 3: el reparto como problema de optimización}
+  \vspace{-0.25cm}
+  \centering
+  \begin{tikzpicture}\node[kg=cL,text width=11.2cm,align=center,line width=1.3pt]{%
+    {\small$\displaystyle\min_{\Delta P_k}\ \sum_{k\in\mathcal N_\phi}\tfrac12\,\underbrace{\frac{1+\beta_k}{F_k}}_{c_k}\,\Delta P_k^{2}
+    \quad\text{s.a.}\quad
+    \underbrace{\sum_{k}\Delta P_k=\Delta P_\phi}_{\text{R1}},\qquad
+    \underbrace{-F^{\downarrow}_k\le\Delta P_k\le F^{\uparrow}_k}_{\text{R2, R3}}$}};\end{tikzpicture}\\[10pt]
+  \raggedright
+  \begin{columns}[T,onlytextwidth]
+    \column{.325\textwidth}
+    \begin{tikzpicture}\node[kg=grisM,text width=3.75cm,minimum height=2.5cm]{%
+      \kt{grisM}{Igualdad (requisito)}\\[3pt]
+      Entre todas entregan lo que pidió el PI: su planta sigue siendo de ganancia uno.};\end{tikzpicture}
+    \column{.325\textwidth}
+    \begin{tikzpicture}\node[kg=cS,text width=3.75cm,minimum height=2.5cm]{%
+      \kt{usachTd}{Cotas (requisito)}\\[3pt]
+      Nadie entrega más que su potencia firme: inversor y energía cubiertos.};\end{tikzpicture}
+    \column{.325\textwidth}
+    \begin{tikzpicture}\node[kg=cL,text width=3.75cm,minimum height=2.5cm]{%
+      \kt{verdeL}{Objetivo (elección)}\\[3pt]
+      Elige, entre todos los repartos que cumplen lo anterior, cuál se prefiere. Se justifica en el paso 5.};\end{tikzpicture}
+  \end{columns}
+  \vspace{6pt}
+  {\footnotesize\color{grisM}
+  \textbf{Por qué cuadrático (R4).} El costo lineal da orden de mérito: la más barata hasta saturar, luego la siguiente; el reparto salta y no es único si dos costos empatan. El cuadrático es estrictamente convexo: solución única, continua y monótona.\par}
+\end{frame}
+
+% =====================================================================
+%  7 — LA SOLUCIÓN
+% =====================================================================
+\etapa{3}\cumple{1/1,2/0,3/0,4/0,5/0,6/1}
+\begin{frame}{Paso 4: la solución iguala el costo marginal}
+  \vspace{-0.25cm}
+  \begin{columns}[T,onlytextwidth]
+    \column{.46\textwidth}
+    \begin{tikzpicture}\node[kg=cS,text width=5.4cm]{%
+      \kt{usachTd}{Sin cotas activas (KKT)}\\[5pt]
+      \hspace*{2pt}$\boxed{c_k\,\Delta P_k=\lambda_\phi}\ \Rightarrow\ \Delta P_k=\lambda_\phi\,\dfrac{F_k}{1+\beta_k}$\\[6pt]
+      \hspace*{2pt}$\lambda_\phi=\dfrac{\Delta P_\phi}{\sum_jF_j/(1+\beta_j)}$\quad(sumando y usando R1)};\end{tikzpicture}\\[7pt]
+    \begin{tikzpicture}\node[kg=cL,text width=5.4cm]{%
+      \kt{verdeL}{Con cotas: llenado por niveles}\\[5pt]
+      \hspace*{2pt}$\Delta P_k=\mathrm{sat}_{[-F^{\downarrow}_k,\,F^{\uparrow}_k]}\!\Big(\lambda_\phi\dfrac{F_k}{1+\beta_k}\Big)$\\[5pt]
+      $\lambda_\phi$: única raíz de $\sum_k\Delta P_k(\lambda)=\Delta P_\phi$.\\
+      Cada MR satura en $\lambda_\phi=1+\beta_k$.};\end{tikzpicture}\\[7pt]
+    {\footnotesize\color{grisM}Con $\beta=0$: $\alpha_k=F_k/F_\phi$ y $\lambda_\phi=u_\phi$, el indicador del 23-nov. Derivación completa: anexo A.\par}
+
+    \column{.52\textwidth}
+    \centering
+    \begin{tikzpicture}[x=2.55cm,y=1.55cm,font=\fontsize{7}{8.2}\selectfont]
+      \node[font=\footnotesize\bfseries,anchor=west] at (-0.18,2.95) {Aporte de cada MR [kW] según $\lambda_a$};
+      \draw[gray!60,-{Latex[length=1.4mm]}] (0,0) -- (2.2,0) node[below left]{$\lambda_a$};
+      \draw[gray!60,-{Latex[length=1.4mm]}] (0,0) -- (0,2.75);
+      \foreach \x in {0,1,2}{\draw[gray!60] (\x,0) -- (\x,-0.05) node[below]{\x};}
+      \foreach \v in {0.5,1,1.5,2,2.5}{\draw[gray!15] (0,\v) -- (2.1,\v); \node[left] at (0,\v) {\v};}
+      \draw[usachT,line width=1.5pt] (0,0) -- (1,2.5) -- (2.1,2.5);
+      \draw[azulP,line width=1.5pt] (0,0) -- (1,0.5) -- (2.1,0.5);
+      \draw[usachO,line width=1.5pt] (0,0) -- (2,0.5) -- (2.1,0.5);
+      \draw[usachR,densely dashed,line width=.8pt] (0.462,0) -- (0.462,2.6);
+      \fill[usachT] (0.462,1.154) circle (1.7pt);
+      \fill[azulP] (0.462,0.231) circle (1.7pt);
+      \fill[usachO] (0.462,0.115) circle (1.7pt);
+      \node[usachR,anchor=south west,align=left] at (0.47,1.75) {$\Delta P_a=1{,}5$ kW\\ $\lambda_a=0{,}46$};
+      \node[usachT,anchor=south] at (1.55,2.52) {MR$_1$};
+      \node[azulP,anchor=south] at (1.55,0.52) {MR$_2$};
+      \node[usachO!85!black,anchor=north] at (1.55,0.36) {MR$_3$ (EV, $\beta_3=1$)};
+    \end{tikzpicture}\\[2pt]
+    \raggedright
+    {\fontsize{7}{8.4}\selectfont MR$_1$ y MR$_2$ saturan juntas en $\lambda_a=1$; MR$_3$ sigue hasta $\lambda_a=2$: es la reserva ``cara''.\par}
+  \end{columns}
+  \vspace{2pt}
+  \ensimple{Si una MR tuviera costo marginal menor que otra, convendría pedirle un poco más a ella y menos a la otra. En el óptimo ya no queda esa ganancia: todas al mismo precio $\lambda_\phi$.}
+\end{frame}
+
+% =====================================================================
+%  8 — DE DÓNDE SALE c_k
+% =====================================================================
+\etapa{3}\cumple{}
+\begin{frame}{Paso 5: de dónde sale $c_k$ — se deduce, no se supone}
+  \vspace{-0.25cm}
+  \begin{columns}[T,onlytextwidth]
+    \column{.52\textwidth}
+    \begin{tikzpicture}\node[kg=cS,text width=6.2cm]{%
+      \kt{usachTd}{1. Requisito físico: utilización igual}\\[3pt]
+      Ninguna MR debe acercarse a su límite antes que las demás:\\[3pt]
+      \hspace*{4pt}$u_k=\dfrac{\Delta P_k}{F_k}$ igual para todas $\iff\Delta P_k\propto F_k$};\end{tikzpicture}\\[6pt]
+    \begin{tikzpicture}\node[kg=cL,text width=6.2cm]{%
+      \kt{verdeL}{2. Qué costo lo produce}\\[3pt]
+      Del paso 4: $\Delta P_k=\lambda_\phi/c_k$. Entonces\\[3pt]
+      \hspace*{4pt}$\Delta P_k\propto F_k\iff c_kF_k=\kappa$ (igual para todas)\\[3pt]
+      \hspace*{4pt}$\Longrightarrow\ \boxed{c_k=\kappa/F_k}$, \ y se elige $\kappa=1$\\[3pt]
+      para que $\lambda_\phi=1$ sea justo la saturación.};\end{tikzpicture}
+
+    \column{.46\textwidth}
+    \begin{tikzpicture}\node[kg=cP,text width=5.5cm]{%
+      \kt{cP}{3. Lectura equivalente}\\[3pt]
+      Con $\Delta P_k=F_ku_k$:\\[3pt]
+      \hspace*{4pt}$J=\sum_k\tfrac12\,F_k\,u_k^2$\\[3pt]
+      Minimizar la utilización al cuadrado, ponderada por el tamaño: el mínimo está en $u_k$ igual para todas.};\end{tikzpicture}\\[6pt]
+    \begin{tikzpicture}\node[kg=cT,text width=5.5cm]{%
+      \kt{cT!85!black}{4. El recargo $\beta_k$}\\[3pt]
+      $c_k=(1+\beta_k)/F_k$ multiplica la curvatura: la MR $k$ trabaja a una utilización $1+\beta_k$ veces menor. $\beta_k=0$ salvo motivo declarado (EV de un cliente).};\end{tikzpicture}
+  \end{columns}
+  \vspace{6pt}
+  \ensimple{Primero se dice qué se quiere (nadie llega a su límite antes que las demás) y de ahí sale el costo. No es un costo de pérdidas: es un criterio de reparto, y coincide con los factores de participación clásicos $\alpha_i\propto1/C_i''$.}
+\end{frame}
+
+% =====================================================================
+%  9 — CADA VARIABLE JUSTIFICADA
+% =====================================================================
+\etapa{3}\cumple{1/0,2/0,3/0,4/0,5/1,6/0}
+\begin{frame}{Cada variable, su unidad y por qué está}
+  \vspace{-0.30cm}
+  \begin{tikzpicture}\node[kc=cS,text width=12.25cm,font=\fontsize{7.2}{8.8}\selectfont]{%
+    \renewcommand{\arraystretch}{1.2}%
+    \begin{tabular}{@{}>{\centering}p{1.0cm}p{3.6cm}>{\centering}p{0.8cm}>{\centering}p{0.6cm}p{5.4cm}@{}}
+      \textcolor{usachTd}{\textbf{Símbolo}} & \textcolor{usachTd}{\textbf{Qué es}} & \textcolor{usachTd}{\textbf{Unidad}} & \textcolor{usachTd}{\textbf{Tipo}} & \textcolor{usachTd}{\textbf{Por qué está}}\tabularnewline\hline
+      $P_{h,\phi}$ & potencia de la fase en cabecera & kW & M & lo único que el lazo mide del desbalance\tabularnewline
+      $e_\phi$ & distancia al promedio de las fases & kW & C & con $Q$ por fase parejo, igualar $P_{h,\phi}$ anula $I_2$ e $I_0$\tabularnewline
+      $\Delta P_\phi$ & corrección total de la fase & kW & C & salida del PI: cuánto corregir\tabularnewline
+      $\Pi_k$ & holgura de potencia sobre el plan & kW & E & límite del IC y de la BESS (R2)\tabularnewline
+      $W_k$ & energía sobre el piso de SoC & kWh & E & límite de energía (R3)\tabularnewline
+      $\Theta$ & duración del compromiso & h & D & convierte energía en potencia sostenible\tabularnewline
+      $F_k$ & potencia firme, $\min(\Pi_k,W_k/\Theta)$ & kW & C & una sola cota que asegura R2 y R3 a la vez\tabularnewline
+      $\beta_k$ & recargo por usar la MR & -- & D & preferencias que la física no ve (EV)\tabularnewline
+      $c_k$ & costo, $(1+\beta_k)/F_k$ & 1/kW & C & deducido de la utilización igual (paso 5)\tabularnewline
+      $\lambda_\phi$ & costo marginal de la fase & -- & C & multiplicador de R1: $dJ^\star/d\Delta P_\phi$ (R6)\tabularnewline
+      $u_\phi$ & uso de la banda, $\Delta P_\phi/F_\phi$ & -- & C & cuánto margen queda (indicador del 23-nov)\tabularnewline
+    \end{tabular}\\[3pt]
+    {\color{grisM}M: medida \textperiodcentered{} E: la informa la MR \textperiodcentered{} D: de diseño \textperiodcentered{} C: la calcula el lazo. Solo $\Theta$ y $\beta_k$ son de diseño, y ambas tienen sentido físico.}};\end{tikzpicture}
+\end{frame}
+
+% =====================================================================
+%  10 — EJEMPLO
+% =====================================================================
+\etapa{4}\cumple{1/1,2/1,3/1,4/0,5/0,6/0}
+\begin{frame}{Ejemplo a mano: fase $a$ con tres Micro-redes}
+  \vspace{-0.25cm}
+  \begin{columns}[T,onlytextwidth]
+    \column{.60\textwidth}
+    \begin{tikzpicture}\node[kc=cS,text width=7.3cm]{%
+      \kt{usachTd}{Datos: $F=2{,}5/0{,}5/0{,}5$ kW, $\beta=0/0/1$ $\Rightarrow c=0{,}4/2/4$ kW$^{-1}$}\\[4pt]
+      \renewcommand{\arraystretch}{1.18}%
+      \begin{tabular}{@{}c@{\hspace{6pt}}c@{\hspace{6pt}}c@{\hspace{6pt}}c@{\hspace{6pt}}c@{\hspace{6pt}}p{2.6cm}@{}}
+        $\Delta P_a$ & $\lambda_a$ & $\Delta P_1$ & $\Delta P_2$ & $\Delta P_3$ & qué pasa\\\hline
+        0,50 & 0,15 & 0,38 & 0,08 & 0,04 & todas aportan\\
+        1,50 & 0,46 & 1,15 & 0,23 & 0,12 & MR$_3$ a mitad de ritmo\\
+        3,25 & 1,00 & 2,50 & 0,50 & 0,25 & MR$_1$ y MR$_2$ saturan\\
+        3,40 & 1,60 & 2,50 & 0,50 & 0,40 & solo sube la ``cara''\\
+        3,50 & 2,00 & 2,50 & 0,50 & 0,50 & PI en su límite $F_a$\\
+      \end{tabular}\\[4pt]
+      Potencias en kW. Cada fila suma $\Delta P_a$ (R1).};\end{tikzpicture}\\[6pt]
+    \begin{tikzpicture}\node[kc=cL,text width=7.3cm]{%
+      \kt{verdeL}{Cómo se calcula la fila de 3,40 kW}\\[3pt]
+      Sin saturar: $\lambda=3{,}4/3{,}25=1{,}05>1$, fuera del tramo.\\
+      Con MR$_1$, MR$_2$ saturadas: $\lambda=(3{,}4-3{,}0)/(1/4)=1{,}6\in[1,2]$. \checkmark};\end{tikzpicture}
+
+    \column{.38\textwidth}
+    \begin{tikzpicture}\node[kg=cT,text width=4.45cm]{%
+      \kt{cT!85!black}{Evento de 1,5 kW por 4 h}\\[3pt]
+      Energía final [kWh]:\\[3pt]
+      \renewcommand{\arraystretch}{1.2}%
+      \begin{tabular}{@{}l@{\hspace{4pt}}c@{\hspace{4pt}}c@{\hspace{4pt}}c@{}}
+        & MR$_1$ & MR$_2$ & MR$_3$\\\hline
+        $\alpha\propto E_k$ & 7,33 & \textbf{\color{usachR}0,00} & 2,67\\
+        $\beta=0$ & 5,88 & 1,18 & 2,94\\
+        $\beta_3=1$ & 5,50 & 1,10 & 3,40\\
+      \end{tabular}\\[4pt]
+      Con $\alpha\propto E_k$, MR$_2$ se vacía a las 21:20.\\[2pt]
+      {\color{grisM}\scriptsize Integración simple, paso 1 min, sin pérdidas; no es PLECS.}};\end{tikzpicture}
+  \end{columns}
+  \vspace{4pt}
+  \ensimple{El reparto del 23-nov vacía a la MR chica; el nuevo no vacía a nadie, y con $\beta_3=1$ protege la energía del EV.}
+\end{frame}
+
+% =====================================================================
+%  11 — GARANTÍAS
+% =====================================================================
+\etapa{4}\cumple{1/1,2/1,3/1,4/1,5/0,6/0}
+\begin{frame}{Qué queda demostrado y bajo qué supuestos}
+  \vspace{-0.25cm}
+  \begin{columns}[T,onlytextwidth]
+    \column{.54\textwidth}
+    \begin{tikzpicture}\node[kc=cL,text width=6.5cm]{%
+      \kt{verdeL}{R1 \ El PI no se entera}\\[2pt]
+      Si $|\Delta P_\phi|\le F_\phi$, la suma es exactamente $\Delta P_\phi$. La sintonía del 23-nov no cambia.};\end{tikzpicture}\\[4pt]
+    \begin{tikzpicture}\node[kc=cL,text width=6.5cm]{%
+      \kt{verdeL}{Solución única, siempre}\\[2pt]
+      Factible si y solo si $\Delta P_\phi\in[-F^{\downarrow}_\phi,F^{\uparrow}_\phi]$, lo que asegura la banda del PI. Objetivo estrictamente convexo.};\end{tikzpicture}\\[4pt]
+    \begin{tikzpicture}\node[kc=cL,text width=6.5cm]{%
+      \kt{verdeL}{R2, R3 \ Ninguna Micro-red se vacía}\\[2pt]
+      Balance de la batería: $\dot W_k=(P_{\mathrm{net},k}-P^{\ast}_k)-\Delta P_k$.\\
+      Con S1: $\dot W_k\ge-\Delta P_k\ge-F_k\ge-W_k/\Theta$\\[2pt]
+      \hspace*{4pt}$\Rightarrow\ W_k(t)\ge W_k(t_0)\,e^{-(t-t_0)/\Theta}>0$};\end{tikzpicture}\\[4pt]
+    \begin{tikzpicture}\node[kc=cL,text width=6.5cm]{%
+      \kt{verdeL}{R4 \ Sin saltos}\\[2pt]
+      Cada $\Delta P_k$ es continua y no decreciente en $\Delta P_\phi$.};\end{tikzpicture}
+
+    \column{.44\textwidth}
+    \begin{tikzpicture}\node[kg=grisM,text width=5.2cm]{%
+      \kt{grisM}{Supuestos declarados}\\[3pt]
+      \textbf{S1.} El balance propio de la MR no descarga su batería ($P_{\mathrm{net},k}\ge P^{\ast}_k$), con $W_k$ solo de batería.\\[3pt]
+      \textbf{S2.} $F_k$ se recalcula al ritmo $T_\alpha\ll\Theta$ (error $\le T_\alpha/\Theta\approx0{,}4\,\%$).\\[3pt]
+      \textbf{S3.} Sin pérdidas en la cadena IC--batería.};\end{tikzpicture}\\[6pt]
+    \begin{tikzpicture}\node[kg=cT,text width=5.2cm]{%
+      \kt{cT!85!black}{Si $W_k$ incluye el pronóstico}\\[3pt]
+      La ventana móvil agrega un término y la cota exponencial deja de valer. Con $\Theta=t_{\mathrm{fin}}-t$ sí vale:\\[2pt]
+      \hspace*{4pt}$W_k(t)\ge W_k(t_0)\,\dfrac{t_{\mathrm{fin}}-t}{t_{\mathrm{fin}}-t_0}$\\[2pt]
+      Anexo B.};\end{tikzpicture}
+  \end{columns}
+  \vspace{2pt}
+  {\footnotesize\color{grisM}Las demostraciones solo usan la cota $|\Delta P_k|\le F_k$: valen para cualquier $\beta_k$.\par}
+\end{frame}
+
+% =====================================================================
+%  12 — CIERRE
+% =====================================================================
+\etapa{5}\cumple{1/1,2/1,3/1,4/1,5/1,6/1}
+\begin{frame}{Qué resuelve esta matemática}
+  \vspace{-0.25cm}
+  \begin{tikzpicture}\node[kg=cS,text width=12.25cm]{%
+    \renewcommand{\arraystretch}{1.36}%
+    \begin{tabular}{@{}p{3.9cm}p{3.6cm}p{4.3cm}@{}}
+      \textcolor{usachTd}{\textbf{Pieza del lazo rápido}} & \textcolor{usachTd}{\textbf{Hasta el 23-nov}} & \textcolor{usachTd}{\textbf{Propuesta de hoy}}\\\hline
+      Medición y error de fase & $e_\phi=P_{h,\phi}-\bar P_h$ & \textcolor{verdeL}{\textbf{sin cambios}}\\
+      PI con anti-windup & planta de ganancia uno & \textcolor{verdeL}{\textbf{sin cambios}}\\
+      Banda del PI & $b_\phi\pm R^{\varepsilon}_\phi$, del terciario & \textcolor{usachO}{$\boldsymbol{[-F^{\downarrow}_\phi,F^{\uparrow}_\phi]}$}, potencia firme\\
+      Reparto entre MR & $\alpha_k=E_k/\sum_jE_j$, del terciario & \textcolor{usachO}{\textbf{igual costo incremental}}\\
+      Cada variable justificada & pendiente (punto 1) & \textcolor{usachO}{\textbf{tabla de variables}} y contrato R1--R6\\
+      Hacia el terciario & bilineal si $\alpha$ varía & \textcolor{grisM}{\textbf{trabajo futuro}}, interfaz $F_\phi$, $\lambda_\phi$\\
+    \end{tabular}};\end{tikzpicture}\\[10pt]
+  \begin{tikzpicture}\node[kg=cL,text width=12.25cm]{%
+    \kt{verdeL}{En una frase}\\[2pt]
+    El PI decide \textbf{cuánto} corrige la fase; el costo incremental decide \textbf{quién} lo entrega; la potencia firme garantiza que se pueda \textbf{sostener}.};\end{tikzpicture}
+\end{frame}
+
+% =====================================================================
+%  13 — DECISIONES
+% =====================================================================
+\etapa{5}\cumple{}
+\begin{frame}{Decisiones que necesito validar}
+  \vspace{-0.25cm}
+  \begin{tikzpicture}\node[kg=cS,text width=12.25cm]{%
+    \renewcommand{\arraystretch}{1.34}%
+    \begin{tabular}{@{}>{\bfseries}p{2.8cm}p{5.6cm}p{3.2cm}@{}}
+      \textcolor{usachTd}{Decisión} & \textcolor{usachTd}{\textbf{Propuesta}} & \textcolor{usachTd}{\textbf{Reemplaza}}\\\hline
+      1. Reparto & igual costo incremental, acotado por $F_k$ & $\alpha_k=E_k/\sum_jE_j$\\
+      2. Criterio de costo & utilización igual $\Rightarrow c_k=(1+\beta_k)/F_k$ & nuevo\\
+      3. Banda del PI & $[-F^{\downarrow}_\phi,F^{\uparrow}_\phi]$, con $e_\phi\to0$ & $b_\phi\pm R^{\varepsilon}_\phi$\\
+      4. Duración $\Theta$ & 4 h con $W_k$ de batería; $\Theta=t_{\mathrm{fin}}-t$ si $W_k$ lleva pronóstico & nuevo\\
+      5. Recargo $\beta_k$ & 0 de base; $\beta^{\uparrow}_k=1$ si es un EV & nuevo\\
+      6. Cálculo & central por fase; consenso entre IC después (anexo D) & nuevo\\
+    \end{tabular}};\end{tikzpicture}\\[10pt]
+  \begin{tikzpicture}\node[kg=cP,text width=12.25cm,fill=azulP!5]{%
+    \kt{cP}{Pregunta abierta}\\[2pt]
+    ¿La versión distribuida por consenso entre IC forma parte del alcance de la tesis?};\end{tikzpicture}
+\end{frame}
+
+% =====================================================================
+%  ANEXO
+% =====================================================================
+\etapa{0}\cumple{}
+\begin{frame}
+  \vfill
+  \centering
+  {\Huge\color{usachT} Anexo}\\[10pt]
+  {\large\color{grisM} A. Condiciones KKT paso a paso}\\[4pt]
+  {\large\color{grisM} B. Por qué ninguna Micro-red se vacía}\\[4pt]
+  {\large\color{grisM} C. Por qué no otras reglas de reparto}\\[4pt]
+  {\large\color{grisM} D. Tres niveles anidados: base, preferencias, consenso}
+  \vfill
+\end{frame}
+
+% ---------------------------------------------------------------------
+%  A — KKT PASO A PASO
+% ---------------------------------------------------------------------
+\etapa{0}\cumple{}
+\begin{frame}{A \; Condiciones KKT paso a paso}
+  \vspace{-0.30cm}
+  \begin{columns}[T,onlytextwidth]
+    \column{.52\textwidth}
+    \begin{tikzpicture}\node[kc=cS,text width=6.2cm]{%
+      \kt{usachTd}{Lagrangiano}\\[3pt]
+      \hspace*{2pt}$\mathcal L=\sum_k\tfrac12c_k\Delta P_k^2-\lambda\big(\sum_k\Delta P_k-\Delta P_\phi\big)$\\
+      \hspace*{22pt}$+\sum_k\mu^{+}_k(\Delta P_k-F^{\uparrow}_k)+\sum_k\mu^{-}_k(-F^{\downarrow}_k-\Delta P_k)$\\[4pt]
+      \textbf{K1 Estacionariedad:} $c_k\Delta P_k-\lambda+\mu^{+}_k-\mu^{-}_k=0$\\
+      \textbf{K2 Factibilidad primal:} R1 y cotas.\\
+      \textbf{K3 Factibilidad dual:} $\mu^{\pm}_k\ge0$.\\
+      \textbf{K4 Holgura complementaria:} $\mu^{\pm}_k\cdot(\text{holgura de su cota})=0$.\\[4pt]
+      \textbf{Tres casos por MR:}\\
+      sin cota activa: $\Delta P_k=\lambda/c_k$;\\
+      cota superior: $\Delta P_k=F^{\uparrow}_k$, $\mu^{+}_k=\lambda-c_kF^{\uparrow}_k\ge0$;\\
+      cota inferior: $\Delta P_k=-F^{\downarrow}_k$, $\mu^{-}_k=-\lambda-c_kF^{\downarrow}_k\ge0$.\\[3pt]
+      Juntando: $\Delta P_k(\lambda)=\mathrm{sat}_{[-F^{\downarrow}_k,F^{\uparrow}_k]}(\lambda/c_k)$.};\end{tikzpicture}
+
+    \column{.46\textwidth}
+    \begin{tikzpicture}\node[kc=grisM,text width=5.5cm]{%
+      \kt{grisM}{Por qué basta con KKT}\\[3pt]
+      Objetivo convexo y restricciones afines: KKT es \textbf{necesario y suficiente} (Boyd y Vandenberghe, §5.5). $c_k>0$: óptimo único.};\end{tikzpicture}\\[5pt]
+    \begin{tikzpicture}\node[kc=cL,text width=5.5cm]{%
+      \kt{verdeL}{Cómo se encuentra $\lambda_\phi$}\\[3pt]
+      $g(\lambda)=\sum_k\Delta P_k(\lambda)$: continua, no decreciente, lineal por tramos. Raíz de $g(\lambda)=\Delta P_\phi$:\\[3pt]
+      \textbf{Exacta por tramos} ($\le N$ pasos), $\mathcal S$ = saturadas:\\[2pt]
+      \hspace*{4pt}$\lambda_\phi=\dfrac{\Delta P_\phi-\sum_{k\in\mathcal S}F_k}{\sum_{k\notin\mathcal S}1/c_k}$\\[3pt]
+      \textbf{Bisección} en $[0,\max_k(1+\beta_k)]$: error $\le(1+\beta_{\max})/2^n$.};\end{tikzpicture}\\[5pt]
+    \begin{tikzpicture}\node[kc=cP,text width=5.5cm]{%
+      \kt{cP}{Qué significan los multiplicadores}\\[3pt]
+      $\lambda=dJ^\star/d\Delta P_\phi$: costo del último kW.\\
+      $\mu^{+}_k$: cuánto bajaría el costo si la MR $k$ pudiera dar 1 kW más.};\end{tikzpicture}
+  \end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------------
+%  B — TEOREMAS DE ENERGÍA
+% ---------------------------------------------------------------------
+\etapa{0}\cumple{}
+\begin{frame}{B \; Por qué ninguna Micro-red se vacía}
+  \vspace{-0.30cm}
+  \begin{columns}[T,onlytextwidth]
+    \column{.49\textwidth}
+    \begin{tikzpicture}\node[kc=cS,text width=5.9cm]{%
+      \kt{usachTd}{Teorema 1: ventana fija}\\[3pt]
+      Si en $[t_0,t_0+\Theta]$ se mantiene $F_k$ en su valor inicial:\\[3pt]
+      \hspace*{4pt}$\displaystyle\int_{t_0}^{t_0+\Theta}\Delta P_k\,dt\le F_k\,\Theta\le W_k$\\[3pt]
+      La energía pedida nunca supera la disponible.};\end{tikzpicture}\\[5pt]
+    \begin{tikzpicture}\node[kc=cL,text width=5.9cm]{%
+      \kt{verdeL}{Teorema 2: $W_k$ de batería, $\Theta$ fijo (con S1)}\\[3pt]
+      \hspace*{4pt}$\dot W_k=(P_{\mathrm{net},k}-P^{\ast}_k)-\Delta P_k\ge-F_k\ge-\dfrac{W_k}{\Theta}$\\[3pt]
+      Por comparación con $\dot y=-y/\Theta$:\\[2pt]
+      \hspace*{4pt}$\boxed{W_k(t)\ge W_k(t_0)\,e^{-(t-t_0)/\Theta}>0}$};\end{tikzpicture}
+
+    \column{.49\textwidth}
+    \begin{tikzpicture}\node[kc=cT,text width=5.9cm]{%
+      \kt{cT!85!black}{Si $W_k$ incluye el pronóstico}\\[3pt]
+      $W_k=(E_{B,k}-E^{\min}_{B,k})+\int_t^{t+\Theta}(\hat P_{\mathrm{net},k}-P^{\ast}_k)\,d\tau-z\sigma_{E,k}$\\[3pt]
+      Leibniz agrega el borde que entra a la ventana:\\[2pt]
+      \hspace*{4pt}$\dot W_k=-\Delta P_k+(P_{\mathrm{net},k}-\hat P_{\mathrm{net},k})+(\hat P_{\mathrm{net},k}(t+\Theta)-P^{\ast}_k)$\\[3pt]
+      El último término puede ser negativo (la ventana gana horas de noche): \textbf{la cota exponencial no vale}.};\end{tikzpicture}\\[5pt]
+    \begin{tikzpicture}\node[kc=cL,text width=5.9cm]{%
+      \kt{verdeL}{Teorema 2$'$: fin fijo, $\Theta=t_{\mathrm{fin}}-t$}\\[3pt]
+      El borde no se mueve. Con pronóstico exacto y $\sigma_{E,k}$ no creciente:\\[2pt]
+      \hspace*{4pt}$\dot W_k\ge-\dfrac{W_k}{t_{\mathrm{fin}}-t}\ \Rightarrow\ \boxed{W_k(t)\ge W_k(t_0)\,\dfrac{t_{\mathrm{fin}}-t}{t_{\mathrm{fin}}-t_0}}$\\[3pt]
+      Llega a cero recién en $t_{\mathrm{fin}}$, nunca antes.};\end{tikzpicture}
+  \end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------------
+%  C — OTRAS REGLAS
+% ---------------------------------------------------------------------
+\etapa{0}\cumple{}
+\begin{frame}{C \; Por qué no otras reglas de reparto}
+  \vspace{-0.30cm}
+  \begin{tikzpicture}\node[kc=cS,text width=12.25cm,font=\fontsize{7.6}{9.4}\selectfont]{%
+    \renewcommand{\arraystretch}{1.3}%
+    \begin{tabular}{@{}>{\bfseries}p{2.9cm}p{4.3cm}p{4.0cm}@{}}
+      \textcolor{usachTd}{Regla} & \textcolor{usachTd}{\textbf{Qué garantiza}} & \textcolor{usachTd}{\textbf{Dónde falla}}\\\hline
+      $\alpha_k$ por potencia nominal & conservación, mientras nadie sature & la MR de batería chica se vacía (R3)\\
+      $\alpha_k\propto W_k$ & todas se agotan al mismo tiempo & sobre-exige al inversor chico (R2)\\
+      $c_k$ igual para todas & reparto parejo en kW & vacía primero a la más chica\\
+      $c_k=1/E_k$ ($\alpha\propto E_k$) & el reparto del 23-nov & ignora SoC y potencia del IC\\
+      costo lineal (orden de mérito) & la más barata primero & saltos de referencia; no único (R4)\\
+      \textbf{potencia firme + costo incremental} & \textbf{R1 a R6} & \textbf{$\beta_k$ debe declararse con motivo}\\
+    \end{tabular}};\end{tikzpicture}\\[8pt]
+  {\fontsize{7.4}{9}\selectfont\color{grisM}
+  Referencias: Wood, Wollenberg y Sheblé, \emph{Power Generation, Operation and Control}, 2014 (despacho económico y factores de participación) · Boyd y Vandenberghe, \emph{Convex Optimization}, 2004, §5.5 y ej.~5.2 · Zhang y Chow, IEEE TPWRS 27(4), 2012 · Espina et al., IEEE TPEL 36(5), 2021 · Hao et al., IEEE TPWRS 30(1), 2015.\par}
+\end{frame}
+
+% ---------------------------------------------------------------------
+%  D — TRES NIVELES ANIDADOS
+% ---------------------------------------------------------------------
+\etapa{0}\cumple{}
+\begin{frame}{D \; Una formulación, tres niveles anidados}
+  \vspace{-0.25cm}
+  \begin{columns}[T,onlytextwidth]
+    \column{.56\textwidth}
+    \centering
+    \begin{tikzpicture}[font=\footnotesize]
+      \draw[azulP,line width=1.1pt,rounded corners=4pt,fill=azulP!6] (0,0) rectangle (6.6,4.7);
+      \draw[verdeL,line width=1.1pt,rounded corners=4pt,fill=verdeL!8] (0.3,0.3) rectangle (6.3,3.6);
+      \draw[usachT,line width=1.1pt,rounded corners=4pt,fill=usachT!12] (0.6,0.6) rectangle (6.0,2.2);
+      \node[anchor=north west,align=left,text width=6.2cm] at (0.1,4.6) {\textbf{\color{azulP}3. Consenso entre IC} \ (segunda etapa)\\ mismo problema, sin nodo central};
+      \node[anchor=north west,align=left,text width=5.6cm] at (0.4,3.5) {\textbf{\color{verdeL}2. Igual costo incremental} \ ($\beta_k\ge0$)\\ agrega preferencias y el precio $\lambda_\phi$};
+      \node[anchor=north west,align=left,text width=5.2cm] at (0.7,2.1) {\textbf{\color{usachTd}1. Potencia firme} \ ($\beta_k=0$)\\ $\alpha_k=F_k/F_\phi$: caso base, se valida ya};
+    \end{tikzpicture}
+
+    \column{.42\textwidth}
+    \begin{tikzpicture}\node[kg=cL,text width=4.95cm]{%
+      \kt{verdeL}{Qué significa}\\[3pt]
+      No son tres alternativas. Con $\beta=0$, el nivel 2 da exactamente el nivel 1. El nivel 3 calcula lo mismo que el 2, pero repartido entre los IC: cambia \textbf{cómo} se calcula, no \textbf{qué} se calcula.};\end{tikzpicture}\\[6pt]
+    \begin{tikzpicture}\node[kg=cP,text width=4.95cm]{%
+      \kt{cP}{Lo que falta demostrar en el nivel 3}\\[3pt]
+      Mientras el consenso converge, $\sum_k\Delta P_k\ne\Delta P_\phi$: el PI lo ve como perturbación. Hay que probar que no lo desestabiliza.};\end{tikzpicture}
+  \end{columns}
+\end{frame}
+
+\end{document}

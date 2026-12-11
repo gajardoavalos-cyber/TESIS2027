@@ -36,7 +36,7 @@ Plecs {
 "ga\n%%    P_IC > 0 red AC -> bus DC (importa) | P_carga < 0 consume\n%% ====="
 "================================================================\n\n%% ------"
 "---- 0. SELECCION DE ESCENARIO --------------------------------\nEscenario = "
-"1;   % 1: validacion dinamica por eventos (tiempo real, 3.4 s)\n             "
+"2;   % 1: validacion dinamica por eventos (tiempo real, 3.4 s)\n             "
 "    % 2: dia comprimido, 1 s de simulacion = 1 h (24 s)\nMes = 1;         % s"
 "olo escenario 2: 1 = enero, 2 = julio (datos PPV.csv)\n\n%% ---------- 1. MUE"
 "STREO, BUS DC Y CARGA BASE ------------------------\nTs = 1/15000;          %"
@@ -67,94 +67,94 @@ Plecs {
 "onstante\nIev_v2g = 0;     % corriente maxima de descarga V2G [A] (0 = sin V2"
 "G)\n\n%% ---------- 6. CONTROL SECUNDARIO -----------------------------------"
 "-\nKp_s = 0.2;  Ki_s = 20;      % PI de restauracion (tau ~ 60 ms)\ndVsec_max"
-" = 25;              % limite de la correccion [V]\nSOC_min = 0.10; SOC_max = "
-"0.90; dS = 0.03;   % banda de SOC y ancho de rampas\n\n%% ---------- 7. DATOS"
-" PPV.csv (embebidos: Irr ene, Irr jul, T ene, T jul)\nPPV = [0 0 16.24585 6.9"
-"8636; 0 0 15.54743 6.67499; 0 0 15.01803 6.41066; 0 0 14.69184 6.16824; 0 0 1"
-"3.99932 5.97244; 0 0 14.62454 5.90654; 6.26306 0 16.06731 5.54313; 63.57262 0"
-" 18.54164 5.87804; 290.28217 7.33559 21.10082 7.15116; 528.58534 222.78482 23"
-".5266 9.37001; 745.37638 349.83486 25.68506 11.71592; 910.91184 384.47086 27."
-"24608 13.58648; 1005.05782 377.86543 28.4434 14.9437; 1022.51146 398.16429 28"
-".9457 15.6275; 968.48342 463.71808 28.67175 15.64693; 856.77548 425.50575 27."
-"92326 15.00471; 675.09229 325.66891 26.97368 13.33193; 454.07239 254.8627 25."
-"71791 11.6772; 218.09165 0 23.86182 10.38869; 33.21363 0 21.9044 9.61652; 0 0"
-" 20.21765 8.88552; 0 0 18.96126 8.31025; 0 0 17.95213 7.74191; 0 0 17.0729 7."
-"28102];\n\n%% ---------- 8. PERFILES DE CADA ESCENARIO ----------------------"
-"------\nif Escenario == 1\n  kappa = 1;  SOC_init = 0.60;  Tsim = 3.4;\n  t_G"
-"  = [0 1.6 1.6005 1e6];        G_v  = [800 800 500 500];\n  t_T  = [0 1e6];  "
-"                 T_v  = [25 25];\n  t_ld = [0 0.4 0.4001 1e6];        P_ld = "
-"[1500 1500 2250 2250];\n  t_ev = [0 0.8 0.8001 2.6 2.6001 1e6];\n  P_ev = [0 "
-"0 3700 3700 0 0];       EV_c = [0 0 1 1 0 0];\n  t_ic = [0 2.0 2.0001 3.0 3.0"
-"001 1e6];\n  P_ic = [0 0 3000 3000 -1000 -1000];\n  t_sec = [0 1.2 1.2001 1e6"
-"];       sec_v = [0 0 1 1];\nelse\n  kappa = 3600;  SOC_init = 0.50;   % 1 h "
-"real = 1 s de simulacion\n  Th = 3600/kappa;  Tsim = 24*Th;\n  Irr = PPV(:,Me"
-"s)';  Tam = PPV(:,2+Mes)';\n  t_G = [(0:24)*Th 1e6];  G_v = [Irr Irr(1) Irr(1"
-")];\n  t_T = t_G;              T_v = [Tam Tam(1) Tam(1)];\n  %% perfiles hora"
-"rios (escalones por hora): 00h ... 23h\n  Pld_h = [400 320 320 320 320 400 64"
-"0 960 800 640 560 560 720 800 640 560 640 800 1200 1600 1760 1440 960 640];\n"
-"  EVc_h = [0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 1 1 1 0];\n  Pev_h = EVc_h"
-"*P_ev_nom;\n  Pic_h = [1000 1000 1000 1000 1000 1000 1000 0 0 0 0 -1000 -1000"
-" -1000 -1000 -1000 0 0 0 3500 3500 3500 3500 1000];\n  sec_h = ones(1,24);\n "
-" h0 = (0:23)*Th;  tz = [h0; h0+Th-1e-3];  t_z = [tz(:)' 1e6];\n  t_ld = t_z; "
-"t_ev = t_z; t_ic = t_z; t_sec = t_z;\n  aux = [Pld_h; Pld_h]; P_ld  = [aux(:)"
-"' Pld_h(end)];\n  aux = [Pev_h; Pev_h]; P_ev  = [aux(:)' Pev_h(end)];\n  aux "
-"= [EVc_h; EVc_h]; EV_c  = [aux(:)' EVc_h(end)];\n  aux = [Pic_h; Pic_h]; P_ic"
-"  = [aux(:)' Pic_h(end)];\n  aux = [sec_h; sec_h]; sec_v = [aux(:)' sec_h(end"
-")];\nend\n\n\n%% ---------- 9. IC MONOFASICO: LADO AC (acuerdo reunion 16-nov"
-") ------\n%% Inversor de puente completo en modelo promedio + filtro L hacia "
-"la fase (fase-neutro).\nf_g   = 50;                 % frecuencia de la red [H"
-"z]\nVg_rms = 230;               % tension fase-neutro [V rms]\nVg_pk = sqrt(2"
-")*Vg_rms;     % amplitud [V]\nw_g   = 2*pi*f_g;           % [rad/s]\nL_f   = "
-"4e-3;               % inductancia del filtro [H]\nR_f   = 0.10;              "
-" % resistencia del filtro [Ohm]\nVdc_min = 50;               % piso para divi"
-"dir por V_dc en el balance de potencia [V]\nN_q   = round(1/(4*f_g*Ts));% mue"
-"stras de retardo T/4 para calcular Q\n\n%% Controlador PR (proporcional-reson"
-"ante no ideal) del lazo de corriente AC\n%% G_PR(s) = Kp_pr + 2*Kr_pr*wc_pr*s"
-" / (s^2 + 2*wc_pr*s + w_g^2)\nf_bw  = 800;                        % ancho de "
-"banda del lazo de corriente [Hz]\nKp_pr = L_f*2*pi*f_bw;              % [V/A]"
-"\nKr_pr = 200;                        % ganancia en resonancia [V/A]\nwc_pr ="
-" 5;                          % ancho del pico resonante [rad/s]\n%% Tustin co"
-"n prewarping en w_g:  s = kw*(z-1)/(z+1)\nkw  = w_g/tan(w_g*Ts/2);\nb1  = 2*K"
-"r_pr*wc_pr;  a1 = 2*wc_pr;  a0 = w_g^2;\nd0  = kw^2 + a1*kw + a0;  d1 = 2*a0 "
-"- 2*kw^2;  d2 = kw^2 - a1*kw + a0;\nden_PR = [d0 d1 d2]/d0;\nnum_PR = Kp_pr*d"
-"en_PR + [b1*kw 0 -b1*kw]/d0;\n\n\n%% ---------- 10. RED TRIFASICA 4 HILOS: S/"
-"E Y ALIMENTADOR -------------\nphi_a = 0; phi_b = -2*pi/3; phi_c = 2*pi/3;   "
-"% secuencia positiva [rad]\nR_lin = 0.064;  L_lin = 0.05e-3;    % por fase: ~"
-"200 m de Al 95 mm2 [Ohm, H]\nR_neu = 0.064;  L_neu = 0.05e-3;    % neutro, mi"
-"sma seccion\n\n%% ---------- 11. CARGAS MONOFASICAS NO GESTIONADAS (desbalanc"
-"e base) ----\n%% Parte fija (resistencia R_nog) + parte variable (fuente de c"
-"orriente Perfil carga).\nif Escenario == 1\n  P_nog_a = 3000; P_nog_b = 1500;"
-" P_nog_c = 800;   % constantes [W]\n  t_nog = [0 1e6];\n  Pnog_a_v = [P_nog_a"
-" P_nog_a]; Pnog_b_v = [P_nog_b P_nog_b]; Pnog_c_v = [P_nog_c P_nog_c];\nelse"
-"\n  k_nog = [2.0 1.0 0.5];            % la fase a es la mas cargada todo el d"
-"ia\n  aux = [Pld_h; Pld_h]; perfil_nog = [aux(:)' Pld_h(end)];   % mismo perf"
-"il horario del hogar\n  t_nog = t_z;\n  Pnog_a_v = k_nog(1)*perfil_nog; Pnog_"
-"b_v = k_nog(2)*perfil_nog; Pnog_c_v = k_nog(3)*perfil_nog;\n  P_nog_a = min(P"
-"nog_a_v); P_nog_b = min(Pnog_b_v); P_nog_c = min(Pnog_c_v);   % parte fija = "
-"minimo\nend\nR_nog_a = Vg_rms^2/P_nog_a; R_nog_b = Vg_rms^2/P_nog_b; R_nog_c "
-"= Vg_rms^2/P_nog_c;\ns_carga = 1;      % signo de la fuente Perfil carga: si "
-"con Lazo_ON = 0 la punta de la tarde BAJA P_h, poner -1\n\n%% ---------- 12. "
-"LAZO RAPIDO POR FASE (PI + reparto opcion C) ----------\nLazo_ON = 1;      % "
-"0: IC siguen solo su plan P*\nt_lr_on = 1.0;    % instante en que se activa ["
-"s]\nTs_lr   = 1e-3;   % muestreo del lazo y de la envolvente [s]\nKp_lr = 0.5"
-";  Ki_lr = 5;   % tau ~ (1+Kp)/Ki = 0.3 s (validacion en tiempo real)\nTheta_"
-"h  = 4;     % duracion que debe sostener la potencia firme [h]\nP_ic_max = 50"
-"00;  % potencia nominal de cada IC [W]\n\n%% Respaldo de red (opcion b): si e"
-"l SOC entra en [SOC_min + dS, SOC_min + 2dS] el IC importa\n%% en rampa hasta"
-" P_resp_max. Asi la BESS no pierde el bus y el SOC se detiene en la banda.\nR"
-"espaldo_ON = 1;  P_resp_max = P_ic_max;\n\n%% ---------- 13. PARAMETROS PROPI"
-"OS DE CADA MR ------------------------\n%% Por defecto copian el escenario. S"
-"olo la primera MR sigue el plan P*;\n%% las demas parten con plan nulo para q"
-"ue el desbalance venga de la red.\n%% La segunda MR de cada fase parte con me"
-"nos SOC: asi F_k difiere y el reparto se nota.\ndSOC_2 = 0.25; if Escenario ="
-"= 2, dSOC_2 = 0.10; end   % en el dia completo parte en 0.40 y llega a la man"
-"ana\nP_ic_a1 = P_ic;  t_ic_a1 = t_ic;  P_ld_a1 = P_ld;  t_ld_a1 = t_ld;\nP_ev"
-"_a1 = P_ev;  t_ev_a1 = t_ev;  EV_c_a1 = EV_c;  SOC_init_a1 = SOC_init;  beta_"
-"a1 = 0;\nP_ic_b1 = 0*P_ic;  t_ic_b1 = t_ic;  P_ld_b1 = P_ld;  t_ld_b1 = t_ld;"
-"\nP_ev_b1 = P_ev;  t_ev_b1 = t_ev;  EV_c_b1 = EV_c;  SOC_init_b1 = SOC_init; "
-" beta_b1 = 0;\nP_ic_c1 = 0*P_ic;  t_ic_c1 = t_ic;  P_ld_c1 = P_ld;  t_ld_c1 ="
-" t_ld;\nP_ev_c1 = P_ev;  t_ev_c1 = t_ev;  EV_c_c1 = EV_c;  SOC_init_c1 = SOC_"
-"init;  beta_c1 = 0;\n"
+" = 25;              % limite de la correccion [V]\nSOC_min = 0.20; SOC_max = "
+"1; dS = 0.03;   % banda de SOC y ancho de rampas\n\n%% ---------- 7. DATOS PP"
+"V.csv (embebidos: Irr ene, Irr jul, T ene, T jul)\nPPV = [0 0 16.24585 6.9863"
+"6; 0 0 15.54743 6.67499; 0 0 15.01803 6.41066; 0 0 14.69184 6.16824; 0 0 13.9"
+"9932 5.97244; 0 0 14.62454 5.90654; 6.26306 0 16.06731 5.54313; 63.57262 0 18"
+".54164 5.87804; 290.28217 7.33559 21.10082 7.15116; 528.58534 222.78482 23.52"
+"66 9.37001; 745.37638 349.83486 25.68506 11.71592; 910.91184 384.47086 27.246"
+"08 13.58648; 1005.05782 377.86543 28.4434 14.9437; 1022.51146 398.16429 28.94"
+"57 15.6275; 968.48342 463.71808 28.67175 15.64693; 856.77548 425.50575 27.923"
+"26 15.00471; 675.09229 325.66891 26.97368 13.33193; 454.07239 254.8627 25.717"
+"91 11.6772; 218.09165 0 23.86182 10.38869; 33.21363 0 21.9044 9.61652; 0 0 20"
+".21765 8.88552; 0 0 18.96126 8.31025; 0 0 17.95213 7.74191; 0 0 17.0729 7.281"
+"02];\n\n%% ---------- 8. PERFILES DE CADA ESCENARIO -------------------------"
+"---\nif Escenario == 1\n  kappa = 1;  SOC_init = 0.60;  Tsim = 3.4;\n  t_G  ="
+" [0 1.6 1.6005 1e6];        G_v  = [800 800 500 500];\n  t_T  = [0 1e6];     "
+"              T_v  = [25 25];\n  t_ld = [0 0.4 0.4001 1e6];        P_ld = [15"
+"00 1500 2250 2250];\n  t_ev = [0 0.8 0.8001 2.6 2.6001 1e6];\n  P_ev = [0 0 3"
+"700 3700 0 0];       EV_c = [0 0 1 1 0 0];\n  t_ic = [0 2.0 2.0001 3.0 3.0001"
+" 1e6];\n  P_ic = [0 0 3000 3000 -1000 -1000];\n  t_sec = [0 1.2 1.2001 1e6]; "
+"      sec_v = [0 0 1 1];\nelse\n  kappa = 3600;  SOC_init = 0.50;   % 1 h rea"
+"l = 1 s de simulacion\n  Th = 3600/kappa;  Tsim = 24*Th;\n  Irr = PPV(:,Mes)'"
+";  Tam = PPV(:,2+Mes)';\n  t_G = [(0:24)*Th 1e6];  G_v = [Irr Irr(1) Irr(1)];"
+"\n  t_T = t_G;              T_v = [Tam Tam(1) Tam(1)];\n  %% perfiles horario"
+"s (escalones por hora): 00h ... 23h\n  Pld_h = [400 320 320 320 320 400 640 9"
+"60 800 640 560 560 720 800 640 560 640 800 1200 1600 1760 1440 960 640];\n  E"
+"Vc_h = [0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 1 1 1 0];\n  Pev_h = EVc_h*P_"
+"ev_nom;\n  Pic_h = [1000 1000 1000 1000 1000 1000 1000 0 0 0 0 -1000 -1000 -1"
+"000 -1000 -1000 0 0 0 3500 3500 3500 3500 1000];\n  sec_h = ones(1,24);\n  h0"
+" = (0:23)*Th;  tz = [h0; h0+Th-1e-3];  t_z = [tz(:)' 1e6];\n  t_ld = t_z; t_e"
+"v = t_z; t_ic = t_z; t_sec = t_z;\n  aux = [Pld_h; Pld_h]; P_ld  = [aux(:)' P"
+"ld_h(end)];\n  aux = [Pev_h; Pev_h]; P_ev  = [aux(:)' Pev_h(end)];\n  aux = ["
+"EVc_h; EVc_h]; EV_c  = [aux(:)' EVc_h(end)];\n  aux = [Pic_h; Pic_h]; P_ic  ="
+" [aux(:)' Pic_h(end)];\n  aux = [sec_h; sec_h]; sec_v = [aux(:)' sec_h(end)];"
+"\nend\n\n\n%% ---------- 9. IC MONOFASICO: LADO AC (acuerdo reunion 16-nov) -"
+"-----\n%% Inversor de puente completo en modelo promedio + filtro L hacia la "
+"fase (fase-neutro).\nf_g   = 50;                 % frecuencia de la red [Hz]"
+"\nVg_rms = 230;               % tension fase-neutro [V rms]\nVg_pk = sqrt(2)*"
+"Vg_rms;     % amplitud [V]\nw_g   = 2*pi*f_g;           % [rad/s]\nL_f   = 4e"
+"-3;               % inductancia del filtro [H]\nR_f   = 0.10;               %"
+" resistencia del filtro [Ohm]\nVdc_min = 50;               % piso para dividi"
+"r por V_dc en el balance de potencia [V]\nN_q   = round(1/(4*f_g*Ts));% muest"
+"ras de retardo T/4 para calcular Q\n\n%% Controlador PR (proporcional-resonan"
+"te no ideal) del lazo de corriente AC\n%% G_PR(s) = Kp_pr + 2*Kr_pr*wc_pr*s /"
+" (s^2 + 2*wc_pr*s + w_g^2)\nf_bw  = 800;                        % ancho de ba"
+"nda del lazo de corriente [Hz]\nKp_pr = L_f*2*pi*f_bw;              % [V/A]\n"
+"Kr_pr = 200;                        % ganancia en resonancia [V/A]\nwc_pr = 5"
+";                          % ancho del pico resonante [rad/s]\n%% Tustin con "
+"prewarping en w_g:  s = kw*(z-1)/(z+1)\nkw  = w_g/tan(w_g*Ts/2);\nb1  = 2*Kr_"
+"pr*wc_pr;  a1 = 2*wc_pr;  a0 = w_g^2;\nd0  = kw^2 + a1*kw + a0;  d1 = 2*a0 - "
+"2*kw^2;  d2 = kw^2 - a1*kw + a0;\nden_PR = [d0 d1 d2]/d0;\nnum_PR = Kp_pr*den"
+"_PR + [b1*kw 0 -b1*kw]/d0;\n\n\n%% ---------- 10. RED TRIFASICA 4 HILOS: S/E "
+"Y ALIMENTADOR -------------\nphi_a = 0; phi_b = -2*pi/3; phi_c = 2*pi/3;   % "
+"secuencia positiva [rad]\nR_lin = 0.064;  L_lin = 0.05e-3;    % por fase: ~20"
+"0 m de Al 95 mm2 [Ohm, H]\nR_neu = 0.064;  L_neu = 0.05e-3;    % neutro, mism"
+"a seccion\n\n%% ---------- 11. CARGAS MONOFASICAS NO GESTIONADAS (desbalance "
+"base) ----\n%% Parte fija (resistencia R_nog) + parte variable (fuente de cor"
+"riente Perfil carga).\nif Escenario == 1\n  P_nog_a = 3000; P_nog_b = 1500; P"
+"_nog_c = 800;   % constantes [W]\n  t_nog = [0 1e6];\n  Pnog_a_v = [P_nog_a P"
+"_nog_a]; Pnog_b_v = [P_nog_b P_nog_b]; Pnog_c_v = [P_nog_c P_nog_c];\nelse\n "
+" k_nog = [2.0 1.0 0.5];            % la fase a es la mas cargada todo el dia"
+"\n  aux = [Pld_h; Pld_h]; perfil_nog = [aux(:)' Pld_h(end)];   % mismo perfil"
+" horario del hogar\n  t_nog = t_z;\n  Pnog_a_v = k_nog(1)*perfil_nog; Pnog_b_"
+"v = k_nog(2)*perfil_nog; Pnog_c_v = k_nog(3)*perfil_nog;\n  P_nog_a = min(Pno"
+"g_a_v); P_nog_b = min(Pnog_b_v); P_nog_c = min(Pnog_c_v);   % parte fija = mi"
+"nimo\nend\nR_nog_a = Vg_rms^2/P_nog_a; R_nog_b = Vg_rms^2/P_nog_b; R_nog_c = "
+"Vg_rms^2/P_nog_c;\ns_carga = 1;      % signo de la fuente Perfil carga: si co"
+"n Lazo_ON = 0 la punta de la tarde BAJA P_h, poner -1\n\n%% ---------- 12. LA"
+"ZO RAPIDO POR FASE (PI + reparto opcion C) ----------\nLazo_ON = 1;      % 0:"
+" IC siguen solo su plan P*\nt_lr_on = 1.0;    % instante en que se activa [s]"
+"\nTs_lr   = 1e-3;   % muestreo del lazo y de la envolvente [s]\nKp_lr = 0.5; "
+" Ki_lr = 5;   % tau ~ (1+Kp)/Ki = 0.3 s (validacion en tiempo real)\nTheta_h "
+" = 4;     % duracion que debe sostener la potencia firme [h]\nP_ic_max = 5000"
+";  % potencia nominal de cada IC [W]\n\n%% Respaldo de red (opcion b): si el "
+"SOC entra en [SOC_min + dS, SOC_min + 2dS] el IC importa\n%% en rampa hasta P"
+"_resp_max. Asi la BESS no pierde el bus y el SOC se detiene en la banda.\nRes"
+"paldo_ON = 1;  P_resp_max = P_ic_max;\n\n%% ---------- 13. PARAMETROS PROPIOS"
+" DE CADA MR ------------------------\n%% Por defecto copian el escenario. Sol"
+"o la primera MR sigue el plan P*;\n%% las demas parten con plan nulo para que"
+" el desbalance venga de la red.\n%% La segunda MR de cada fase parte con meno"
+"s SOC: asi F_k difiere y el reparto se nota.\ndSOC_2 = 0.25; if Escenario == "
+"2, dSOC_2 = 0.10; end   % en el dia completo parte en 0.40 y llega a la manan"
+"a\nP_ic_a1 = P_ic;  t_ic_a1 = t_ic;  P_ld_a1 = P_ld;  t_ld_a1 = t_ld;\nP_ev_a"
+"1 = P_ev;  t_ev_a1 = t_ev;  EV_c_a1 = EV_c;  SOC_init_a1 = SOC_init;  beta_a1"
+" = 0;\nP_ic_b1 = 0*P_ic;  t_ic_b1 = t_ic;  P_ld_b1 = P_ld;  t_ld_b1 = t_ld;\n"
+"P_ev_b1 = P_ev;  t_ev_b1 = t_ev;  EV_c_b1 = EV_c;  SOC_init_b1 = SOC_init;  b"
+"eta_b1 = 0;\nP_ic_c1 = 0*P_ic;  t_ic_c1 = t_ic;  P_ld_c1 = P_ld;  t_ld_c1 = t"
+"_ld;\nP_ev_c1 = P_ev;  t_ev_c1 = t_ev;  EV_c_c1 = EV_c;  SOC_init_c1 = SOC_in"
+"it;  beta_c1 = 0;\n"
   InitialState  "1"
   SystemState   ""
   JacobianComputation "2"
@@ -11981,8 +11981,8 @@ Plecs {
               }
               Schematic {
                 Location      [0, 71; 1710, 1002]
-                ZoomFactor    1
-                SliderPosition [0, 55]
+                ZoomFactor    1.49863
+                SliderPosition [258, 163]
                 ShowBrowser   off
                 BrowserWidth  100
                 Component {
@@ -13237,32 +13237,66 @@ Plecs {
                   Type          Scope
                   Name          "Scope"
                   Show          on
-                  Position      [1210, 420]
+                  Position      [1170, 375]
                   Direction     up
                   Flipped       off
                   LabelPosition south
-                  Frame         [-15, -15; 15, 15]
-                  Location      [535, 292; 1468, 866]
+                  Frame         [-15, -25; 15, 25]
+                  Location      [0, 24; 1920, 1020]
                   State         "AAAA/wAAAAD9AAAAAgAAAAEAAAAAAAAAAPwCAAAAA/sAA"
-"AAQAFoAbwBvAG0AQQByAGUAYQAAAAAA/////wAAADQA////+wAAABQAUwBhAHYAZQBkAFYAaQBlAH"
-"cAcwAAAAAA/////wAAAGYA////+wAAAAwAVAByAGEAYwBlAHMAAAAAAP////8AAABmAP///wAAAAM"
-"AAAAAAAAAAPwBAAAAAfsAAAAUAEQAYQB0AGEAVwBpAGQAZwBlAHQAAAAAAP////8AAAA/AP///wAA"
-"A6UAAAIiAAAABAAAAAQAAAAIAAAACPwAAAABAAAAAgAAAAEAAAAOAFQAbwBvAGwAQgBhAHIBAAAAA"
+"AAQAFoAbwBvAG0AQQByAGUAYQAAAAAA/////wAAAKgA////+wAAABQAUwBhAHYAZQBkAFYAaQBlAH"
+"cAcwAAAAAA/////wAAAGIA////+wAAAAwAVAByAGEAYwBlAHMAAAAAAP////8AAABiAP///wAAAAM"
+"AAAAAAAAAAPwBAAAAAfsAAAAUAEQAYQB0AGEAVwBpAGQAZwBlAHQAAAAAAP////8AAABEAP///wAA"
+"B4AAAAPFAAAABAAAAAQAAAAIAAAACPwAAAABAAAAAgAAAAEAAAAOAFQAbwBvAGwAQgBhAHIBAAAAA"
 "P////8AAAAAAAAAAA=="
                   SavedViews    "AAAAAgAAAAA="
-                  HeaderState   "{\"DefaultSecSize\":0,\"FirstSecSize\":208,\""
+                  HeaderState   "{\"DefaultSecSize\":0,\"FirstSecSize\":195,\""
 "Labels\":[],\"VisualIdxs\":[]}"
                   PlotPalettes  "AAAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
-"AAA"
-                  Axes          "1"
-                  TimeRange     "0.0"
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+                  Axes          "4"
+                  TimeRange     "0"
                   ScrollingMode "1"
                   SingleTimeAxis "1"
                   Open          "0"
                   Ts            "-1"
                   SampleLimit   "0"
                   XAxisLabel    "Time / s"
-                  ShowLegend    "1"
+                  ShowLegend    "2"
+                  Axis {
+                    Name          ""
+                    AutoScale     1
+                    MinValue      0
+                    MaxValue      1
+                    Signals       {}
+                    SignalTypes   [ ]
+                    Untangle      0
+                    KeepBaseline  off
+                    BaselineValue 0
+                  }
+                  Axis {
+                    Name          ""
+                    AutoScale     1
+                    MinValue      0
+                    MaxValue      1
+                    Signals       {}
+                    SignalTypes   [ ]
+                    Untangle      0
+                    KeepBaseline  off
+                    BaselineValue 0
+                  }
+                  Axis {
+                    Name          ""
+                    AutoScale     1
+                    MinValue      0
+                    MaxValue      1
+                    Signals       {}
+                    SignalTypes   [ ]
+                    Untangle      0
+                    KeepBaseline  off
+                    BaselineValue 0
+                  }
                   Axis {
                     Name          ""
                     AutoScale     1
@@ -13280,6 +13314,36 @@ Plecs {
                     Scaling           0
                     PhaseDisplay      0
                     ShowFourierLegend off
+                    Axis {
+                      Name          ""
+                      AutoScale     1
+                      MinValue      0
+                      MaxValue      1
+                      Signals       {}
+                      Untangle      0
+                      KeepBaseline  off
+                      BaselineValue 0
+                    }
+                    Axis {
+                      Name          ""
+                      AutoScale     1
+                      MinValue      0
+                      MaxValue      1
+                      Signals       {}
+                      Untangle      0
+                      KeepBaseline  off
+                      BaselineValue 0
+                    }
+                    Axis {
+                      Name          ""
+                      AutoScale     1
+                      MinValue      0
+                      MaxValue      1
+                      Signals       {}
+                      Untangle      0
+                      KeepBaseline  off
+                      BaselineValue 0
+                    }
                     Axis {
                       Name          ""
                       AutoScale     1
@@ -13486,34 +13550,6 @@ Plecs {
                 }
                 Connection {
                   Type          Signal
-                  SrcComponent  "F_o_V"
-                  SrcTerminal   1
-                  DstComponent  "Mux_o"
-                  DstTerminal   2
-                }
-                Connection {
-                  Type          Signal
-                  SrcComponent  "F_o_idc"
-                  SrcTerminal   1
-                  DstComponent  "Mux_o"
-                  DstTerminal   3
-                }
-                Connection {
-                  Type          Signal
-                  SrcComponent  "F_o_vg"
-                  SrcTerminal   1
-                  DstComponent  "Mux_o"
-                  DstTerminal   4
-                }
-                Connection {
-                  Type          Signal
-                  SrcComponent  "F_o_iac"
-                  SrcTerminal   1
-                  DstComponent  "Mux_o"
-                  DstTerminal   5
-                }
-                Connection {
-                  Type          Signal
                   SrcComponent  "F_p_V"
                   SrcTerminal   1
                   Points        [769, 585]
@@ -13636,21 +13672,6 @@ Plecs {
                   DstTerminal   1
                 }
                 Connection {
-                  Type          Signal
-                  SrcComponent  "Mux_o"
-                  SrcTerminal   1
-                  Points        [1170, 470]
-                  Branch {
-                    DstComponent  "V_dc, i_dc, v_g, i_ac (al primario IC)"
-                    DstTerminal   1
-                  }
-                  Branch {
-                    Points        [1170, 420]
-                    DstComponent  "Scope"
-                    DstTerminal   1
-                  }
-                }
-                Connection {
                   Type          Wire
                   SrcComponent  "Am_ac"
                   SrcTerminal   1
@@ -13679,6 +13700,73 @@ Plecs {
                     Points        [1045, 230]
                     DstComponent  "Vm_g"
                     DstTerminal   2
+                  }
+                }
+                Connection {
+                  Type          Signal
+                  SrcComponent  "Mux_o"
+                  SrcTerminal   1
+                  DstComponent  "V_dc, i_dc, v_g, i_ac (al primario IC)"
+                  DstTerminal   1
+                }
+                Connection {
+                  Type          Signal
+                  SrcComponent  "F_o_V"
+                  SrcTerminal   1
+                  Points        [1090, 440]
+                  Branch {
+                    DstComponent  "Mux_o"
+                    DstTerminal   2
+                  }
+                  Branch {
+                    Points        [1090, 360]
+                    DstComponent  "Scope"
+                    DstTerminal   1
+                  }
+                }
+                Connection {
+                  Type          Signal
+                  SrcComponent  "F_o_idc"
+                  SrcTerminal   1
+                  Points        [1095, 460]
+                  Branch {
+                    DstComponent  "Mux_o"
+                    DstTerminal   3
+                  }
+                  Branch {
+                    Points        [1095, 370]
+                    DstComponent  "Scope"
+                    DstTerminal   2
+                  }
+                }
+                Connection {
+                  Type          Signal
+                  SrcComponent  "F_o_vg"
+                  SrcTerminal   1
+                  Points        [1100, 480]
+                  Branch {
+                    DstComponent  "Mux_o"
+                    DstTerminal   4
+                  }
+                  Branch {
+                    Points        [1100, 380]
+                    DstComponent  "Scope"
+                    DstTerminal   3
+                  }
+                }
+                Connection {
+                  Type          Signal
+                  SrcComponent  "F_o_iac"
+                  SrcTerminal   1
+                  Points        [1105, 500]
+                  Branch {
+                    DstComponent  "Mux_o"
+                    DstTerminal   5
+                  }
+                  Branch {
+                    Points        [1105, 390]
+                    DstComponent  "Scope"
+                    DstTerminal   4
                   }
                 }
                 Annotation {
@@ -13774,10 +13862,10 @@ Plecs {
               Frame         [-15, -25; 15, 25]
               Location      [0, 71; 1710, 1036]
               State         "AAAA/wAAAAD9AAAAAgAAAAEAAAAAAAAAAPwCAAAAA/sAAAAQA"
-"FoAbwBvAG0AQQByAGUAYQAAAAAA/////wAAAKwA////+wAAABQAUwBhAHYAZQBkAFYAaQBlAHcAcw"
-"AAAAAA/////wAAAGYA////+wAAAAwAVAByAGEAYwBlAHMAAAAAAP////8AAABmAP///wAAAAMAAAa"
-"uAAAAYvwBAAAAAfsAAAAUAEQAYQB0AGEAVwBpAGQAZwBlAHQBAAAAAAAABq4AAABFAP///wAABq4A"
-"AANGAAAABAAAAAQAAAAIAAAACPwAAAABAAAAAgAAAAEAAAAOAFQAbwBvAGwAQgBhAHIBAAAAAP///"
+"FoAbwBvAG0AQQByAGUAYQAAAAAA/////wAAAKgA////+wAAABQAUwBhAHYAZQBkAFYAaQBlAHcAcw"
+"AAAAAA/////wAAAGIA////+wAAAAwAVAByAGEAYwBlAHMAAAAAAP////8AAABiAP///wAAAAMAAAa"
+"uAAAAYvwBAAAAAfsAAAAUAEQAYQB0AGEAVwBpAGQAZwBlAHQBAAAAAAAABq4AAABEAP///wAABq4A"
+"AAM+AAAABAAAAAQAAAAIAAAACPwAAAABAAAAAgAAAAEAAAAOAFQAbwBvAGwAQgBhAHIBAAAAAP///"
 "/8AAAAAAAAAAA=="
               SavedViews    "AAAAAgAAAAA="
               HeaderState   "{\"DefaultSecSize\":0,\"FirstSecSize\":211,\"Labe"
@@ -13793,7 +13881,7 @@ Plecs {
               Ts            "-1"
               SampleLimit   "0"
               XAxisLabel    "Tiempo / s"
-              ShowLegend    "1"
+              ShowLegend    "2"
               Axis {
                 Name          "Consigna y potencia del IC [W]"
                 AutoScale     1
@@ -14087,10 +14175,10 @@ Plecs {
               Frame         [-15, -25; 15, 25]
               Location      [0, 27; 1920, 1067]
               State         "AAAA/wAAAAD9AAAAAgAAAAEAAAAAAAAAAPwCAAAAA/sAAAAQA"
-"FoAbwBvAG0AQQByAGUAYQAAAAAA/////wAAAK4A////+wAAABQAUwBhAHYAZQBkAFYAaQBlAHcAcw"
-"AAAAAA/////wAAAGgA////+wAAAAwAVAByAGEAYwBlAHMAAAAAAP////8AAABoAP///wAAAAMAAAe"
-"AAAAAYvwBAAAAAfsAAAAUAEQAYQB0AGEAVwBpAGQAZwBlAHQBAAAAAAAAB4AAAABSAP///wAAB4AA"
-"AAOPAAAABAAAAAQAAAAIAAAACPwAAAABAAAAAgAAAAEAAAAOAFQAbwBvAGwAQgBhAHIBAAAAAP///"
+"FoAbwBvAG0AQQByAGUAYQAAAAAA/////wAAAKgA////+wAAABQAUwBhAHYAZQBkAFYAaQBlAHcAcw"
+"AAAAAA/////wAAAGIA////+wAAAAwAVAByAGEAYwBlAHMAAAAAAP////8AAABiAP///wAAAAMAAAe"
+"AAAAAYvwBAAAAAfsAAAAUAEQAYQB0AGEAVwBpAGQAZwBlAHQBAAAAAAAAB4AAAABEAP///wAAB4AA"
+"AAOJAAAABAAAAAQAAAAIAAAACPwAAAABAAAAAgAAAAEAAAAOAFQAbwBvAGwAQgBhAHIBAAAAAP///"
 "/8AAAAAAAAAAA=="
               SavedViews    "AAAAAgAAAAA="
               HeaderState   "{\"DefaultSecSize\":0,\"FirstSecSize\":103,\"Labe"
@@ -14106,7 +14194,7 @@ Plecs {
               Ts            "-1"
               SampleLimit   "0"
               XAxisLabel    "Tiempo / s"
-              ShowLegend    "1"
+              ShowLegend    "2"
               Axis {
                 Name          "V_dc [V]"
                 AutoScale     1
@@ -14485,10 +14573,10 @@ Plecs {
               Frame         [-15, -20; 15, 20]
               Location      [0, 71; 1710, 1036]
               State         "AAAA/wAAAAD9AAAAAgAAAAEAAAAAAAAAAPwCAAAAA/sAAAAQA"
-"FoAbwBvAG0AQQByAGUAYQAAAAAA/////wAAAIQA////+wAAABQAUwBhAHYAZQBkAFYAaQBlAHcAcw"
-"AAAAAA/////wAAAGYA////+wAAAAwAVAByAGEAYwBlAHMAAAAAAP////8AAABmAP///wAAAAMAAAA"
-"AAAAAAPwBAAAAAfsAAAAUAEQAYQB0AGEAVwBpAGQAZwBlAHQAAAAAAP////8AAABFAP///wAABq4A"
-"AAOpAAAABAAAAAQAAAAIAAAACPwAAAABAAAAAgAAAAEAAAAOAFQAbwBvAGwAQgBhAHIBAAAAAP///"
+"FoAbwBvAG0AQQByAGUAYQAAAAAA/////wAAAIAA////+wAAABQAUwBhAHYAZQBkAFYAaQBlAHcAcw"
+"AAAAAA/////wAAAGIA////+wAAAAwAVAByAGEAYwBlAHMAAAAAAP////8AAABiAP///wAAAAMAAAA"
+"AAAAAAPwBAAAAAfsAAAAUAEQAYQB0AGEAVwBpAGQAZwBlAHQAAAAAAP////8AAABEAP///wAABq4A"
+"AAOmAAAABAAAAAQAAAAIAAAACPwAAAABAAAAAgAAAAEAAAAOAFQAbwBvAGwAQgBhAHIBAAAAAP///"
 "/8AAAAAAAAAAA=="
               SavedViews    "AAAAAgAAAAA="
               HeaderState   "{\"DefaultSecSize\":0,\"FirstSecSize\":215,\"Labe"
@@ -14607,7 +14695,7 @@ Plecs {
               Ts            "-1"
               SampleLimit   "0"
               XAxisLabel    "Tiempo / s"
-              ShowLegend    "1"
+              ShowLegend    "2"
               Axis {
                 Name          "P_dc, P_ac y P* [W]"
                 AutoScale     1
@@ -15257,7 +15345,7 @@ Plecs {
               Type          Function
               Name          "P*_IC"
               Show          on
-              Position      [695, 190]
+              Position      [695, 220]
               Direction     down
               Flipped       off
               LabelPosition west
@@ -15276,7 +15364,7 @@ Plecs {
               Type          Input
               Name          "dP_k"
               Show          on
-              Position      [860, 75]
+              Position      [805, 75]
               Direction     right
               Flipped       on
               LabelPosition south
@@ -49164,8 +49252,8 @@ Plecs {
       MaskIconRotates on
       Schematic {
         Location      [0, 26; 1536, 800]
-        ZoomFactor    0.8
-        SliderPosition [0, 0]
+        ZoomFactor    1.04766
+        SliderPosition [0, 41]
         ShowBrowser   off
         BrowserWidth  100
         Component {
@@ -49799,9 +49887,9 @@ Plecs {
           Show          off
           Position      [1110, 170]
           Direction     right
-          Flipped       off
+          Flipped       on
           LabelPosition south
-          Frame         [-2, -45; 7, 45]
+          Frame         [-7, -45; 2, 45]
           Parameter {
             Variable      "Width"
             Value         "5"
@@ -50614,9 +50702,9 @@ Plecs {
           Show          off
           Position      [1110, 410]
           Direction     right
-          Flipped       off
+          Flipped       on
           LabelPosition south
-          Frame         [-2, -45; 7, 45]
+          Frame         [-7, -45; 2, 45]
           Parameter {
             Variable      "Width"
             Value         "5"
@@ -51429,9 +51517,9 @@ Plecs {
           Show          off
           Position      [1110, 650]
           Direction     right
-          Flipped       off
+          Flipped       on
           LabelPosition south
-          Frame         [-2, -45; 7, 45]
+          Frame         [-7, -45; 2, 45]
           Parameter {
             Variable      "Width"
             Value         "5"
@@ -52003,24 +52091,25 @@ Plecs {
 "ight:600; color:#455A64;\">Medici&oacute;n en cabecera</span></p><p><span sty"
 "le=\" font-size:8pt; color:#37474F;\">P_h,&phi; = promedio de v_h &middot; i_"
 "h en un ciclo</span></p></body></html>"
-          Position      [355, 85]
+          Position      [355, 290]
         } 
         Annotation {
-          Name          "<html><body><p><span style=\" font-size:11pt; font-we"
-"ight:600; color:#2E7D32;\">PI de fase y reparto (opci&oacute;n C)</span></p><"
-"p><span style=\" font-size:8pt; color:#37474F;\">e_&phi; = P_h,&phi; &minus; "
-"(P_h,a + P_h,b + P_h,c)/3</span></p><p><span style=\" font-size:8pt; color:#3"
-"7474F;\">&Delta;P_&phi; = PI(e_&phi;), limitado a [&minus;F&darr;_&phi;, F&ua"
-"rr;_&phi;]</span></p><p><span style=\" font-size:8pt; color:#37474F;\">&Delta"
-";P_k = sat(&lambda;_&phi; F_k/(1+&beta;_k)), &Sigma;&Delta;P_k = &Delta;P_&ph"
-"i;</span></p></body></html>"
-          Position      [990, 85]
+          Name          base64 "PGh0bWw+PGJvZHk+CjxwPjxzcGFuIHN0eWxlPSIgZm9udC"
+"1zaXplOjExcHQ7IGZvbnQtd2VpZ2h0OjYwMDsgY29sb3I6IzJlN2QzMjsiPlBJIGRlIGZhc2UgeSB"
+"yZXBhcnRvIDwvc3Bhbj48L3A+CjxwPjxzcGFuIHN0eWxlPSIgZm9udC1zaXplOjhwdDsgY29sb3I6"
+"IzM3NDc0ZjsiPmVfz4YgPSBQX2gsz4Yg4oiSIChQX2gsYSArIFBfaCxiICsgUF9oLGMpLzM8L3NwY"
+"W4+PC9wPgo8cD48c3BhbiBzdHlsZT0iIGZvbnQtc2l6ZTo4cHQ7IGNvbG9yOiMzNzQ3NGY7Ij7OlF"
+"Bfz4YgPSBQSShlX8+GKSwgbGltaXRhZG8gYSBb4oiSRuKGk1/PhiwgRuKGkV/Phl08L3NwYW4+PC9"
+"wPgo8cD48c3BhbiBzdHlsZT0iIGZvbnQtc2l6ZTo4cHQ7IGNvbG9yOiMzNzQ3NGY7Ij7OlFBfayA9"
+"IHNhdCjOu1/PhiBGX2svKDErzrJfaykpLCDOo86UUF9rID0gzpRQX8+GPC9zcGFuPjwvcD48L2JvZ"
+"Hk+PC9odG1sPg=="
+          Position      [995, 290]
         } 
         Annotation {
           Name          "<html><body><p><span style=\" font-size:8pt; color:#3"
 "7474F;\">salidas por fase: &Delta;P_k, e, &Delta;P_&phi;, &lambda;, u</span><"
 "/p></body></html>"
-          Position      [1180, 750]
+          Position      [1020, 735]
         } 
       }
     }
@@ -52028,7 +52117,7 @@ Plecs {
       Type          Subsystem
       Name          "Medidas"
       Show          on
-      Position      [1070, 430]
+      Position      [1045, 425]
       Direction     up
       Flipped       off
       LabelPosition south
@@ -52042,7 +52131,7 @@ Plecs {
       Schematic {
         Location      [0, 26; 1536, 800]
         ZoomFactor    0.8
-        SliderPosition [0, 0]
+        SliderPosition [0, 68]
         ShowBrowser   off
         BrowserWidth  100
         Component {
@@ -53961,11 +54050,20 @@ Plecs {
       Flipped       off
       LabelPosition south
       Frame         [-15, -30; 15, 30]
-      Location      [0, 71; 1710, 1036]
-      State         ""
-      SavedViews    ""
-      HeaderState   ""
-      PlotPalettes  ""
+      Location      [0, 24; 1920, 1020]
+      State         "AAAA/wAAAAD9AAAAAgAAAAEAAAAAAAAAAPwCAAAAA/sAAAAQAFoAbwBvA"
+"G0AQQByAGUAYQAAAAAA/////wAAANAA////+wAAABQAUwBhAHYAZQBkAFYAaQBlAHcAcwAAAAAA//"
+"///wAAAGIA////+wAAAAwAVAByAGEAYwBlAHMAAAAAAP////8AAABiAP///wAAAAMAAAAAAAAAAPw"
+"BAAAAAfsAAAAUAEQAYQB0AGEAVwBpAGQAZwBlAHQAAAAAAP////8AAABEAP///wAAB4AAAAPFAAAA"
+"BAAAAAQAAAAIAAAACPwAAAABAAAAAgAAAAEAAAAOAFQAbwBvAGwAQgBhAHIBAAAAAP////8AAAAAA"
+"AAAAA=="
+      SavedViews    "AAAAAgAAAAA="
+      HeaderState   "{\"DefaultSecSize\":0,\"FirstSecSize\":189,\"Labels\":[],"
+"\"VisualIdxs\":[]}"
+      PlotPalettes  "AAAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+"AAAAAAAA="
       Axes          "5"
       TimeRange     "0"
       ScrollingMode "1"
@@ -53974,7 +54072,7 @@ Plecs {
       Ts            "-1"
       SampleLimit   "0"
       XAxisLabel    "Tiempo / s"
-      ShowLegend    "1"
+      ShowLegend    "2"
       Axis {
         Name          "P_h por fase [W]"
         AutoScale     1
@@ -54272,20 +54370,29 @@ Plecs {
       Flipped       off
       LabelPosition south
       Frame         [-15, -30; 15, 30]
-      Location      [0, 71; 1710, 1036]
-      State         ""
-      SavedViews    ""
-      HeaderState   ""
-      PlotPalettes  ""
+      Location      [0, 24; 1920, 1020]
+      State         "AAAA/wAAAAD9AAAAAgAAAAEAAAAAAAAAAPwCAAAAA/sAAAAQAFoAbwBvA"
+"G0AQQByAGUAYQAAAAAA/////wAAANAA////+wAAABQAUwBhAHYAZQBkAFYAaQBlAHcAcwAAAAAA//"
+"///wAAAGIA////+wAAAAwAVAByAGEAYwBlAHMAAAAAAP////8AAABiAP///wAAAAMAAAAAAAAAAPw"
+"BAAAAAfsAAAAUAEQAYQB0AGEAVwBpAGQAZwBlAHQAAAAAAP////8AAABEAP///wAAB4AAAAPFAAAA"
+"BAAAAAQAAAAIAAAACPwAAAABAAAAAgAAAAEAAAAOAFQAbwBvAGwAQgBhAHIBAAAAAP////8AAAAAA"
+"AAAAA=="
+      SavedViews    "AAAAAgAAAAA="
+      HeaderState   "{\"DefaultSecSize\":0,\"FirstSecSize\":214,\"Labels\":[],"
+"\"VisualIdxs\":[]}"
+      PlotPalettes  "AAAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+"AAAAAAAA="
       Axes          "5"
       TimeRange     "0"
       ScrollingMode "1"
       SingleTimeAxis "1"
-      Open          "0"
+      Open          "1"
       Ts            "-1"
       SampleLimit   "0"
       XAxisLabel    "Tiempo / s"
-      ShowLegend    "1"
+      ShowLegend    "2"
       Axis {
         Name          "P_IC [W] (>0 importa, prom. 1 ciclo)"
         AutoScale     1
@@ -54881,11 +54988,10 @@ Plecs {
       BrushAlpha   0
     } 
     Annotation {
-      Name          "<html><body><p><span style=\" font-size:14pt; font-weight"
-":600; color:#263238;\">Alimentador BT 3F-4H con Micro-redes DC por fase</span"
-"></p><p><span style=\" font-size:8pt; color:#37474F;\">MR a1, MR b1, MR c1 &m"
-"iddot; modelo promedio &middot; generado con red_3F/generar_red.pl</span></p>"
-"</body></html>"
+      Name          "<html><body>\n<p><span style=\" font-size:14pt; font-weig"
+"ht:600; color:#263238;\">Alimentador BT 3F-4H con Micro-redes DC por fase</sp"
+"an></p>\n<p><span style=\" font-size:8pt; color:#37474f;\">MR a1, MR b1, MR c"
+"1 </span></p></body></html>"
       Position      [520, 40]
     } 
     Annotation {
@@ -54894,17 +55000,13 @@ Plecs {
       Position      [150, 120]
     } 
     Annotation {
-      Name          "<html><body><p><span style=\" font-size:10pt; font-weight"
-":600; color:#455A64;\">Cabecera y alimentador</span></p><p><span style=\" fon"
-"t-size:8pt; color:#37474F;\">i_h medida en la salida de la S/E</span></p></bo"
-"dy></html>"
+      Name          "<html><body>\n<p><span style=\" font-size:10pt; font-weig"
+"ht:600; color:#455a64;\">Cabecera y alimentador</span></p></body></html>"
       Position      [415, 120]
     } 
     Annotation {
-      Name          "<html><body><p><span style=\" font-size:10pt; font-weight"
-":600; color:#455A64;\">Nodos de fase (PCC)</span></p><p><span style=\" font-s"
-"ize:8pt; color:#37474F;\">doble clic: carga y MR de la fase</span></p></body>"
-"</html>"
+      Name          "<html><body>\n<p><span style=\" font-size:10pt; font-weig"
+"ht:600; color:#455a64;\">Nodos de fase (PCC)</span></p></body></html>"
       Position      [760, 110]
     } 
     Annotation {

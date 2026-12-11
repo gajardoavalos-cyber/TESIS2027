@@ -1,0 +1,846 @@
+% =====================================================================
+%  Reunión de tesis con Prof. Enrique Espina — avance de los acuerdos
+%  del 02-12-2026
+%  Felipe Gajardo Ávalos · Magíster en Ciencias de la Ingeniería, USACH
+%
+%  v6 (09-12): responde los cuatro acuerdos del 2-dic.
+%    1. Notación simplificada: potencias de la red sin sufijo (P_phi);
+%       potencias que pasan por un IC con el sufijo del IC (P_{IC,k}),
+%       superíndice = cuál (0 plan, + entregar, - tomar).
+%       18 símbolos -> 11.
+%    2. Lazo rápido solo en potencias: desaparecen W_k, Theta y F_k.
+%       El margen P_{IC,k}^{+/-} lo informa la Micro-red; la energía pasa al
+%       terciario (trabajo futuro).
+%    3. Fenómenos físicos y límites matemáticos del costo marginal único
+%       por fase: analogía de fuerzas, diagrama de interacciones, tabla
+%       de fenómenos con literatura, límites y veredicto de viabilidad.
+%    4. Índice de la tesis.
+%  Respaldo escrito: propuesta_notacion_y_limites_fisicos.md
+%  Compilar con XeLaTeX (recomendado) o pdfLaTeX, DOS pasadas.
+%  Requiere fig/fondo_usach_contenido.png
+% =====================================================================
+\PassOptionsToPackage{table}{xcolor}
+\documentclass[aspectratio=169,10pt,t]{beamer}
+
+\usefonttheme{professionalfonts}
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[utf8]{inputenc}
+  \usepackage[T1]{fontenc}
+  \usepackage{lmodern}
+  \usepackage[spanish,es-noshorthands,es-nodecimaldot]{babel}
+\else
+  \usepackage{fontspec}
+  \usepackage{polyglossia}
+  \setmainlanguage{spanish}
+\fi
+\usepackage{amsmath,amssymb,bm}
+\usepackage{exscale}
+\usepackage{graphicx}
+\usepackage{array}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc,fit,backgrounds,shapes.misc,decorations.pathreplacing,decorations.pathmorphing}
+\graphicspath{{fig/}}
+\hyphenpenalty=10000\exhyphenpenalty=10000
+
+% ------------------------------- Colores USACH -----------------------
+\definecolor{usachT}{HTML}{009688}
+\definecolor{usachTd}{HTML}{00695C}
+\definecolor{usachO}{HTML}{E77500}
+\definecolor{usachOl}{HTML}{FDF0E3}
+\definecolor{usachR}{HTML}{C62828}
+\definecolor{verdeL}{HTML}{2E7D32}
+\definecolor{azulP}{HTML}{1F5FAF}
+\definecolor{grisM}{HTML}{55606E}
+\colorlet{cT}{usachO}\colorlet{cL}{verdeL}\colorlet{cS}{usachT}\colorlet{cP}{azulP}
+
+% --------------------- Notación (acuerdo 1) ---------------------------
+%  Un solo lugar donde cambiar la notación si el profesor pide otra.
+%  Regla: toda potencia que pasa por un convertidor de interconexión
+%  lleva el sufijo IC, igual que el nombre del equipo: IC_k -> P_{IC,k}.
+%  Signo: + el IC entrega potencia a la red AC (sale de la Micro-red);
+%         - el IC toma potencia de la red AC (entra a la Micro-red).
+\newcommand{\ICs}{\mathrm{IC}}
+\newcommand{\Pic}[1]{P_{\ICs,#1}}            % potencia del IC (lado AC)
+\newcommand{\dP}[1]{\Delta P_{\ICs,#1}}      % aporte del IC pedido por el lazo
+\newcommand{\Pm}[1]{P^{\pm}_{\ICs,#1}}       % margen del IC (k) o de los IC de la fase (phi)
+\newcommand{\Pu}[1]{P^{+}_{\ICs,#1}}         % margen de inyección
+\newcommand{\Pd}[1]{P^{-}_{\ICs,#1}}         % margen de absorción
+\newcommand{\Pz}[1]{P^{0}_{\ICs,#1}}         % plan propio del IC
+
+% --------------------- Etapa del hilo ---------------------------------
+\def\etapaact{0}
+\def\reqflags{}
+\newcommand{\etapa}[1]{\gdef\etapaact{#1}}
+\newcommand{\cumple}[1]{\gdef\reqflags{#1}}
+
+\setbeamercolor{normal text}{fg=black}
+\setbeamercolor{structure}{fg=usachT}
+\setbeamercolor{frametitle}{fg=usachT}
+\setbeamertemplate{navigation symbols}{}
+\setbeamerfont{frametitle}{size=\Large}
+\setbeamersize{text margin left=2.75cm,text margin right=0.55cm}
+\usebackgroundtemplate{\includegraphics[width=\paperwidth,height=\paperheight]{fondo_usach_contenido.png}}
+\setbeamertemplate{headline}{%
+  \begin{tikzpicture}[remember picture,overlay]
+    \node[fill=usachT!55,text=white,rounded corners=1.5pt,font=\tiny,inner sep=2pt,anchor=north east]
+      at ([xshift=-0.22cm,yshift=-0.16cm]current page.north east) {\insertframenumber/\inserttotalframenumber};
+    \ifnum\etapaact>0
+      \foreach \i/\etq in {1/Acuerdos,2/Notación,3/Reparto,4/Física,5/Índice y decisiones}{%
+        \ifnum\i=\etapaact \def\fc{usachT}\def\tc{white}\else \def\fc{gray!12}\def\tc{gray!75}\fi
+        \node[fill=\fc,text=\tc,font=\fontsize{5.8}{6.5}\selectfont\bfseries,rounded corners=1.5pt,
+              inner sep=2pt,minimum width=2.25cm,anchor=south west]
+          at ([xshift={2.75cm+(\i-1)*2.42cm},yshift=0.16cm]current page.south west) {\i\;\etq};}
+    \fi
+  \end{tikzpicture}}
+\setbeamertemplate{frametitle}{\vskip0.36cm\usebeamerfont{frametitle}\usebeamercolor[fg]{frametitle}\insertframetitle\par\vskip0.04cm}
+\setbeamertemplate{footline}{\vbox to 0.62cm{}}
+
+\tikzset{
+  fin/.style={-{Latex[length=2.4mm]},line width=1.1pt,gray!60!black},
+  kc/.style={draw=#1,line width=.8pt,rounded corners=2pt,fill=white,align=left,inner sep=4pt,font=\fontsize{7.4}{9.2}\selectfont},
+  kg/.style={draw=#1,line width=.8pt,rounded corners=2pt,fill=white,align=left,inner sep=5pt,font=\footnotesize},
+  tag/.style={fill=#1,text=white,rounded corners=3pt,align=center,text width=2.3cm,minimum height=1.95cm,inner sep=3pt,font=\footnotesize},
+  ent/.style={draw=gray!55,fill=white,rounded corners=2pt,align=left,text width=4.55cm,minimum height=1.95cm,inner sep=4pt,font=\footnotesize,line width=.6pt},
+  dec/.style={draw=#1,line width=1.3pt,fill=#1!10,rounded corners=3pt,align=center,text width=2.95cm,minimum height=1.95cm,inner sep=3pt,font=\footnotesize},
+  hdr/.style={font=\footnotesize\bfseries,text=grisM},
+  out/.style={draw=#1,line width=.9pt,fill=white,rounded corners=2pt,align=left,text width=2.95cm,minimum height=0.8cm,inner sep=3pt,font=\footnotesize},
+  dest/.style={fill=#1,text=white,rounded corners=5pt,align=center,text width=1.7cm,minimum height=0.42cm,inner sep=2pt,font=\footnotesize\bfseries},
+  fo/.style={-{Latex[length=2.2mm]},line width=1.2pt,#1},
+  jd/.style={circle,fill=#1,inner sep=0pt,minimum size=3.2pt},
+}
+\newcommand{\kt}[2]{{\fontsize{8}{9.6}\selectfont\bfseries\color{#1}#2}}
+
+\begin{document}
+
+% =====================================================================
+%  1 — PORTADA
+% =====================================================================
+\etapa{0}
+\begin{frame}
+  \vfill
+  \centering
+  {\small\color{grisM} Reunión de tesis \textperiodcentered{} avance de los acuerdos del 2 de diciembre de 2026}\\[12pt]
+  {\LARGE\bfseries\color{usachT} Lazo rápido solo en potencias:\\[4pt] notación simple y límites físicos\\[4pt] del costo marginal único por fase}\\[10pt]
+  {\small Felipe Gajardo Ávalos\\[2pt]
+  Profesor guía: Dr.~Enrique Espina González\\[2pt]
+  Magíster en Ciencias de la Ingeniería \textperiodcentered{} USACH}
+  \vfill
+\end{frame}
+
+% =====================================================================
+%  2 — ACUERDOS DEL 2-DIC Y DÓNDE SE RESPONDEN
+% =====================================================================
+\etapa{1}
+\begin{frame}{Acuerdos del 2-dic y dónde se responden}
+  \vspace{-0.25cm}
+  \begin{tikzpicture}\node[kg=cS,text width=12.25cm]{%
+    \renewcommand{\arraystretch}{1.42}%
+    \begin{tabular}{@{}>{\bfseries\color{usachTd}}p{0.4cm}p{5.4cm}p{5.6cm}@{}}
+      & \textcolor{usachTd}{\textbf{Acuerdo}} & \textcolor{usachTd}{\textbf{Respuesta en estas láminas}}\\\hline
+      1 & Simplificar la definición de las variables & las potencias que pasan por un IC llevan su sufijo; 18 símbolos pasan a 11\\
+      2 & Lazo rápido solo en potencias; la energía, al terciario (trabajo futuro) & cada Micro-red informa el margen de su IC, $\Pm{k}$, en kW; salen $W_k$, $\Theta$ y $F_k$\\
+      3 & Fenómenos físicos y límites matemáticos de un costo marginal fijo para todas las Micro-redes de una fase & analogía de fuerzas, diagrama de interacciones, tabla con literatura y veredicto\\
+      4 & Índice de la tesis & propuesta de nueve capítulos\\
+    \end{tabular}};\end{tikzpicture}\\[10pt]
+  \begin{tikzpicture}\node[kg=cL,text width=12.25cm]{%
+    \kt{verdeL}{Lo que no cambia}\\[2pt]
+    La medición en cabecera, el PI de fase con anti-windup y la regla de reparto por igual costo marginal. Cambia cómo se escriben y qué cota usan.};\end{tikzpicture}
+\end{frame}
+
+% =====================================================================
+%  3 — NOTACIÓN: LA REGLA (ACUERDO 1)
+%      Toda potencia que pasa por un IC lleva el sufijo del IC.
+% =====================================================================
+\etapa{2}
+\begin{frame}{Dos familias de potencias: la de la red y la de cada IC}
+  \vspace{-0.25cm}
+  \begin{columns}[T,onlytextwidth]
+    \column{.47\textwidth}
+    \centering
+    \resizebox{\linewidth}{!}{%
+    \begin{tikzpicture}[x=1cm,y=1cm,font=\scriptsize]
+      % red
+      \draw[usachT,line width=1.6pt] (0,0) -- (5.6,0) node[right,text=usachT,font=\footnotesize] {$a$};
+      \fill[black] (0.45,0) circle (1.8pt);
+      \node[align=center,anchor=north,text=grisM] at (0.45,-0.12) {cabecera\\ $P_a$};
+      \node[anchor=north,text=grisM] at (3.0,-0.12) {red AC};
+      % IC y Micro-red
+      \node[draw=azulP,line width=1pt,fill=white,rounded corners=2pt,minimum width=1.4cm,minimum height=0.7cm,font=\footnotesize] (ic) at (3.9,1.35) {IC$_k$};
+      \node[draw=usachT,line width=1pt,fill=usachT!6,rounded corners=2pt,minimum width=2.2cm,minimum height=0.7cm,font=\footnotesize] (mr) at (3.9,2.95) {Micro-red DC $k$};
+      \draw[usachT,line width=1pt] (ic.south) -- (3.9,0); \fill[usachT] (3.9,0) circle (2pt);
+      \draw[usachT,line width=1.8pt] (ic.north) -- (mr.south);
+      % sentido de la potencia del IC
+      \draw[verdeL,-{Latex[length=2mm]},line width=1.2pt] (5.0,2.45) -- (5.0,0.3);
+      \node[verdeL,anchor=west,align=left] at (5.1,1.4) {$\Pic{k}>0$\\ sale de la MR\\ hacia la red};
+      \draw[usachO,-{Latex[length=2mm]},line width=1.2pt] (2.8,0.3) -- (2.8,2.45);
+      \node[usachO!85!black,anchor=east,align=right] at (2.7,1.4) {$\Pic{k}<0$\\ entra a la MR\\ desde la red};
+    \end{tikzpicture}}\\[6pt]
+    \raggedright
+    \begin{tikzpicture}\node[kg=azulP,text width=5.55cm]{%
+      \kt{azulP}{El símbolo copia el nombre del equipo}\\[2pt]
+      IC$_k$ \;$\to$\; $\Pic{k}$, \ $\Pz{k}$, \ $\dP{k}$, \ $\Pu{k}$, \ $\Pd{k}$\\[2pt]
+      Se mide en bornes AC del IC.};\end{tikzpicture}
+
+    \column{.50\textwidth}
+    \begin{tikzpicture}\node[kg=grisM,text width=5.95cm]{%
+      \kt{grisM}{Potencias de la red: sin sufijo}\\[3pt]
+      $P_\phi$: la fase $\phi$ en cabecera \quad $\bar P$: promedio\\[1pt]
+      $\Delta P_\phi$: corrección que el PI pide a la fase};\end{tikzpicture}\\[5pt]
+    \begin{tikzpicture}\node[kg=azulP,text width=5.95cm]{%
+      \kt{azulP}{Potencias de los IC: sufijo IC}\\[3pt]
+      $\Pz{k}$: plan propio del IC$_k$\\[1pt]
+      $\dP{k}$: aporte que el lazo pide al IC$_k$\\[1pt]
+      $\Pu{k}$: cuánto más puede \textbf{entregar} a la red\\[1pt]
+      $\Pd{k}$: cuánto más puede \textbf{tomar} de la red\\[1pt]
+      $\Pm{\phi}$: suma de los márgenes de los IC de la fase\\[3pt]
+      {\color{grisM}Superíndice: $0$ plan \textperiodcentered{} $+$ entregar \textperiodcentered{} $-$ tomar.}};\end{tikzpicture}\\[5pt]
+    \begin{tikzpicture}\node[kg=cL,text width=5.95cm]{%
+      \kt{verdeL}{No son potencias}\\[2pt]
+      $w_k$: peso (1 por defecto) \textperiodcentered{} $u_k$: utilización \textperiodcentered{} $\lambda_\phi$: costo marginal};\end{tikzpicture}
+  \end{columns}
+\end{frame}
+
+% =====================================================================
+%  4 — NOTACIÓN: ANTES Y AHORA
+% =====================================================================
+\etapa{2}
+\begin{frame}{Antes y ahora: 18 símbolos pasan a 11}
+  \vspace{-0.30cm}
+  \begin{tikzpicture}\node[kc=cS,text width=12.25cm,font=\fontsize{7.4}{9.0}\selectfont]{%
+    \renewcommand{\arraystretch}{1.22}%
+    \begin{tabular}{@{}p{2.9cm}p{2.1cm}p{6.4cm}@{}}
+      \textcolor{usachTd}{\textbf{Antes (v5)}} & \textcolor{usachTd}{\textbf{Ahora}} & \textcolor{usachTd}{\textbf{Por qué}}\\\hline
+      $P_{h,\phi}$, \ $\bar P_h$ & $P_\phi$, \ $\bar P$ & potencias de la red: se miden en cabecera y no llevan sufijo\\
+      $P^{*}_k$ & $\Pz{k}$ & es el plan propio del IC$_k$; la estrella sugería un óptimo\\
+      $\Delta P_k$ & $\dP{k}$ & el aporte pasa por el IC$_k$: lleva su sufijo\\
+      $\Pi_k$, $W_k$, $\Theta$, $F_k$ & $\Pm{k}$ & acuerdo 2: margen de potencia del IC$_k$, sin energía\\
+      $F^{\uparrow}_k$, $F^{\downarrow}_k$ & $\Pu{k}$, $\Pd{k}$ & $+$ margen para entregar, $-$ margen para tomar\\
+      $F^{\uparrow}_\phi$, $F^{\downarrow}_\phi$ & $\Pu{\phi}$, $\Pd{\phi}$ & suma de los márgenes de los IC de la fase\\
+      $1+\beta_k$ & $w_k$ & un peso que vale 1 por defecto se lee mejor que un recargo que vale 0\\
+      $c_k=(1+\beta_k)/F_k$ & --- & queda $c_k=w_k/\Pm{k}$ solo en el anexo\\
+      $\alpha_k$ & --- & es $\dP{k}/\Delta P_\phi$: no necesita nombre propio\\
+      $e_\phi$, $\Delta P_\phi$, $u_k$, $\lambda_\phi$ & sin cambio & ya eran claros\\
+    \end{tabular}\\[3pt]
+    {\color{grisM}Quedan: $P_\phi$, $\bar P$, $e_\phi$, $\Delta P_\phi$ (red) \textperiodcentered{} $\Pz{k}$, $\dP{k}$, $\Pm{k}$, $\Pm{\phi}$ (IC) \textperiodcentered{} $w_k$, $u_k$, $\lambda_\phi$.}};\end{tikzpicture}
+\end{frame}
+
+% =====================================================================
+%  5 — NIVELES DE CONTROL CON LA NUEVA NOTACIÓN
+% =====================================================================
+\etapa{2}
+\begin{frame}{Niveles de control, solo en potencias}
+  \colorlet{cF}{grisM!65}
+  \vspace{-0.28cm}
+  \centering
+  \resizebox{!}{5.75cm}{%
+  \begin{tikzpicture}[x=1cm,y=1cm]
+    \node[hdr] at (1.3,9.55) {NIVEL};
+    \node[hdr] at (5.2,9.55) {1.\; MIDE O RECIBE};
+    \node[hdr] at (9.55,9.55) {2.\; DECIDE};
+    \node[hdr] at (13.25,9.55) {3.\; INFORMA};
+    \node[hdr] at (16.35,9.55) {4.\; A QUIÉN};
+    \foreach \y in {7.2,5.0,2.8}{\draw[gray!30,line width=.5pt] (0,\y) -- (17.3,\y);}
+
+    % TERCIARIO (trabajo futuro: aquí vive la energía)
+    \node[tag=cF] (gT) at (1.3,8.2) {\textbf{TERCIARIO}\\[1pt] trabajo futuro\\ cada 15 min};
+    \node[ent,dashed] (eT) at (5.2,8.2) {%
+      $\Pm{\phi},\ \lambda_\phi$: resumen de la fase\\[2pt]
+      SoC de cada MR, pronóstico,\\ tarifa};
+    \node[dec=cF,dashed] (T) at (9.55,8.2) {\textbf{Solo energía}\\[1pt]
+      restaura el SoC\\ y fija el plan};
+    \node[out=cF,dashed] (oT1) at (13.25,8.2) {$\Pz{k}$\\ {\scriptsize plan de cada MR}};
+    \node[dest=cF] (dT1) at (16.35,8.2) {IC$_k$};
+
+    % LAZO RÁPIDO
+    \node[tag=cL] (gL) at (1.3,6.1) {\textbf{LAZO RÁPIDO}\\[1pt] uno por fase\\ cada $\sim$1 s};
+    \node[ent] (eL) at (5.2,6.1) {%
+      $P_a,\ P_b,\ P_c$: cabecera\\[2pt]
+      $\Pm{k},\ w_k$: de cada MR};
+    \node[dec=cL] (L) at (9.55,6.1) {\textbf{Cuánto}: PI en\\ $[-\Pd{\phi},\,\Pu{\phi}]$\\[2pt]
+      \textbf{Quién}: igual costo\\ marginal $w_k\,u_k=\lambda_\phi$};
+    \node[out=cL] (oL1) at (13.25,6.57) {$\dP{k}$\\ {\scriptsize aporte de cada MR}};
+    \node[out=cL] (oL2) at (13.25,5.63) {$\Pm{\phi},\ \lambda_\phi$\\ {\scriptsize margen y precio}};
+    \node[dest=cP] (dL1) at (16.35,6.57) {IC$_k$ de la fase $\phi$};
+    \node[dest=cF] (dL2) at (16.35,5.63) {Terciario (futuro)};
+
+    % SECUNDARIO
+    \node[tag=cS] (gS) at (1.3,3.9) {\textbf{SECUNDARIO}\\[1pt] uno por MR\\ segundos};
+    \node[ent] (eS) at (5.2,3.9) {%
+      $V_{dc,k}$, SoC de BESS y EV,\\ FV disponible\\[2pt]
+      (medidas locales de la MR)};
+    \node[dec=cS] (S) at (9.55,3.9) {Restaura $V_{dc,k}$\\ cuida BESS y EV\\ calcula su margen};
+    \node[out=cS] (oS1) at (13.25,4.37) {$V^{\mathrm{ref}}_{dc,k}$\\ {\scriptsize referencia de cada DER}};
+    \node[out=cS] (oS2) at (13.25,3.43) {$\Pm{k},\ w_k$\\ {\scriptsize margen, vía su IC}};
+    \node[dest=cP] (dS1) at (16.35,4.37) {Primario DER};
+    \node[dest=cL] (dS2) at (16.35,3.43) {Lazo rápido};
+
+    % PRIMARIO
+    \node[tag=cP] (gP) at (1.3,1.7) {\textbf{PRIMARIO}\\[1pt] uno por\\ convertidor\\ milisegundos};
+    \node[ent] (eP) at (5.2,1.7) {%
+      DER: $V_{dc,k}$ y su referencia\\[2pt]
+      IC$_k$: $P^{\mathrm{ref}}_{\ICs,k}=\Pz{k}+\dP{k}$};
+    \node[dec=cP] (P) at (9.55,1.7) {\textbf{DER}: droop $V_{dc}$--$P$\\[3pt]
+      \textbf{IC$_k$}: grid-following\\ ($Q^{\mathrm{ref}}_{\ICs,k}=0$)};
+    \node[out=cP] (oP1) at (13.25,2.17) {DER: $i_d$};
+    \node[out=cP] (oP2) at (13.25,1.23) {IC$_k$: $\Pic{k}$};
+    \node[dest=grisM] (dP1) at (16.35,2.17) {Barra DC};
+    \node[dest=grisM] (dP2) at (16.35,1.23) {Fase $\phi$};
+
+    \draw[fin,dashed,gray!60] (eT.east) -- (T.west);
+    \foreach \n in {L,S,P}{\draw[fin] (e\n.east) -- (\n.west);}
+    \foreach \n/\c/\yc in {L/cL/6.1,S/cS/3.9,P/cP/1.7}{
+      \draw[line width=1.2pt,\c] (\n.east) -- (11.4,\yc);
+      \draw[fo=\c] (11.4,\yc) |- (o\n1.west);
+      \draw[fo=\c] (11.4,\yc) |- (o\n2.west);
+      \node[jd=\c] at (11.4,\yc) {};
+    }
+    \draw[fo=cF,dashed] (T.east) -- (oT1.west);
+    \draw[fo=cF,dashed] (oT1.east) -- (dT1.west);
+    \draw[fo=cL] (oL1.east) -- (dL1.west);
+    \draw[fo=cF,dashed] (oL2.east) -- (dL2.west);
+    \draw[fo=cS] (oS1.east) -- (dS1.west);
+    \draw[fo=cS] (oS2.east) -- (dS2.west);
+    \draw[fo=cP] (oP1.east) -- (dP1.west);
+    \draw[fo=cP] (oP2.east) -- (dP2.west);
+  \end{tikzpicture}}\\[3pt]
+  \raggedright
+  {\footnotesize\color{grisM}\textbf{Qué cambió desde el 2-dic.} La energía ($W_k$, $\Theta$) salió del lazo rápido. Cada MR se protege a sí misma al informar su margen en kW; restaurar el SoC es tarea del terciario.\par}
+\end{frame}
+
+% =====================================================================
+%  6 — EL MARGEN DE CADA MICRO-RED, EN kW (ACUERDO 2)
+% =====================================================================
+\etapa{3}
+\begin{frame}{Cada Micro-red informa el margen de su IC, en kW}
+  \vspace{-0.25cm}
+  \begin{columns}[T,onlytextwidth]
+    \column{.47\textwidth}
+    \begin{tikzpicture}\node[kg=cS,text width=5.6cm]{%
+      \kt{usachTd}{¿Cuánto más puede entregar tu IC ahora?}\\[8pt]
+      \hspace*{4pt}$\Pu{k}=\min\!\Big(\underbrace{S_{\ICs,k}-\Pz{k}}_{\text{convertidor}},\ \underbrace{P^{+}_{\mathrm{BESS},k}}_{\text{batería}}\Big)\ \text{[kW]}$\\[8pt]
+      $S_{\ICs,k}$: potencia nominal del IC$_k$ ($Q=0$).\\
+      $P^{+}_{\mathrm{BESS},k}$: descarga que hoy acepta la BESS.\\[4pt]
+      $\Pd{k}$ se define igual, para tomar de la red. La MR lo calcula con sus medidas locales.};\end{tikzpicture}\\[8pt]
+    \begin{tikzpicture}\node[kg=cT,text width=5.6cm]{%
+      \kt{cT!85!black}{Dónde quedó la energía}\\[2pt]
+      Cerca del piso de SoC, la BESS reduce $P^{+}_{\mathrm{BESS},k}$ hasta 0. La MR se protege sola; nadie en el lazo mira kWh.};\end{tikzpicture}
+
+    \column{.51\textwidth}
+    \centering
+    \begin{tikzpicture}[x=1cm,y=0.64cm,font=\fontsize{7}{8.2}\selectfont]
+      \node[font=\footnotesize\bfseries,anchor=west] at (-0.5,4.2) {Fase $a$ [kW]};
+      \draw[gray!60,-{Latex[length=1.4mm]}] (-0.2,0) -- (5.9,0);
+      \foreach \v in {1,2,3}{\draw[gray!15] (-0.2,\v) -- (5.7,\v); \node[left] at (-0.2,\v) {\v};}
+      \fill[gray!40] (0.1,0) rectangle (0.7,3.0);   \fill[usachT!60] (0.8,0) rectangle (1.4,2.5);
+      \draw[verdeL,line width=2.2pt] (0,2.5) -- (1.5,2.5);
+      \fill[gray!40] (2.1,0) rectangle (2.7,3.0);   \fill[usachT!60] (2.8,0) rectangle (3.4,0.5);
+      \draw[verdeL,line width=2.2pt] (2.0,0.5) -- (3.5,0.5);
+      \fill[gray!40] (4.1,0) rectangle (4.7,0.5);   \fill[usachT!60] (4.8,0) rectangle (5.4,1.0);
+      \draw[verdeL,line width=2.2pt] (4.0,0.5) -- (5.5,0.5);
+      \node[below] at (0.75,0) {MR$_1$}; \node[below] at (2.75,0) {MR$_2$}; \node[below] at (4.75,0) {MR$_3$};
+      \node[verdeL,above,font=\fontsize{7}{8.2}\selectfont\bfseries] at (0.75,3.05) {$\Pu{1}=2{,}5$};
+      \node[verdeL,above,font=\fontsize{7}{8.2}\selectfont\bfseries] at (2.75,3.05) {$\Pu{2}=0{,}5$};
+      \node[verdeL,above,font=\fontsize{7}{8.2}\selectfont\bfseries] at (4.75,1.05) {$\Pu{3}=0{,}5$};
+      \node[grisM,align=center] at (0.75,-1.05) {manda\\ batería};
+      \node[grisM,align=center] at (2.75,-1.05) {batería\\ cerca del piso};
+      \node[grisM,align=center] at (4.75,-1.05) {manda\\ convertidor};
+    \end{tikzpicture}\\[2pt]
+    \raggedright
+    {\fontsize{7}{8.4}\selectfont
+    \textcolor{gray!60}{\rule{0.3cm}{0.2cm}} $S_{\ICs,k}-\Pz{k}$\quad
+    \textcolor{usachT!60}{\rule{0.3cm}{0.2cm}} $P^{+}_{\mathrm{BESS},k}$\quad
+    \textcolor{verdeL}{\rule[1pt]{0.4cm}{1.8pt}} $\Pu{k}$\\[2pt]
+    $\Pu{a}=2{,}5+0{,}5+0{,}5=3{,}5$ kW: es la banda del PI.\par}
+  \end{columns}
+\end{frame}
+
+% =====================================================================
+%  7 — EL REPARTO EN LA NUEVA NOTACIÓN
+% =====================================================================
+\etapa{3}
+\begin{frame}{El reparto, escrito solo con potencias}
+  \vspace{-0.25cm}
+  \centering
+  \begin{tikzpicture}\node[kg=cL,text width=10.4cm,align=center,line width=1.3pt]{%
+    {\small$\displaystyle\min_{\dP{k}}\ \sum_{k}\tfrac12\,\frac{w_k}{\Pm{k}}\,\dP{k}^{2}
+    \quad\text{s.a.}\quad
+    \underbrace{\sum_{k}\dP{k}=\Delta P_\phi}_{\text{lo que pide el PI}},\qquad
+    \underbrace{-\Pd{k}\le\dP{k}\le \Pu{k}}_{\text{margen de cada IC}}$}};\end{tikzpicture}\\[8pt]
+  \raggedright
+  \begin{columns}[T,onlytextwidth]
+    \column{.49\textwidth}
+    \begin{tikzpicture}\node[kg=cS,text width=5.75cm]{%
+      \kt{usachTd}{Sin márgenes agotados}\\[4pt]
+      \hspace*{2pt}$\boxed{w_k\,u_k=\lambda_\phi}$\quad con\; $u_k=\dfrac{\dP{k}}{\Pm{k}}$\\[6pt]
+      \hspace*{2pt}$\dP{k}=\lambda_\phi\,\dfrac{\Pm{k}}{w_k},\qquad
+      \lambda_\phi=\dfrac{\Delta P_\phi}{\sum_j \Pm{j}/w_j}$};\end{tikzpicture}
+    \column{.49\textwidth}
+    \begin{tikzpicture}\node[kg=cL,text width=5.75cm]{%
+      \kt{verdeL}{Caso base, $w_k=1$}\\[4pt]
+      \hspace*{2pt}$\dP{k}=\dfrac{\Pm{k}}{\Pm{\phi}}\,\Delta P_\phi,\qquad \lambda_\phi=u_k=\dfrac{\Delta P_\phi}{\Pm{\phi}}$\\[6pt]
+      Todas usan la misma fracción de su margen. $\lambda_\phi=1$: la fase está al límite.};\end{tikzpicture}
+  \end{columns}
+  \vspace{6pt}
+  {\footnotesize\color{grisM}
+  La condición se lee sola: \emph{utilización ponderada igual para todas}. El lagrangiano, las cotas y el cálculo de $\lambda_\phi$ quedan en el anexo A.\par}
+\end{frame}
+
+% =====================================================================
+%  8 — CON LÍMITES (FIGURA DE v5, NUEVA NOTACIÓN)
+% =====================================================================
+\etapa{3}
+\begin{frame}{Qué pasa cuando una Micro-red agota su margen}
+  \vspace{-0.25cm}
+  \begin{columns}[T,onlytextwidth]
+    \column{.46\textwidth}
+    \begin{tikzpicture}\node[kg=cL,text width=5.4cm]{%
+      \kt{verdeL}{Se queda en su margen}\\[5pt]
+      \hspace*{2pt}$\dP{k}=\mathrm{sat}_{[-\Pd{k},\,\Pu{k}]}\!\Big(\lambda_\phi\,\dfrac{\Pm{k}}{w_k}\Big)$\\[5pt]
+      Los demás IC siguen igualados y cubren el resto. Cada IC agota su margen cuando $\lambda_\phi=w_k$.};\end{tikzpicture}\\[7pt]
+    \begin{tikzpicture}\node[kg=cS,text width=5.4cm]{%
+      \kt{usachTd}{Ejemplo, fase $a$}\\[3pt]
+      $\Pu{k}=2{,}5/0{,}5/0{,}5$ kW; MR$_3$ es un EV con $w_3=2$.\\
+      Para $\Delta P_a=1{,}5$ kW: $\lambda_a=1{,}5/3{,}25=0{,}46$.};\end{tikzpicture}
+
+    \column{.52\textwidth}
+    \centering
+    \begin{tikzpicture}[x=2.55cm,y=1.55cm,font=\fontsize{7}{8.2}\selectfont]
+      \node[font=\footnotesize\bfseries,anchor=west] at (-0.18,2.95) {Aporte de cada MR [kW] según $\lambda_a$};
+      \draw[gray!60,-{Latex[length=1.4mm]}] (0,0) -- (2.2,0) node[below left]{$\lambda_a$};
+      \draw[gray!60,-{Latex[length=1.4mm]}] (0,0) -- (0,2.75);
+      \foreach \x in {0,1,2}{\draw[gray!60] (\x,0) -- (\x,-0.05) node[below]{\x};}
+      \foreach \v in {0.5,1,1.5,2,2.5}{\draw[gray!15] (0,\v) -- (2.1,\v); \node[left] at (0,\v) {\v};}
+      \draw[usachT,line width=1.5pt] (0,0) -- (1,2.5) -- (2.1,2.5);
+      \draw[azulP,line width=1.5pt] (0,0) -- (1,0.5) -- (2.1,0.5);
+      \draw[usachO,line width=1.5pt] (0,0) -- (2,0.5) -- (2.1,0.5);
+      \draw[usachR,densely dashed,line width=.8pt] (0.462,0) -- (0.462,2.6);
+      \fill[usachT] (0.462,1.154) circle (1.7pt);
+      \fill[azulP] (0.462,0.231) circle (1.7pt);
+      \fill[usachO] (0.462,0.115) circle (1.7pt);
+      \node[usachR,anchor=south west,align=left] at (0.47,1.75) {$\Delta P_a=1{,}5$ kW\\ $\lambda_a=0{,}46$};
+      \node[usachT,anchor=south] at (1.55,2.52) {MR$_1$};
+      \node[azulP,anchor=south] at (1.55,0.52) {MR$_2$};
+      \node[usachO!85!black,anchor=north] at (1.55,0.36) {MR$_3$ (EV, $w_3=2$)};
+    \end{tikzpicture}\\[2pt]
+    \raggedright
+    {\fontsize{7}{8.4}\selectfont MR$_1$ y MR$_2$ agotan su margen juntas en $\lambda_a=1$; MR$_3$ sigue hasta $\lambda_a=2$.\par}
+  \end{columns}
+\end{frame}
+
+% =====================================================================
+%  9 — VARIABLES (11)
+% =====================================================================
+\etapa{3}
+\begin{frame}{Las 11 variables del lazo rápido: 4 de red, 4 de IC, 3 sin unidad}
+  \vspace{-0.30cm}
+  \begin{tikzpicture}\node[kc=cS,text width=12.25cm,font=\fontsize{7.4}{9.0}\selectfont]{%
+    \renewcommand{\arraystretch}{1.22}%
+    \begin{tabular}{@{}>{\centering}p{1.2cm}p{3.9cm}>{\centering}p{0.8cm}>{\centering}p{0.6cm}p{4.0cm}@{}}
+      \textcolor{usachTd}{\textbf{Símbolo}} & \textcolor{usachTd}{\textbf{Qué es}} & \textcolor{usachTd}{\textbf{Unidad}} & \textcolor{usachTd}{\textbf{Tipo}} & \textcolor{usachTd}{\textbf{Por qué está}}\tabularnewline\hline
+      $P_\phi$ & potencia de la fase en cabecera & kW & M & lo único que el lazo mide\tabularnewline
+      $\bar P$ & promedio de las tres fases & kW & C & la referencia común\tabularnewline
+      $e_\phi$ & error de la fase, $P_\phi-\bar P$ & kW & C & entrada del PI\tabularnewline
+      $\Delta P_\phi$ & corrección pedida a la fase & kW & C & salida del PI: cuánto\tabularnewline
+      $\Pz{k}$ & plan propio del IC$_k$ & kW & E & punto de operación del IC\tabularnewline
+      $\Pu{k}$, $\Pd{k}$ & margen del IC$_k$ para entregar y para tomar & kW & E & límite de IC y BESS, en potencia\tabularnewline
+      $\Pu{\phi}$, $\Pd{\phi}$ & suma de márgenes de los IC de la fase & kW & C & banda del PI\tabularnewline
+      $\dP{k}$ & aporte pedido al IC$_k$ & kW & C & quién entrega la corrección\tabularnewline
+      $w_k$ & peso de la MR, 1 por defecto & -- & D & preferencia declarada (EV)\tabularnewline
+      $u_k$ & utilización del IC$_k$, $\dP{k}/\Pm{k}$ & -- & C & qué tan cerca está de su límite\tabularnewline
+      $\lambda_\phi$ & costo marginal de la fase & -- & C & el valor común; resumen hacia arriba\tabularnewline
+    \end{tabular}\\[3pt]
+    {\color{grisM}M: medida \textperiodcentered{} E: la informa la MR \textperiodcentered{} D: de diseño \textperiodcentered{} C: la calcula el lazo. Signo de toda potencia de IC: $+$ entrega a la red, $-$ toma de la red.}};\end{tikzpicture}
+\end{frame}
+
+% =====================================================================
+%  10 — ANALOGÍA DE FUERZAS: UN COSTO MARGINAL ÚNICO = UNA FUERZA COMÚN
+% =====================================================================
+\etapa{4}
+\begin{frame}{Costo marginal único por fase: la misma fuerza para todas}
+  \vspace{-0.25cm}
+  \begin{columns}[T,onlytextwidth]
+    \column{.53\textwidth}
+    \centering
+    \begin{tikzpicture}[x=1cm,y=1cm,
+        spr/.style={decorate,decoration={coil,aspect=0.45,segment length=1.7mm,amplitude=1.7mm,pre length=1.5mm,post length=1.5mm},line width=.9pt},
+        blk/.style={draw=grisM,fill=gray!15,line width=.7pt,minimum width=0.24cm,minimum height=0.6cm,inner sep=0pt}]
+      % pared
+      \draw[line width=1.6pt] (0,-0.55) -- (0,0.55);
+      \foreach \y in {-0.45,-0.2,0.05,0.3}{\draw[gray!70] (0,\y) -- (-0.18,\y-0.15);}
+      % tres resortes en serie
+      \draw[spr,usachT] (0,0) -- (3.0,0);
+      \node[blk] at (3.12,0) {};
+      \draw[spr,azulP] (3.24,0) -- (4.45,0);
+      \node[blk] at (4.57,0) {};
+      \draw[spr,usachO] (4.69,0) -- (5.55,0);
+      \node[blk] at (5.67,0) {};
+      % fuerza
+      \draw[usachR,-{Latex[length=2.4mm]},line width=1.4pt] (5.8,0) -- (6.6,0) node[above left,font=\footnotesize] {$\lambda_\phi$};
+      % rótulos
+      \node[usachT,font=\scriptsize,above] at (1.5,0.25) {MR$_1$: blanda};
+      \node[azulP,font=\scriptsize,above] at (3.85,0.25) {MR$_2$};
+      \node[usachO!85!black,font=\scriptsize,above] at (5.12,0.25) {MR$_3$};
+      % llaves
+      \draw[decorate,decoration={brace,mirror,amplitude=4pt},grisM] (0.05,-0.45) -- (3.0,-0.45) node[midway,below=4pt,font=\scriptsize] {$\dP{1}$};
+      \draw[decorate,decoration={brace,mirror,amplitude=4pt},grisM] (3.24,-0.45) -- (4.45,-0.45) node[midway,below=4pt,font=\scriptsize] {$\dP{2}$};
+      \draw[decorate,decoration={brace,mirror,amplitude=4pt},grisM] (4.69,-0.45) -- (5.55,-0.45) node[midway,below=4pt,font=\scriptsize] {$\dP{3}$};
+      \draw[decorate,decoration={brace,mirror,amplitude=5pt},verdeL,line width=.8pt] (0.05,-1.15) -- (5.55,-1.15) node[midway,below=5pt,font=\scriptsize] {$\sum_k\dP{k}=\Delta P_\phi$};
+    \end{tikzpicture}\\[6pt]
+    \raggedright
+    \begin{tikzpicture}\node[kg=cL,text width=6.3cm]{%
+      \kt{verdeL}{Lectura}\\[2pt]
+      Resortes en serie: todos sienten la \textbf{misma fuerza} $\lambda_\phi$ y cada uno se estira según su blandura. El que tiene más margen es más blando y aporta más.};\end{tikzpicture}
+
+    \column{.44\textwidth}
+    \begin{tikzpicture}\node[kc=cS,text width=5.2cm,font=\fontsize{7.4}{9.2}\selectfont]{%
+      \renewcommand{\arraystretch}{1.3}%
+      \begin{tabular}{@{}p{2.3cm}p{2.45cm}@{}}
+        \textcolor{usachTd}{\textbf{Reparto}} & \textcolor{usachTd}{\textbf{Resorte}}\\\hline
+        $\tfrac12\,(w_k/\Pm{k})\,\dP{k}^2$ & energía elástica\\
+        $w_k/\Pm{k}$ & rigidez\\
+        $\dP{k}$ & estiramiento\\
+        $\lambda_\phi$ & fuerza, igual en todos\\
+        $\Pm{k}$ & tope del resorte\\
+        $\sum_k\dP{k}=\Delta P_\phi$ & largo total impuesto\\
+      \end{tabular}};\end{tikzpicture}\\[8pt]
+    \begin{tikzpicture}\node[kg=cT,text width=5.2cm]{%
+      \kt{cT!85!black}{Lo que la analogía no tiene}\\[2pt]
+      Los resortes no saben \emph{dónde} están colgados. La red sí: pérdidas, tensión y neutro dependen de la ubicación. Eso es lo que sigue.};\end{tikzpicture}
+  \end{columns}
+\end{frame}
+
+% =====================================================================
+%  11 — DIAGRAMA DE INTERACCIONES FÍSICAS (ACUERDO 3)
+% =====================================================================
+\etapa{4}
+\begin{frame}{Qué ocurre en la red cuando todas comparten $\lambda_a$}
+  \vspace{-0.30cm}
+  \centering
+  \resizebox{12.4cm}{!}{%
+  \begin{tikzpicture}[x=1cm,y=1cm,
+      ln/.style={line width=1.4pt},
+      icb/.style={draw=azulP,line width=1pt,fill=white,rounded corners=2pt,minimum width=1.3cm,minimum height=0.8cm,font=\footnotesize,align=center,inner sep=2pt},
+      mrb/.style={draw=usachT,line width=1pt,fill=usachT!6,rounded corners=2pt,text width=2.3cm,minimum height=0.8cm,font=\scriptsize,align=center},
+      bx/.style={draw=#1,line width=1pt,fill=white,rounded corners=2pt,align=center,font=\footnotesize,inner sep=3pt},
+      mk/.style={circle,fill=usachR,text=white,font=\scriptsize\bfseries,inner sep=0pt,minimum size=0.42cm},
+      lb/.style={font=\scriptsize,text=usachR!80!black,anchor=west,inner sep=1pt}]
+
+    % red: transformador, barra y cuatro conductores
+    \draw[line width=1pt] (0.55,2.5) circle (0.42);
+    \draw[line width=1pt] (1.0,2.5) circle (0.42);
+    \node[font=\scriptsize,text=grisM] at (0.78,1.75) {MT/BT};
+    \draw[line width=2pt] (1.45,1.45) -- (1.45,3.55);
+    \draw[ln,usachT] (1.45,3.4) -- (16.2,3.4) node[right,font=\small] {$a$};
+    \draw[ln,gray!55] (1.45,2.8) -- (16.2,2.8) node[right,font=\small,text=grisM] {$b$};
+    \draw[ln,gray!55] (1.45,2.2) -- (16.2,2.2) node[right,font=\small,text=grisM] {$c$};
+    \draw[ln,gray!55,dashed] (1.45,1.6) -- (16.2,1.6) node[right,font=\small,text=grisM] {$n$};
+
+    % medición en cabecera y lazo de la fase a
+    \foreach \y in {3.4,2.8,2.2}{\fill[black] (2.2,\y) circle (1.6pt);}
+    \node[bx=grisM,text width=3.0cm] (med) at (3.4,4.75) {\textbf{Cabecera}\\ $P_a,\ P_b,\ P_c$\\ \textcolor{usachR}{$\sum_\phi e_\phi=0$}};
+    \draw[-{Latex[length=2mm]},grisM,line width=.8pt] (2.2,3.45) -- (2.2,4.2);
+    \node[bx=verdeL,text width=3.0cm] (lazo) at (3.4,6.75) {\textbf{Lazo rápido, fase $a$}\\ PI $\to\Delta P_a$\\ $w_k\,u_k=\lambda_a$};
+    \draw[fin] (med) -- (lazo);
+
+    % dos Micro-redes de la fase a: una cerca y otra al final
+    \node[icb] (ic1) at (6.6,4.75) {IC$_1$\\[-2pt]{\tiny $a$--$n$}};
+    \node[mrb] (mr1) at (9.1,4.75) {\textbf{Micro-red DC 1}\\ BESS · FV · carga};
+    \node[icb] (ic2) at (12.0,4.75) {IC$_2$\\[-2pt]{\tiny $a$--$n$}};
+    \node[mrb] (mr2) at (14.5,4.75) {\textbf{Micro-red DC 2}\\ BESS · FV · carga};
+    \draw[usachT,line width=1pt] (ic1.south) -- (6.6,3.4); \fill[usachT] (6.6,3.4) circle (2pt);
+    \draw[usachT,line width=1pt] (ic2.south) -- (12.0,3.4); \fill[usachT] (12.0,3.4) circle (2pt);
+    \draw[usachT,line width=1.8pt] (ic1.east) -- (mr1.west);
+    \draw[usachT,line width=1.8pt] (ic2.east) -- (mr2.west);
+    \node[font=\scriptsize,text=grisM,anchor=north] at (6.6,3.32) {cerca};
+    \node[font=\scriptsize,text=grisM,anchor=north] at (12.0,3.32) {al final};
+
+    % comunicación del lazo
+    \draw[verdeL,line width=1pt,dashed] (lazo.east) -- (12.0,6.75);
+    \draw[verdeL,-{Latex[length=2mm]},line width=1pt,dashed] (6.6,6.75) -- (ic1.north);
+    \draw[verdeL,-{Latex[length=2mm]},line width=1pt,dashed] (12.0,6.75) -- (ic2.north);
+    \node[font=\scriptsize,text=verdeL,above] at (9.3,6.78) {$\downarrow\ \dP{k}=\lambda_a\,\Pu{k}/w_k$ \qquad $\uparrow\ \Pm{k},\ w_k$};
+
+    % 1 pérdidas
+    \node[mk] at (3.0,3.4) {1};
+    \node[lb] at (3.25,3.78) {pérdidas: llega $\eta_k\dP{k}$};
+    % 2 tensión local
+    \node[mk] at (12.6,3.4) {2};
+    \node[lb] at (12.85,3.78) {sube $V$: $\Delta V_2\approx R_2\,\dP{2}/V$};
+    % 3 neutro
+    \node[mk] (m3) at (9.0,1.6) {3};
+    \draw[usachR,-{Latex[length=1.6mm]},line width=.8pt] (m3.north) to[bend left=25] (9.7,2.2);
+    \draw[usachR,-{Latex[length=1.6mm]},line width=.8pt] (m3.north east) to[bend left=35] (10.3,2.8);
+    \node[lb] at (7.2,1.15) {$I_n\to V_n$: cambian $V_{bn}$, $V_{cn}$ y la carga de $b$ y $c$};
+    % 4 promedio común
+    \node[mk] at (med.north west) {4};
+    % 5 rizado 2 omega
+    \node[mk] at (7.52,5.4) {5};
+    \node[lb] at (7.77,5.45) {rizado $2\omega$ en $V_{dc,1}$};
+    % 6 energía
+    \node[mk] at (12.95,5.5) {6};
+    \node[lb] at (13.2,5.55) {la BESS sostiene $\dP{2}$};
+    % 7 interacción entre IC
+    \node[mk] at (10.85,4.75) {7};
+    \node[lb] at (8.7,3.95) {PLL y armónicos entre IC};
+
+    \node[font=\scriptsize,text=grisM] at (8.8,0.7) {Las fases $b$ y $c$ tienen el mismo esquema (no dibujado). Los números se explican en la lámina siguiente.};
+  \end{tikzpicture}}
+\end{frame}
+
+% =====================================================================
+%  12 — TABLA DE FENÓMENOS CON LITERATURA
+% =====================================================================
+\etapa{4}
+\begin{frame}{Siete fenómenos físicos y qué le hacen al $\lambda_\phi$ único}
+  \vspace{-0.32cm}
+  \begin{tikzpicture}\node[kc=cS,text width=12.25cm,font=\fontsize{6.9}{8.3}\selectfont]{%
+    \renewcommand{\arraystretch}{1.2}\setlength{\tabcolsep}{3pt}%
+    \begin{tabular}{@{}>{\bfseries\color{usachR}}p{0.2cm}p{2.2cm}p{4.6cm}p{1.25cm}p{2.9cm}@{}}
+      & \textcolor{usachTd}{\textbf{Fenómeno}} & \textcolor{usachTd}{\textbf{Efecto sobre el reparto con $\lambda_\phi$ único}} & \textcolor{usachTd}{\textbf{Gravedad*}} & \textcolor{usachTd}{\textbf{Respaldo}}\\\hline
+      1 & pérdidas en el alimentador & a cabecera llega $\eta_k\dP{k}$, con $\eta_k$ que depende de la ubicación; $\lambda$ igual en la inyección no es igual en cabecera & baja & Binetti et al. 2014 (factores de penalización)\\
+      2 & subida de tensión local & en BT manda $R$: la MR al final sube más su tensión con el mismo $u_k$ & \textbf{alta} & Tonkoski et al. 2011; Latif et al. 2016\\
+      3 & acople por el neutro & $\Delta P_a$ cambia $I_n$ y $V_n$; eso cambia $V_{bn}$, $V_{cn}$ y la potencia de las cargas de $b$ y $c$ & media & Pinthurat y Hredzak 2020\\
+      4 & promedio común $\bar P$ & $\sum_\phi e_\phi=0$: los tres PI se acoplan y la suma $\sum_\phi\Delta P_\phi$ queda sin regular & \textbf{alta} & propio (hallazgo del 27-nov)\\
+      5 & rizado a $2\omega$ & cada IC monofásico entrega $p=P(1-\cos2\omega t)$; sin barra DC común no se cancela entre fases & media & Wang et al., TPEL 2020\\
+      6 & energía de la BESS & ante desbalance sostenido, las BESS de una fase descargan y las de otra cargan sin fin & \textbf{alta} & Hashmi et al. 2020\\
+      7 & IC en paralelo & interacciones de PLL y resonancias; no las causa $\lambda$, pero comparten la fase & media & Wang y Blaabjerg, TSG 2019\\
+    \end{tabular}\\[3pt]
+    {\color{grisM}* Gravedad \emph{inferida} del análisis de circuito, no medida. Se verifica en PLECS con el modelo de 2 MR por fase.}};\end{tikzpicture}
+\end{frame}
+
+% =====================================================================
+%  13 — LÍMITES MATEMÁTICOS
+% =====================================================================
+\etapa{4}
+\begin{frame}{Límites matemáticos del costo marginal único}
+  \vspace{-0.25cm}
+  \begin{columns}[T,onlytextwidth]
+    \column{.49\textwidth}
+    \begin{tikzpicture}\node[kc=usachR,text width=5.85cm]{%
+      \kt{usachR}{A. Modo común sin regular (fenómeno 4)}\\[3pt]
+      Con PI iguales y sin saturación: $\sum_\phi\Delta P_\phi=K_i\sum_\phi x_\phi=$ cte.\\
+      Si una fase satura, su integrador se congela y la suma deriva: las otras fases cargan o descargan en neto.\\[2pt]
+      \textbf{Decisión:} fijar $\sum_\phi\Delta P_\phi=0$ o aceptarlo (anexo C).};\end{tikzpicture}\\[5pt]
+    \begin{tikzpicture}\node[kc=cS,text width=5.85cm]{%
+      \kt{usachTd}{B. El $\lambda$ único no ve la ubicación (1 y 2)}\\[3pt]
+      El óptimo exacto con pérdidas sería $w_k u_k=\lambda_\phi\,\eta_k$. Como $\eta_k\approx1$, el error es pequeño y el integrador del PI lo absorbe.\\
+      La tensión no se absorbe: hay que acotarla en $\Pu{k}$.};\end{tikzpicture}
+
+    \column{.49\textwidth}
+    \begin{tikzpicture}\node[kc=cT,text width=5.85cm]{%
+      \kt{cT!85!black}{C. Sin energía, sin garantía de duración (6)}\\[3pt]
+      Con el acuerdo 2 ya no se demuestra que ninguna MR se vacía. La MR lo evita bajando $P^{+}_{\mathrm{BESS},k}$ cerca del piso; el desbalance sostenido pasa al terciario.};\end{tikzpicture}\\[5pt]
+    \begin{tikzpicture}\node[kc=cP,text width=5.85cm]{%
+      \kt{cP}{D. Saltos por cambios de margen}\\[3pt]
+      $\dP{k}$ es continua en $\Pm{k}$, pero si una nube o el piso de SoC bajan $\Pm{k}$ de golpe, las demás reciben el traspaso en el mismo paso. Basta limitar la rampa del margen informado.};\end{tikzpicture}\\[5pt]
+    \begin{tikzpicture}\node[kc=grisM,text width=5.85cm]{%
+      \kt{grisM}{E. Igualar $P$ no anula $I_n$}\\[3pt]
+      Con $Q$ desigual o armónicos triples, $I_n\neq0$ aunque $P_a=P_b=P_c$. Es un límite del objetivo, no del reparto.};\end{tikzpicture}
+  \end{columns}
+\end{frame}
+
+% =====================================================================
+%  14 — VEREDICTO DE VIABILIDAD
+% =====================================================================
+\etapa{4}
+\begin{frame}{¿Es físicamente viable? Sí, con tres condiciones}
+  \vspace{-0.25cm}
+  \begin{columns}[T,onlytextwidth]
+    \column{.325\textwidth}
+    \begin{tikzpicture}\node[kg=cL,text width=3.75cm,minimum height=4.1cm]{%
+      \kt{verdeL}{Demostrado}\\[3pt]
+      La suma de aportes es exactamente $\Delta P_\phi$.\\[2pt]
+      Solución única y continua.\\[2pt]
+      Nadie supera su margen de potencia.\\[2pt]
+      Cálculo en microsegundos.};\end{tikzpicture}
+    \column{.325\textwidth}
+    \begin{tikzpicture}\node[kg=cT,text width=3.75cm,minimum height=4.1cm]{%
+      \kt{cT!85!black}{Viable si}\\[3pt]
+      \textbf{1.} $\Pu{k}$ incluye un límite de tensión local (volt-watt).\\[2pt]
+      \textbf{2.} Se decide qué hacer con $\sum_\phi\Delta P_\phi$.\\[2pt]
+      \textbf{3.} El desbalance sostenido lo absorbe el terciario.};\end{tikzpicture}
+    \column{.325\textwidth}
+    \begin{tikzpicture}\node[kg=grisM,text width=3.75cm,minimum height=4.1cm]{%
+      \kt{grisM}{Falta medir en PLECS}\\[3pt]
+      MR al final del alimentador: $\Delta V$.\\[2pt]
+      Magnitud del acople por neutro.\\[2pt]
+      Una fase saturada: deriva de la suma.\\[2pt]
+      Caída brusca de $\Pm{k}$.\\[2pt]
+      Rizado en $V_{dc,k}$.};\end{tikzpicture}
+  \end{columns}
+  \vspace{8pt}
+  \begin{tikzpicture}\node[kg=cS,text width=12.25cm]{%
+    \kt{usachTd}{En una frase}\\[2pt]
+    El $\lambda_\phi$ único es un buen reparto de \emph{potencia} en la escala de segundos; no ve la ubicación ni la energía, y esas dos cosas se resuelven con cotas locales y con el terciario.};\end{tikzpicture}
+\end{frame}
+
+% =====================================================================
+%  15 — ÍNDICE DE LA TESIS (ACUERDO 4)
+% =====================================================================
+\etapa{5}
+\begin{frame}{Propuesta de índice de la tesis}
+  \vspace{-0.30cm}
+  \begin{columns}[T,onlytextwidth]
+    \column{.49\textwidth}
+    \begin{tikzpicture}\node[kc=cS,text width=5.9cm,font=\fontsize{7.2}{8.8}\selectfont]{%
+      \kt{usachTd}{1. Introducción}\\ motivación; problema; hipótesis; objetivos; aportes; alcance\\[3pt]
+      \kt{usachTd}{2. Estado del arte}\\ desbalance en BT; Micro-redes híbridas e IC; almacenamiento monofásico para balance; despacho por costo incremental; brecha\\[3pt]
+      \kt{usachTd}{3. Sistema en estudio y modelo}\\ red trifásica de cuatro hilos; IC monofásicos por fase; Micro-redes DC con referencias independientes; métricas ($I_n$, VUF, CUF, THD)\\[3pt]
+      \kt{usachTd}{4. Arquitectura jerárquica de control}\\ primario; secundario; lazo rápido; interfaz con el terciario\\[3pt]
+      \kt{usachTd}{5. Lazo rápido de balance de fases}\\ medición y error; PI con anti-windup; margen $\Pm{k}$; reparto por igual costo marginal; propiedades};\end{tikzpicture}
+    \column{.49\textwidth}
+    \begin{tikzpicture}\node[kc=cL,text width=5.9cm,font=\fontsize{7.2}{8.8}\selectfont]{%
+      \kt{verdeL}{6. Límites físicos del reparto}\\ pérdidas; tensión; neutro; modo común; rizado $2\omega$; energía\\[3pt]
+      \kt{verdeL}{7. Validación en PLECS}\\ casos: equilibrado; carga y FV desiguales; EV; saturación de una fase; MR al final; pérdida de recurso\\[3pt]
+      \kt{verdeL}{8. Discusión}\\ comparación con otras reglas de reparto; sensibilidad a $w_k$\\[3pt]
+      \kt{verdeL}{9. Conclusiones y trabajo futuro}\\ terciario energético; consenso entre IC\\[3pt]
+      \kt{grisM}{Anexos}\\ KKT y cálculo de $\lambda_\phi$; pérdidas y modo común; parámetros del modelo};\end{tikzpicture}\\[6pt]
+    {\fontsize{7}{8.4}\selectfont\color{grisM}El capítulo 6 es nuevo: sale del acuerdo 3 y es un aporte en sí mismo.\par}
+  \end{columns}
+\end{frame}
+
+% =====================================================================
+%  16 — DECISIONES
+% =====================================================================
+\etapa{5}
+\begin{frame}{Decisiones que necesito cotejar}
+  \vspace{-0.25cm}
+  \begin{tikzpicture}\node[kg=cS,text width=12.25cm]{%
+    \renewcommand{\arraystretch}{1.34}%
+    \begin{tabular}{@{}>{\bfseries}p{2.9cm}p{5.3cm}p{3.2cm}@{}}
+      \textcolor{usachTd}{Decisión} & \textcolor{usachTd}{\textbf{Propuesta}} & \textcolor{usachTd}{\textbf{Reemplaza}}\\\hline
+      1. Notación & regla $P$ + dónde + cuál; 11 símbolos & 18 símbolos (v5)\\
+      2. Cota del reparto & $\Pu{k}=\min(S_{\ICs,k}-\Pz{k},\,P^{+}_{\mathrm{BESS},k})$, en kW & $F_k=\min(\Pi_k,W_k/\Theta)$\\
+      3. Tensión & reducir $\Pu{k}$ si $V_k$ se acerca a su límite & nuevo\\
+      4. Modo común & $\sum_\phi\Delta P_\phi=0$, o permitir intercambio neto & implícito\\
+      5. Índice & nueve capítulos; el 6 es nuevo & ---\\
+    \end{tabular}};\end{tikzpicture}\\[10pt]
+  \begin{tikzpicture}\node[kg=cL,text width=12.25cm]{%
+    \kt{verdeL}{Próximo paso}\\[2pt]
+    Medir en PLECS (modelo de 2 MR por fase) los fenómenos 2, 3, 4 y 5 para pasar su gravedad de inferida a medida.};\end{tikzpicture}
+\end{frame}
+
+% =====================================================================
+%  ANEXO
+% =====================================================================
+\etapa{0}
+\begin{frame}
+  \vfill
+  \centering
+  {\Huge\color{usachT} Anexo}\\[10pt]
+  {\large\color{grisM} A. Condiciones KKT y cálculo de $\lambda_\phi$}\\[4pt]
+  {\large\color{grisM} B. Pérdidas, tensión y neutro: las expresiones}\\[4pt]
+  {\large\color{grisM} C. El modo común de los tres PI}\\[4pt]
+  {\large\color{grisM} D. Referencias}
+  \vfill
+\end{frame}
+
+% ---------------------------------------------------------------------
+%  A — KKT
+% ---------------------------------------------------------------------
+\begin{frame}{A \; Condiciones KKT y cálculo de $\lambda_\phi$}
+  \vspace{-0.30cm}
+  \begin{columns}[T,onlytextwidth]
+    \column{.52\textwidth}
+    \begin{tikzpicture}\node[kc=cS,text width=6.2cm]{%
+      \kt{usachTd}{Lagrangiano (entregar; tomar es simétrico)}\\[4pt]
+      \hspace*{2pt}$\mathcal L=\sum_k\tfrac12c_k\dP{k}^2-\lambda\big(\sum_k\dP{k}-\Delta P_\phi\big)$\\
+      \hspace*{22pt}$+\sum_k\mu^{+}_k(\dP{k}-\Pu{k})+\sum_k\mu^{-}_k(-\Pd{k}-\dP{k})$\\[4pt]
+      con $c_k=w_k/\Pm{k}$ (margen de la dirección pedida).\\[4pt]
+      Estacionariedad: $c_k\dP{k}-\lambda+\mu^{+}_k-\mu^{-}_k=0$.\\
+      Holgura complementaria: $\mu^{\pm}_k\ge0$, activo solo en su cota.\\[4pt]
+      Sin cota activa: $c_k\dP{k}=\lambda\iff w_ku_k=\lambda$.\\
+      Juntando: $\dP{k}(\lambda)=\mathrm{sat}_{[-\Pd{k},\Pu{k}]}(\lambda\,\Pm{k}/w_k)$.};\end{tikzpicture}
+
+    \column{.46\textwidth}
+    \begin{tikzpicture}\node[kc=cL,text width=5.5cm]{%
+      \kt{verdeL}{Cómo se encuentra $\lambda_\phi$}\\[4pt]
+      $g(\lambda)=\sum_k\dP{k}(\lambda)$ es continua, no decreciente y lineal por tramos.\\[4pt]
+      \textbf{Exacta por tramos}, con $\mathcal S$ las que agotaron su margen:\\[3pt]
+      \hspace*{4pt}$\lambda_\phi=\dfrac{\Delta P_\phi-\sum_{k\in\mathcal S}\Pm{k}}{\sum_{k\notin\mathcal S}\Pm{k}/w_k}$\\[4pt]
+      \textbf{Bisección} en $[0,\max_kw_k]$: 30 iteraciones.};\end{tikzpicture}\\[8pt]
+    \begin{tikzpicture}\node[kc=grisM,text width=5.5cm]{%
+      \kt{grisM}{Precio de agotamiento}\\[3pt]
+      $\bar\lambda_k=c_k\Pm{k}=w_k$: no depende del margen. Con $w_k=1$, todas agotan su margen a la vez en $\lambda_\phi=1$.};\end{tikzpicture}
+  \end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------------
+%  B — PÉRDIDAS, TENSIÓN Y NEUTRO
+% ---------------------------------------------------------------------
+\begin{frame}{B \; Pérdidas, tensión y neutro: las expresiones}
+  \vspace{-0.30cm}
+  \begin{columns}[T,onlytextwidth]
+    \column{.49\textwidth}
+    \begin{tikzpicture}\node[kc=cS,text width=5.9cm]{%
+      \kt{usachTd}{1. Pérdidas: factor de llegada $\eta_k$}\\[3pt]
+      $P_a=D_a-\sum_k\dP{k}+L_a(\Delta P)$\\[2pt]
+      $\eta_k=-\dfrac{\partial P_a}{\partial\dP{k}}=1-\dfrac{\partial L_a}{\partial\dP{k}}\approx1+\dfrac{2R_kP_{\ell,k}}{V^2}$\\[3pt]
+      $R_k$: resistencia del lazo fase--neutro hasta $k$; $P_{\ell,k}$: flujo hacia $k$. Con 3\,\% de pérdidas, $\eta_k\approx1{,}06$.\\[2pt]
+      El PI ve una ganancia $g=\sum_k\eta_k\,\dP{k}/\Delta P_a$, cercana a 1.};\end{tikzpicture}\\[6pt]
+    \begin{tikzpicture}\node[kc=cT,text width=5.9cm]{%
+      \kt{cT!85!black}{2. Tensión local}\\[3pt]
+      Con $Q_k=0$: $\Delta V_k\approx\dfrac{1}{V}\sum_jR_{kj}\,\dP{j}$,\\
+      $R_{kj}$: resistencia del tramo común entre $k$ y $j$. Mayor al final del alimentador.};\end{tikzpicture}
+
+    \column{.49\textwidth}
+    \begin{tikzpicture}\node[kc=grisM,text width=5.9cm]{%
+      \kt{grisM}{3. Neutro}\\[3pt]
+      $\underline I_n=\underline I_a+\underline I_b+\underline I_c$, \quad $\underline V_n\approx\underline Z_n\,\underline I_n$\\[2pt]
+      $\underline V_{bn}=\underline V_b-\underline V_n$: depende de $\Delta P_a$.\\[3pt]
+      Con cargas de impedancia constante, $\Delta P_b\approx2P_b\,\Delta|V_{bn}|/V$. Las plantas de las tres fases quedan acopladas:\\[2pt]
+      \hspace*{4pt}$\begin{bmatrix}P_a\\P_b\\P_c\end{bmatrix}=D-G\begin{bmatrix}\Delta P_a\\\Delta P_b\\\Delta P_c\end{bmatrix},\quad G=I+\text{(fuera de la diagonal)}$\\[3pt]
+      El acople se achica a medida que $I_n$ baja.};\end{tikzpicture}\\[6pt]
+    {\fontsize{7}{8.4}\selectfont\color{grisM}Expresiones linealizadas de circuito, válidas para variaciones pequeñas. Su magnitud real se mide en PLECS.\par}
+  \end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------------
+%  C — MODO COMÚN
+% ---------------------------------------------------------------------
+\begin{frame}{C \; El modo común de los tres PI}
+  \vspace{-0.30cm}
+  \begin{columns}[T,onlytextwidth]
+    \column{.49\textwidth}
+    \begin{tikzpicture}\node[kc=cS,text width=5.9cm]{%
+      \kt{usachTd}{Sin saturación}\\[3pt]
+      $e_\phi=P_\phi-\bar P\ \Rightarrow\ \sum_\phi e_\phi=0$.\\
+      PI: $\Delta P_\phi=K_pe_\phi+K_ix_\phi$, \ $\dot x_\phi=e_\phi$.\\[3pt]
+      $\sum_\phi\dot x_\phi=0\ \Rightarrow\ \sum_\phi\Delta P_\phi=K_i\sum_\phi x_\phi(0)$.\\[3pt]
+      La suma no se regula: la fija la condición inicial. Con $x_\phi(0)=0$ queda en 0.};\end{tikzpicture}\\[6pt]
+    \begin{tikzpicture}\node[kc=usachR,text width=5.9cm]{%
+      \kt{usachR}{Con la fase $a$ saturada}\\[3pt]
+      Anti-windup: $\dot x_a=0$. Entonces\\
+      $\sum_\phi\dot x_\phi=e_b+e_c=-e_a\neq0$.\\[3pt]
+      Si $a$ sigue sobre el promedio ($e_a>0$), la suma baja: las MR de $b$ y $c$ absorben más y la cabecera importa más en neto.};\end{tikzpicture}
+
+    \column{.49\textwidth}
+    \begin{tikzpicture}\node[kc=cL,text width=5.9cm]{%
+      \kt{verdeL}{Dos opciones}\\[3pt]
+      \textbf{Neutra}: proyectar para que $\sum_\phi\Delta P_\phi=0$. Solo se mueve potencia entre fases a través de las BESS; el balance queda parcial cuando una fase satura.\\[4pt]
+      \textbf{Libre}: aceptar la deriva. Se sigue igualando, pero subiendo las fases livianas: las MR de $b$ y $c$ cargan desde la red.};\end{tikzpicture}\\[6pt]
+    \begin{tikzpicture}\node[kc=cT,text width=5.9cm]{%
+      \kt{cT!85!black}{Desbalance sostenido}\\[3pt]
+      En la opción neutra, si $D_a-\bar D=d$ dura, las BESS de $a$ descargan a razón $d$ y las de otra fase cargan. El tiempo hasta agotar el margen es del orden de la energía útil dividida por $d$: la escala del terciario.};\end{tikzpicture}
+  \end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------------
+%  D — REFERENCIAS
+% ---------------------------------------------------------------------
+\begin{frame}{D \; Referencias de los fenómenos físicos}
+  \vspace{-0.30cm}
+  \begin{tikzpicture}\node[kc=cS,text width=12.25cm,font=\fontsize{7.2}{9.0}\selectfont]{%
+    [1] R. Tonkoski, L. A. C. Lopes, T. H. M. El-Fouly, ``Coordinated active power curtailment of grid connected PV inverters for overvoltage prevention,'' \emph{IEEE Trans. Sustain. Energy}, vol. 2, no. 2, pp. 139--147, 2011.\\[2pt]
+    [2] A. Latif, W. Gawlik, P. Palensky, ``Quantification and mitigation of unfairness in active power curtailment of rooftop photovoltaic systems using sensitivity based coordinated control,'' \emph{Energies}, vol. 9, no. 6, 436, 2016.\\[2pt]
+    [3] G. Binetti, A. Davoudi, F. L. Lewis, D. Naso, B. Turchiano, ``Distributed consensus-based economic dispatch with transmission losses,'' \emph{IEEE Trans. Power Syst.}, vol. 29, no. 4, pp. 1711--1720, 2014.\\[2pt]
+    [4] W. Pinthurat, B. Hredzak, ``Dynamic power balancing algorithm for single-phase energy storage systems in LV distribution network with unbalanced PV systems distribution,'' arXiv:2011.06181, 2020 (preprint).\\[2pt]
+    [5] M. U. Hashmi et al., almacenamiento para balance de fases en un alimentador de BT, arXiv:2002.04177, 2020 (preprint; título exacto por confirmar).\\[2pt]
+    [6] X. Wang, F. Blaabjerg, ``Harmonic stability in power electronic-based power systems: concept, modeling, and analysis,'' \emph{IEEE Trans. Smart Grid}, vol. 10, no. 3, 2019.\\[2pt]
+    [7] H. Wang, H. Wang, G. Zhu, F. Blaabjerg, ``An overview of capacitive DC-links: topology derivation and scalability analysis,'' \emph{IEEE Trans. Power Electron.}, 2020.\\[2pt]
+    [8] Z. Zhang, M.-Y. Chow, ``Convergence analysis of the incremental cost consensus algorithm under different communication network topologies in a smart grid,'' \emph{IEEE Trans. Power Syst.}, vol. 27, no. 4, pp. 1761--1768, 2012.\\[4pt]
+    {\color{grisM}[1], [2], [6] y [7]: verificados solo en resumen y metadatos; leer antes de citar en la tesis. [4] y [5]: leídos (1-dic).}};\end{tikzpicture}
+\end{frame}
+
+\end{document}

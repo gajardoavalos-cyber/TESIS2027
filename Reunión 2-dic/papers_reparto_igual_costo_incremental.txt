@@ -1,0 +1,135 @@
+PAPERS PARA LEER - REPARTO POR IGUAL COSTO INCREMENTAL ACOTADO POR POTENCIA FIRME
+(lo que antes llamábamos "opción C" del lazo rápido)
+Preparado: 30-nov-2026, para la reunión del miércoles 2-dic-2026.
+
+Estado de cada enlace:
+  [OK]  título, revista, volumen y DOI confirmados en línea.
+  [PRE] preprint (no revisado por pares todavía).
+Los enlaces doi.org llevan a IEEE Xplore u otra editorial; con la cuenta USACH
+(proxy de la biblioteca) se descargan los PDF de IEEE.
+
+ORDEN SUGERIDO SI HAY POCO TIEMPO: 1 -> 3 -> 6 -> 4 -> 10.
+
+=====================================================================
+A. EL ORIGEN DEL CRITERIO: DESPACHO POR IGUAL COSTO INCREMENTAL
+=====================================================================
+
+1. [OK] Z. Zhang, M.-Y. Chow, "Convergence analysis of the incremental cost
+   consensus algorithm under different communication network topologies in a
+   smart grid," IEEE Trans. Power Syst., vol. 27, no. 4, pp. 1761-1768, 2012.
+   https://doi.org/10.1109/TPWRS.2012.2188912
+   Qué buscar: la condición de igual costo incremental (dC_i/dP_i = lambda),
+   costos cuadráticos y cómo los agentes llegan al mismo lambda. Es la base
+   directa de c_k * DeltaP_k = lambda_phi.
+
+2. [OK] S. Yang, S. Tan, J.-X. Xu, "Consensus based approach for economic
+   dispatch problem in a smart grid," IEEE Trans. Power Syst., vol. 28, no. 4,
+   pp. 4416-4426, 2013.
+   https://doi.org/10.1109/TPWRS.2013.2271640
+   Qué buscar: cómo se incorpora la restricción de balance (la suma debe ser la
+   demanda) con una estimación distribuida del desajuste. Es el equivalente a
+   la igualdad sum_k DeltaP_k = DeltaP_phi.
+
+3. [OK] G. Binetti, A. Davoudi, F. L. Lewis, D. Naso, B. Turchiano,
+   "Distributed consensus-based economic dispatch with transmission losses,"
+   IEEE Trans. Power Syst., vol. 29, no. 4, pp. 1711-1720, 2014.
+   https://doi.org/10.1109/TPWRS.2014.2299436
+   Qué buscar: despacho por costo incremental CON límites de cada generador
+   (el equivalente a las cotas -F_k <= DeltaP_k <= F_k). Muestra cómo se
+   comporta la solución cuando un generador satura.
+
+   Libro de referencia (no tiene enlace libre): A. J. Wood, B. F. Wollenberg,
+   G. B. Sheblé, "Power Generation, Operation and Control", 3.a ed., Wiley,
+   2014. Capítulo de despacho económico: método lambda y factores de
+   participación. Buscarlo en la biblioteca USACH.
+
+=====================================================================
+B. LA MATEMÁTICA: KKT Y LLENADO POR NIVELES (WATER-FILLING)
+=====================================================================
+
+4. [OK] S. Boyd, L. Vandenberghe, "Convex Optimization", Cambridge University
+   Press, 2004. PDF libre:
+   https://web.stanford.edu/~boyd/cvxbook/
+   Qué leer: sección 5.5 (condiciones KKT) y ejemplo 5.2 (water-filling).
+   Es exactamente la derivación de los pasos 5 y 6 de la pauta.
+
+5. [OK] D. P. Palomar, J. R. Fonollosa, "Practical algorithms for a family of
+   waterfilling solutions," IEEE Trans. Signal Process., vol. 53, no. 2,
+   pp. 686-695, 2005.
+   https://doi.org/10.1109/TSP.2004.840816
+   Qué buscar: algoritmos para encontrar el "nivel de agua" (nuestro lambda)
+   con cotas por elemento. Respalda el cálculo por bisección o exacto por
+   tramos.
+
+=====================================================================
+C. POTENCIA FIRME: LA FASE COMO BATERÍA EQUIVALENTE Y REALIZABILIDAD
+=====================================================================
+
+6. [OK] H. Hao, B. M. Sanandaji, K. Poolla, T. L. Vincent, "Aggregate
+   flexibility of thermostatically controlled loads," IEEE Trans. Power Syst.,
+   vol. 30, no. 1, pp. 189-198, 2015.
+   https://doi.org/10.1109/TPWRS.2014.2328865
+   Qué buscar: la idea de representar una flota como UNA batería equivalente
+   con límites de potencia y energía. Es la lectura de F_phi.
+
+7. [PRE] M. Elsaadany, M. R. Almassalkhi, "Making aggregations reliable:
+   realizability guarantees for battery fleets with heterogeneous power and
+   energy limits," arXiv:2606.01562, 2026.
+   https://arxiv.org/abs/2606.01562
+   Qué buscar: garantizar que lo que promete el agregado lo puede cumplir cada
+   batería cuando tienen distinta relación potencia/energía. Es justo el
+   min(Pi_k, W_k/Theta) de F_k. Preprint: citarlo como tal.
+
+8. [OK] J. Warrington, P. J. Goulart, S. Mariéthoz, M. Morari, "Policy-based
+   reserves for power systems," IEEE Trans. Power Syst., vol. 28, no. 4,
+   pp. 4427-4437, 2013.
+   Preprint libre: https://arxiv.org/abs/1212.2119
+   DOI: https://doi.org/10.1109/TPWRS.2013.2269804
+   Qué buscar: la política afín P = P* + alpha_k * DeltaP con factores de
+   participación. Conecta el alpha del 23-nov con el alpha efectivo de hoy.
+
+=====================================================================
+D. REPARTO SEGÚN SoC EN BATERÍAS DISTRIBUIDAS (CONTRASTE)
+=====================================================================
+
+9. [OK] X. Lu, K. Sun, J. M. Guerrero, J. C. Vasquez, L. Huang,
+   "State-of-charge balance using adaptive droop control for distributed
+   energy storage systems in DC microgrid applications," IEEE Trans. Ind.
+   Electron., vol. 61, no. 6, pp. 2804-2815, 2014.
+   https://doi.org/10.1109/TIE.2013.2279374
+   Copia en repositorio: https://vbn.aau.dk/ws/files/79957629/ALL_12_TIE_1989.pdf
+   Qué buscar: reparto proporcional a una potencia del SoC. Sirve para explicar
+   por qué alpha proporcional a la energía no basta: no mira la potencia del
+   convertidor.
+
+10. [OK] K. Lu, S. Dong, Y. Song, "A distributed economic power dispatch
+    strategy considering state of charge for microgrids," IEEE Access, 2025.
+    https://ieeexplore.ieee.org/document/10963348
+    Qué buscar: despacho económico distribuido con baterías donde el costo
+    depende del SoC. Es lo más cercano a c_k = (1+beta_k)/F_k en la literatura
+    reciente.
+
+=====================================================================
+E. LÍNEA DEL PROFESOR ESPINA (PARA HABLAR SU IDIOMA)
+=====================================================================
+
+11. [OK] E. Espina, R. Cárdenas-Dobson, J. W. Simpson-Porco, D. Sáez,
+    M. Kazerani, "A consensus-based secondary control strategy for hybrid
+    AC/DC microgrids with experimental validation," IEEE Trans. Power
+    Electron., vol. 36, no. 5, pp. 5971-5984, 2021.
+    https://doi.org/10.1109/TPEL.2020.3031539
+    Qué buscar: el IC como agente de consenso. Base de la extensión
+    distribuida (tercer peldaño de la escalera).
+
+12. [OK] E. Espina González, "Distributed Secondary Control of Hybrid ac/dc
+    Microgrids", tesis doctoral, University of Waterloo, 2021.
+    https://hdl.handle.net/10012/17668
+    Qué buscar: el capítulo de la estrategia secundaria que minimiza el costo
+    de operación de la Micro-red híbrida.
+
+13. [OK] E. Espina, J. Llanos, C. Burgos-Mellado, R. Cárdenas-Dobson,
+    M. Martínez-Gómez, D. Sáez, "Distributed control strategies for
+    microgrids: an overview," IEEE Access, vol. 8, pp. 193412-193448, 2020.
+    https://doi.org/10.1109/ACCESS.2020.3032378
+    Qué buscar: la sección de despacho económico distribuido; sirve de mapa
+    de la literatura.

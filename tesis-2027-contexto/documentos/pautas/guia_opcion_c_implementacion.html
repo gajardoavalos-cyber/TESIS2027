@@ -1,0 +1,412 @@
+<title>Opción C paso a paso</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Sans+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: columna de lectura ~70ch con índice lateral; código de colores de la tesis (lazo verde, primario azul, terciario naranjo). */
+:root{
+  --bg:#f7f9f7; --surface:#ffffff; --fg:#1b2420; --muted:#56635d; --line:#d7e0da;
+  --accent:#2E7D32; --accent-soft:#e5f1e6; --blue:#1F5FAF; --blue-soft:#e6eef9; --orange:#B85A00; --orange-soft:#fbeee2;
+  --ok:#2E7D32; --bad:#B3261E;
+  --f-display:"IBM Plex Sans Condensed","Arial Narrow",system-ui,sans-serif;
+  --f-body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#121715; --surface:#1a211e; --fg:#e3ebe6; --muted:#9aa9a1; --line:#2c3732;
+  --accent:#7cc47f; --accent-soft:#1f3322; --blue:#8ab4f0; --blue-soft:#1b2636; --orange:#f0a35c; --orange-soft:#3a2a1b;
+  --ok:#7cc47f; --bad:#f28b82; color-scheme:dark }}
+:root[data-theme="dark"]{
+  --bg:#121715; --surface:#1a211e; --fg:#e3ebe6; --muted:#9aa9a1; --line:#2c3732;
+  --accent:#7cc47f; --accent-soft:#1f3322; --blue:#8ab4f0; --blue-soft:#1b2636; --orange:#f0a35c; --orange-soft:#3a2a1b;
+  --ok:#7cc47f; --bad:#f28b82; color-scheme:dark }
+body{background:var(--bg);color:var(--fg);font:16px/1.65 var(--f-body);
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1140px;margin:0 auto;display:grid;grid-template-columns:230px minmax(0,1fr);gap:48px;padding-block:40px 80px}
+@media (max-width:900px){.wrap{grid-template-columns:minmax(0,1fr);gap:0}.toc{display:none}}
+.toc{position:sticky;top:calc(env(safe-area-inset-top,0px) + 24px);align-self:start;font-size:.85rem}
+.toc p{font:600 .72rem/1 var(--f-body);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0 0 12px}
+.toc ol{list-style:none;margin:0;padding:0;display:grid;gap:5px;border-left:2px solid var(--line)}
+.toc a{display:block;padding:2px 0 2px 12px;margin-left:-2px;border-left:2px solid transparent;color:var(--muted);text-decoration:none}
+.toc a:hover,.toc a:focus-visible{color:var(--accent);border-left-color:var(--accent)}
+main{min-width:0;max-width:74ch}
+h1,h2,h3{font-family:var(--f-display);text-wrap:balance;line-height:1.15}
+h1{font-size:2.35rem;margin:.2em 0 .3em}
+h2{font-size:1.6rem;margin:2.6em 0 .6em;padding-top:.6em;border-top:1px solid var(--line)}
+h3{font-size:1.18rem;margin:1.7em 0 .4em}
+.eyebrow{font:600 .75rem/1 var(--f-body);letter-spacing:.09em;text-transform:uppercase;color:var(--accent)}
+.meta{color:var(--muted);font-size:.9rem}
+p,li{max-width:70ch}
+a{color:var(--accent)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+code{font-family:var(--f-mono);font-size:.86em;background:var(--accent-soft);padding:1px 5px;border-radius:4px}
+.where{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:.85rem;margin:.4em 0 1em;color:var(--muted)}
+.where b{font-weight:600;color:var(--blue)}
+.where code{background:var(--blue-soft);color:var(--blue)}
+.note{background:var(--orange-soft);border-radius:6px;padding:12px 16px;font-size:.92rem}
+.key{border:1px solid var(--accent);background:var(--accent-soft);border-radius:8px;padding:14px 18px}
+.math{overflow-x:auto;overflow-y:hidden;padding:2px 0}
+mjx-container[display="true"]{margin:.7em 0!important}
+.tbl{overflow-x:auto;margin:1em 0}
+table{border-collapse:collapse;width:100%;font-size:.92rem;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--muted);font-size:.8rem}
+td.num,th.num{text-align:right;font-family:var(--f-mono);font-size:.87rem}
+pre.code{font:13px/1.55 var(--f-mono);background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:14px;overflow-x:auto}
+pre.code .c{color:var(--muted)}
+/* mapa del lazo */
+.flow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:1.2em 0;max-width:none}
+@media (max-width:700px){.flow{grid-template-columns:1fr 1fr}}
+.node{background:var(--surface);border:1px solid var(--line);border-top:4px solid var(--accent);border-radius:6px;padding:10px 12px;min-width:0}
+.node.mr{border-top-color:var(--blue)}
+.node .n{font:700 1.3rem/1 var(--f-display);color:var(--accent)}
+.node.mr .n{color:var(--blue)}
+.node .t{font-weight:600;margin:.25em 0 .15em}
+.node .d{font-size:.82rem;color:var(--muted)}
+.node .s{font:500 .75rem var(--f-mono);margin-top:.4em;color:var(--fg)}
+.loop{font-size:.85rem;color:var(--muted);margin-top:-.4em}
+/* experimentos */
+.exp{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:14px 18px;margin:1em 0}
+.exp h3{margin-top:0}
+.exp .grid{display:grid;grid-template-columns:8.5em minmax(0,1fr);gap:6px 14px;font-size:.93rem}
+@media (max-width:600px){.exp .grid{grid-template-columns:1fr}}
+.exp .grid>div:nth-child(odd){font-weight:600;color:var(--muted)}
+/* calculadora */
+.lab{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:18px;margin:1.2em 0;max-width:none}
+.lab .row{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-bottom:12px}
+.lab label{display:flex;gap:8px;align-items:center;font-size:.85rem;color:var(--muted)}
+.lab input{width:5.5em;font:inherit;font-family:var(--f-mono);font-size:.85rem;padding:3px 5px;border:1px solid var(--line);border-radius:4px;background:var(--bg);color:var(--fg)}
+.lab fieldset{border:1px solid var(--line);border-radius:6px;padding:8px 10px;margin:0;min-width:0}
+.lab legend{font-weight:600;font-size:.85rem;padding:0 4px}
+.lab .mrs{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:14px}
+.bar{height:10px;background:var(--line);border-radius:5px;overflow:hidden;min-width:60px}
+.bar span{display:block;height:100%;background:var(--accent)}
+.cap{font-size:.82rem;color:var(--muted)}
+details{border:1px solid var(--line);border-radius:6px;padding:10px 14px;margin:8px 0;background:var(--surface)}
+summary{cursor:pointer;font-weight:500}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<div class="wrap">
+<nav class="toc" aria-label="Índice">
+  <p>Contenido</p>
+  <ol>
+    <li><a href="#mapa">Mapa del lazo</a></li>
+    <li><a href="#p1">1 · Medir P_h</a></li>
+    <li><a href="#p2">2 · Error de fase</a></li>
+    <li><a href="#p3">3 · Potencia firme F_k</a></li>
+    <li><a href="#p4">4 · PI de fase</a></li>
+    <li><a href="#p5">5 · El problema de reparto</a></li>
+    <li><a href="#p6">6 · KKT sin cotas</a></li>
+    <li><a href="#p7">7 · Water-filling</a></li>
+    <li><a href="#p8">8 · La MR aplica ΔP_k</a></li>
+    <li><a href="#ej">Ejemplo con el modelo</a></li>
+    <li><a href="#val">Validación en PLECS</a></li>
+    <li><a href="#calc">Calculadora</a></li>
+    <li><a href="#defensa">Para defenderla</a></li>
+    <li><a href="#ejer">Ejercicios</a></li>
+  </ol>
+</nav>
+
+<main>
+<p class="eyebrow">Lazo rápido · guía de estudio e implementación</p>
+<h1>Opción C paso a paso: de la ecuación al bloque de PLECS</h1>
+<p class="meta">27-nov-2026 · Modelos <code>Red_3F_MR_por_fase.plecs</code> y <code>Red_3F_2MR_por_fase.plecs</code> · Notación de <code>lazo_rapido_opcion_C_paso_a_paso.md</code> (26-nov).</p>
+<p class="note">Las cifras de esta guía salen del modelo (parámetros reales) o de <code>red_3F/prueba_lazo_N.pl</code>, que repite la aritmética de los C-Script con una planta simplificada. <strong>No son resultados de PLECS</strong>: úsalas como valores esperados para contrastar.</p>
+
+<section id="mapa">
+<h2>La opción C en una frase y dónde vive cada pieza</h2>
+<p>El PI de cada fase decide <strong>cuánto</strong> corregir. Un problema de optimización decide <strong>quién</strong> lo entrega: cada Micro-red cobra un precio que sube cuando le queda poca potencia firme y cuando usarla molesta (β). Todas las que aportan quedan al mismo precio λ_φ.</p>
+
+<div class="flow" aria-label="Recorrido de la señal">
+  <div class="node"><div class="n">1–2</div><div class="t">Medir y comparar</div><div class="d">P_h,φ en la cabecera y su distancia al promedio</div><div class="s">Lazo rapido › P_h,a = prom…</div></div>
+  <div class="node mr"><div class="n">3</div><div class="t">Cada MR informa F_k</div><div class="d">cuánta potencia puede sostener Θ horas</div><div class="s">MR xy › Envolvente F_k</div></div>
+  <div class="node"><div class="n">4–7</div><div class="t">PI + reparto</div><div class="d">ΔP_φ = PI(e_φ), luego water-filling entre las MR</div><div class="s">Lazo rapido › Fase a: PI + reparto</div></div>
+  <div class="node mr"><div class="n">8</div><div class="t">La MR aplica</div><div class="d">el IC recibe P* − ΔP_k + P_resp</div><div class="s">MR xy › P*_IC</div></div>
+</div>
+<p class="loop">El lazo se cierra por la red: el IC cambia su potencia, cambia P_h,φ en la cabecera y el PI vuelve a medir.</p>
+
+<div class="tbl"><table>
+<thead><tr><th>Señal</th><th>Tag en el modelo</th><th>Quién la escribe</th><th>Quién la lee</th></tr></thead>
+<tbody>
+<tr><td>P_h,φ</td><td><code>lr_Ph_a</code></td><td>medición en Lazo rapido</td><td>los tres C-Script de fase</td></tr>
+<tr><td>F↑_k, F↓_k</td><td><code>a1_Fup</code>, <code>a1_Fdn</code></td><td>Envolvente F_k de cada MR</td><td>C-Script de su fase</td></tr>
+<tr><td>ΔP_k</td><td><code>a1_dP</code></td><td>C-Script de fase</td><td>entrada <code>dP_k</code> de la MR</td></tr>
+<tr><td>e_φ, ΔP_φ, λ_φ, u_φ</td><td><code>lr_e_a</code>, <code>lr_dP_a</code>, <code>lr_lam_a</code>, <code>lr_u_a</code></td><td>C-Script de fase</td><td>scope <code>Cabecera</code></td></tr>
+</tbody></table></div>
+</section>
+
+<section id="p1">
+<h2>Paso 1 · Medir la potencia de cada fase en la cabecera</h2>
+<div class="where"><b>Dónde:</b> <code>Lazo rapido</code> › <code>P_h,a = prom. 1 ciclo de v i</code></div>
+<div class="math">\[P_{h,\phi}=\frac{1}{T}\int_{t-T}^{t} v_{h,\phi}\,i_{h,\phi}\,d\tau,\qquad T=\frac{1}{50\ \text{Hz}}=20\ \text{ms}\]</div>
+<p>La potencia instantánea monofásica es \(p(t)=P\,(1-\cos 2\omega t)\): oscila a 100 Hz entre 0 y 2P. Promediar exactamente un ciclo de 50 Hz anula esa oscilación.</p>
+<p><strong>Cómo está implementado:</strong> el C-Script guarda las últimas N muestras de v·i y entrega su promedio. Con <code>Ts_lr = 1 ms</code>, N = 1/(50·0,001) = 20 muestras, que caben exactamente en un ciclo.</p>
+<p><strong>Signo:</strong> P_h &gt; 0 significa que la S/E entrega potencia a la fase. La corriente <code>i_h,a</code> se mide justo a la salida de la S/E.</p>
+</section>
+
+<section id="p2">
+<h2>Paso 2 · El error de fase</h2>
+<div class="where"><b>Dónde:</b> primera línea del C-Script <code>Fase a: PI + reparto</code></div>
+<div class="math">\[e_\phi=P_{h,\phi}-\bar P_h,\qquad \bar P_h=\tfrac13\,(P_{h,a}+P_{h,b}+P_{h,c}),\qquad \sum_\phi e_\phi=0\]</div>
+<p>Igualar las tres potencias de fase en la cabecera equivale a anular las corrientes de secuencia negativa y cero (resultado R1 de la tesis). Como los tres errores suman cero, si una fase está sobre el promedio, otra está bajo: el lazo mueve potencia entre fases, no cambia la compra total.</p>
+<p><strong>Ejemplo del modelo (escenario 1, antes de activar el lazo):</strong> 3000 / 1500 / 800 W → promedio 1767 W → e = +1233 / −267 / −967 W.</p>
+</section>
+
+<section id="p3">
+<h2>Paso 3 · Cada Micro-red informa su potencia firme F_k</h2>
+<div class="where"><b>Dónde:</b> <code>MR xy</code> › recuadro verde <code>Envolvente F_k</code></div>
+<p>La pregunta que responde cada MR es: <em>¿qué potencia constante puedo sostener durante Θ horas sin romper ni mi IC ni mi batería?</em></p>
+<div class="math">\[F_k=\min\!\Big(\Pi_k,\ \frac{W_k}{\Theta}\Big)\qquad\text{(una vez hacia arriba, una vez hacia abajo)}\]</div>
+
+<h3>3.1 Holgura de potencia Π_k</h3>
+<p>Es lo que queda entre el punto de operación del plan y el límite, tomando el más restrictivo entre la BESS y el IC. El C-Script resta la corrección actual para medir la holgura respecto del plan, no respecto de lo que ya se está corrigiendo:</p>
+<div class="math">\[P^{\text{plan}}_{\text{BESS}}=P_{\text{BESS}}-\Delta P_k,\qquad P^{\text{plan}}_{\text{iny}}=-P_{IC}-\Delta P_k\]</div>
+<div class="math">\[\Pi^{\uparrow}_k=\min\big(P_{b,\max}-P^{\text{plan}}_{\text{BESS}},\ P_{ic,\max}-P^{\text{plan}}_{\text{iny}}\big),\qquad
+\Pi^{\downarrow}_k=\min\big(P_{b,\max}+P^{\text{plan}}_{\text{BESS}},\ P_{ic,\max}+P^{\text{plan}}_{\text{iny}}\big)\]</div>
+
+<h3>3.2 Holgura de energía W_k</h3>
+<div class="math">\[W^{\uparrow}_k=(SOC-SOC_{\min})\,E_{bat}\,\eta_d,\qquad W^{\downarrow}_k=(SOC_{\max}-SOC)\,E_{bat}/\eta_c\]</div>
+
+<h3>3.3 Números del modelo</h3>
+<p>E_bat = 21,06 kWh, η = 0,95, SOC entre 0,10 y 0,90, Θ = 4 h, P_b,max = P_ic,max = 5 kW. Con la MR sin plan (P* = 0), manda la energía:</p>
+<div class="tbl"><table>
+<thead><tr><th>MR</th><th class="num">SOC</th><th class="num">W↑ [kWh]</th><th class="num">F↑ [kW]</th><th class="num">W↓ [kWh]</th><th class="num">F↓ [kW]</th></tr></thead>
+<tbody>
+<tr><td>x1 (primera de la fase)</td><td class="num">0,60</td><td class="num">10,0</td><td class="num">2,50</td><td class="num">6,65</td><td class="num">1,66</td></tr>
+<tr><td>x2 (segunda, escenario 1)</td><td class="num">0,35</td><td class="num">5,0</td><td class="num">1,25</td><td class="num">12,19</td><td class="num">3,05</td></tr>
+</tbody></table></div>
+<p>La MR con más SOC puede <strong>inyectar</strong> más; la con menos SOC puede <strong>absorber</strong> más. Por eso conviene tener una de cada en la misma fase: el reparto cambia según la dirección.</p>
+<p><strong>Un detalle de implementación:</strong> la envolvente entrega F_k con un paso de retardo (1 ms). Sin ese retardo, F_k depende de ΔP_k y ΔP_k depende de F_k en el mismo instante: un lazo algebraico que PLECS no puede resolver.</p>
+</section>
+
+<section id="p4">
+<h2>Paso 4 · El PI de fase con anti-windup</h2>
+<div class="where"><b>Dónde:</b> C-Script <code>Fase a: PI + reparto</code> (variable <code>X</code> = integrador)</div>
+<div class="math">\[v=K_p\,e_\phi+x,\qquad \Delta P_\phi=\mathrm{sat}_{[-F^{\downarrow}_\phi,\ F^{\uparrow}_\phi]}(v),\qquad F^{\uparrow}_\phi=\sum_{k\in\phi}F^{\uparrow}_k\]</div>
+<div class="math">\[x\leftarrow \mathrm{sat}_{[-F^{\downarrow}_\phi,\ F^{\uparrow}_\phi]}\big(x+K_i\,T_s\,e_\phi\big)\]</div>
+<ul>
+  <li><strong>La banda es la potencia firme de la fase.</strong> El PI nunca pide más de lo que las MR pueden sostener. Eso garantiza que el paso 7 siempre tenga solución.</li>
+  <li><strong>Anti-windup por recorte:</strong> el integrador se limita a la misma banda. Cuando la fase satura, x no sigue creciendo y, al desaparecer la causa, sale de saturación sin sobrepaso grande.</li>
+  <li><strong>Sintonía:</strong> la planta vista por el PI es de ganancia uno, e_φ = d_φ − ΔP_φ (ver la propiedad del paso 7). En lazo cerrado queda una constante de tiempo</li>
+</ul>
+<div class="math">\[\tau\approx\frac{1+K_p}{K_i}=\frac{1+0{,}5}{5}=0{,}3\ \text{s}\]</div>
+<p>Está pensado para que la validación quepa en 3,4 s de tiempo real. El lazo definitivo de la tesis puede ser más lento (del orden de segundos).</p>
+<p><strong>Activación:</strong> el PI y el reparto devuelven cero mientras <code>Lazo_ON = 0</code> o t &lt; <code>t_lr_on</code>.</p>
+</section>
+
+<section id="p5">
+<h2>Paso 5 · El problema de reparto</h2>
+<p>Con ΔP_φ ya decidido, en cada muestreo se resuelve, por fase:</p>
+<div class="math">\[\min_{\Delta P_k}\ \sum_{k\in\phi}\tfrac12\,c_k\,\Delta P_k^2\qquad\text{s.a.}\qquad \sum_{k\in\phi}\Delta P_k=\Delta P_\phi,\qquad -F^{\downarrow}_k\le\Delta P_k\le F^{\uparrow}_k\]</div>
+<div class="math">\[c_k=\frac{1+\beta_k}{F_k}\]</div>
+<div class="tbl"><table>
+<thead><tr><th>Pieza</th><th>Qué garantiza</th></tr></thead>
+<tbody>
+<tr><td>Σ ΔP_k = ΔP_φ</td><td>el PI no se entera del reparto: su planta sigue siendo de ganancia uno</td></tr>
+<tr><td>|ΔP_k| ≤ F_k</td><td>ninguna MR supera su potencia firme: ni su IC ni su batería</td></tr>
+<tr><td>costo cuadrático</td><td>solución única, continua y monótona; un costo lineal daría saltos de una MR a otra</td></tr>
+<tr><td>c_k = (1+β_k)/F_k</td><td>sin recargos, todas usan la misma fracción u_k = ΔP_k/F_k de lo que pueden dar</td></tr>
+</tbody></table></div>
+<p><strong>Por qué ese c_k:</strong> reemplazando, el objetivo es \(\sum_k \tfrac12 (1+\beta_k) F_k u_k^2\). Minimizar eso reparte la utilización de forma pareja entre todas, ponderada por tamaño y recargo.</p>
+</section>
+
+<section id="p6">
+<h2>Paso 6 · La solución sin cotas activas (KKT)</h2>
+<p>Lagrangiano y condición de primer orden:</p>
+<div class="math">\[\mathcal L=\sum_k\tfrac12 c_k\Delta P_k^2-\lambda_\phi\Big(\sum_k\Delta P_k-\Delta P_\phi\Big)\quad\Rightarrow\quad c_k\,\Delta P_k=\lambda_\phi\quad\Rightarrow\quad \Delta P_k=\lambda_\phi\,\frac{F_k}{1+\beta_k}\]</div>
+<p>Sumando y usando la restricción:</p>
+<div class="math">\[\lambda_\phi=\frac{\Delta P_\phi}{\sum_j F_j/(1+\beta_j)},\qquad
+\alpha_k=\frac{\Delta P_k}{\Delta P_\phi}=\frac{F_k/(1+\beta_k)}{\sum_j F_j/(1+\beta_j)}\]</div>
+<div class="key"><strong>Lectura.</strong> En el óptimo todas las MR tienen el mismo costo marginal c_k ΔP_k = λ_φ. Con todos los β = 0, α_k = F_k/F_φ (opción B) y λ_φ = u_φ = ΔP_φ/F_φ. La opción C contiene a la B.</div>
+</section>
+
+<section id="p7">
+<h2>Paso 7 · Con cotas: water-filling por bisección</h2>
+<div class="where"><b>Dónde:</b> función <code>llenar()</code> en las declaraciones del C-Script de fase</div>
+<p>Con las cotas, cada MR entrega λ F_k/(1+β_k) hasta llegar a su F_k, y ahí se queda:</p>
+<div class="math">\[\Delta P_k(\lambda)=\min\!\Big(F_k,\ \lambda\,\frac{F_k}{1+\beta_k}\Big),\qquad \lambda_\phi\ \text{tal que}\ \sum_k\Delta P_k(\lambda_\phi)=\Delta P_\phi\]</div>
+<p>La MR k satura cuando λ llega a su <strong>precio de saturación</strong> \(\bar\lambda_k=1+\beta_k\). No depende de F_k, solo del recargo:</p>
+<div class="tbl"><table>
+<thead><tr><th>λ_φ</th><th>Qué está pasando en la fase</th></tr></thead>
+<tbody>
+<tr><td>0</td><td>sin corrección</td></tr>
+<tr><td>entre 0 y 1</td><td>todas aportan, ninguna saturada</td></tr>
+<tr><td>= 1</td><td>las MR sin recargo llegan a su potencia firme</td></tr>
+<tr><td>sobre 1</td><td>se usa la reserva "cara": solo aportan más las MR con β &gt; 0</td></tr>
+</tbody></table></div>
+
+<h3>Cómo lo calcula el C-Script</h3>
+<p>La suma Σ ΔP_k(λ) crece con λ, así que basta buscar λ por bisección entre 0 y max(1+β_k). Sesenta iteraciones dan una precisión de máquina:</p>
+<pre class="code"><span class="c">/* d = |ΔP_φ|, f[i] = F_k en la dirección pedida, b[i] = β_k */</span>
+hi = max(1 + b[i]);  lo = 0;
+for (it = 0; it &lt; 60; it++) {
+  mid = 0.5*(lo + hi);
+  s = Σ min(f[i], mid*f[i]/(1 + b[i]));   <span class="c">/* lo que entregarían con λ = mid */</span>
+  if (s &lt; d) lo = mid; else hi = mid;      <span class="c">/* muy poco: subir λ; suficiente: bajarlo */</span>
+}
+out[i] = min(f[i], hi*f[i]/(1 + b[i]));    <span class="c">/* ΔP_k, y λ_φ = hi */</span></pre>
+<p>Para ΔP_φ &lt; 0 se hace lo mismo con F↓ y se cambia el signo. Con una sola MR por fase, el resultado es simplemente ΔP_k = ΔP_φ.</p>
+
+<h3>Propiedades que puedes afirmar</h3>
+<ol>
+  <li><strong>Conservación:</strong> si |ΔP_φ| ≤ F_φ (lo garantiza la banda del PI), Σ ΔP_k = ΔP_φ exacto.</li>
+  <li><strong>Existe y es única:</strong> costo estrictamente convexo sobre un conjunto no vacío.</li>
+  <li><strong>Nadie se vacía:</strong> |ΔP_k| ≤ F_k ≤ W_k/Θ. Con F_k recalculado en cada muestreo, W_k decae a lo más como e^{−t/Θ} y nunca llega a cero.</li>
+  <li><strong>Sin saltos:</strong> ΔP_k es continua y no decreciente en ΔP_φ.</li>
+</ol>
+</section>
+
+<section id="p8">
+<h2>Paso 8 · La Micro-red aplica su ΔP_k</h2>
+<div class="where"><b>Dónde:</b> <code>MR xy</code> › <code>Mux_Pref</code> → <code>P*_IC</code> → <code>Primario IC (g-f)</code></div>
+<div class="math">\[P^{*}_{IC}=\mathrm{sat}_{\pm P_{ic,\max}}\big(P^{*}-\Delta P_k+P_{\text{resp}}(SOC)\big)\]</div>
+<ul>
+  <li>P_IC &gt; 0 significa que el IC importa. ΔP_k &gt; 0 significa inyectar más: por eso se resta.</li>
+  <li>P_resp es el respaldo de red: sube en rampa de 0 a 5 kW cuando el SOC baja de 0,16 a 0,13. Evita que la MR pierda su bus si se queda sin energía.</li>
+  <li>El IC no regula V_dc. La BESS absorbe el cambio por droop y el secundario restaura la tensión, sin enterarse del lazo rápido.</li>
+</ul>
+</section>
+
+<section id="ej">
+<h2>Ejemplo con el modelo de 2 MR por fase (escenario 1)</h2>
+<p>F↑ = 2500 / 1250 W en la fase a; F↓ = 1663 / 3048 W en la fase c (tabla del paso 3). Todos los β = 0.</p>
+<div class="tbl"><table>
+<thead><tr><th>Instante</th><th class="num">ΔP_a</th><th class="num">ΔP_a1 / ΔP_a2</th><th class="num">ΔP_c</th><th class="num">ΔP_c1 / ΔP_c2</th><th>Lectura</th></tr></thead>
+<tbody>
+<tr><td>t = 2,0 s (antes del plan de a1)</td><td class="num">+1209</td><td class="num">806 / 403</td><td class="num">−948</td><td class="num">−335 / −613</td><td>a1:a2 = 2:1, igual que sus F↑; c reparte según F↓</td></tr>
+<tr><td>t = 3,0 s (a1 importa 3 kW)</td><td class="num">+3190</td><td class="num">2127 / 1063</td><td class="num">−1946</td><td class="num">−687 / −1259</td><td>u_a1 = u_a2 = 0,85 = λ_a; nadie satura</td></tr>
+</tbody></table></div>
+<p>Con una sola MR por fase, la fase a sí satura después de los 2,0 s: le piden ≈ 3,2 kW y su F↑ es 2,5 kW. La segunda MR de cada fase es lo que da margen.</p>
+
+<h3>Mismo caso con β_a2 = 1</h3>
+<div class="tbl"><table>
+<thead><tr><th class="num">ΔP_a [W]</th><th class="num">ΔP_a1 / ΔP_a2</th><th class="num">λ_a</th><th class="num">u_a1 / u_a2</th><th>Qué pasa</th></tr></thead>
+<tbody>
+<tr><td class="num">1000</td><td class="num">800 / 200</td><td class="num">0,32</td><td class="num">0,32 / 0,16</td><td>a2 aporta a la mitad de su ritmo relativo</td></tr>
+<tr><td class="num">2500</td><td class="num">2000 / 500</td><td class="num">0,80</td><td class="num">0,80 / 0,40</td><td>a1 cubre casi todo</td></tr>
+<tr><td class="num">3190</td><td class="num">2500 / 690</td><td class="num">1,10</td><td class="num">1,00 / 0,55</td><td>a1 saturada: se usa la reserva cara de a2</td></tr>
+<tr><td class="num">3700</td><td class="num">2500 / 1200</td><td class="num">1,92</td><td class="num">1,00 / 0,96</td><td>casi todo saturado</td></tr>
+</tbody></table></div>
+<p>Aquí λ_φ y u_φ se separan: u_a = 3190/3750 = 0,85 dice cuánto margen queda; λ_a = 1,10 dice que ese margen ya es el "caro".</p>
+</section>
+
+<section id="val">
+<h2>Validación en PLECS: cinco experimentos en orden</h2>
+<p>Usa <code>Red_3F_2MR_por_fase.plecs</code> con <code>Escenario = 1</code>. Todo se cambia en <em>Simulation › Simulation Parameters › Initialization</em>. Lo esperado sale de la planta simplificada: busca la tendencia y el orden de magnitud.</p>
+
+<div class="exp">
+<h3>E1 · Sin lazo (línea base)</h3>
+<div class="grid">
+  <div>Cambio</div><div><code>Lazo_ON = 0</code></div>
+  <div>Mira</div><div>Cabecera › P_h por fase; Micro-redes › P_IC</div>
+  <div>Esperado</div><div>P_h = 3000 / 1500 / 800 W hasta 2,0 s; la fase a sube a ≈ 6000 W cuando a1 importa 3 kW y baja a ≈ 2000 W a los 3,0 s. ΔP_k = 0 en todas.</div>
+  <div>Valida</div><div>que la red, las cargas y los IC están bien conectados antes de juzgar el lazo</div>
+</div></div>
+
+<div class="exp">
+<h3>E2 · Opción C con β = 0 (es la opción B)</h3>
+<div class="grid">
+  <div>Cambio</div><div><code>Lazo_ON = 1</code>, todos los <code>beta_xy = 0</code></div>
+  <div>Mira</div><div>Cabecera › P_h, e_φ, u_φ, λ_φ; Micro-redes › ΔP_k</div>
+  <div>Esperado</div><div>Desde 1,0 s las tres P_h convergen a ≈ 1770 W en ~1 s. ΔP_a1 ≈ 2·ΔP_a2. En cada fase λ_φ = u_φ.</div>
+  <div>Valida</div><div>conservación (ΔP_a1 + ΔP_a2 = ΔP_a), reparto proporcional a F_k, igual utilización</div>
+</div></div>
+
+<div class="exp">
+<h3>E3 · Un recargo</h3>
+<div class="grid">
+  <div>Cambio</div><div><code>beta_a2 = 1</code></div>
+  <div>Mira</div><div>Micro-redes › ΔP_k (a1 y a2); Cabecera › λ_a y u_a</div>
+  <div>Esperado</div><div>Antes de 2,0 s: ≈ 968 / 242 W en lugar de 806 / 403 W. Después: a1 se pega en 2500 W y a2 sube a ≈ 690 W; λ_a ≈ 1,10 mientras u_a ≈ 0,85. P_h,a debe seguir convergiendo.</div>
+  <div>Valida</div><div>que la preferencia cambia quién aporta pero no cuánto aporta la fase</div>
+</div></div>
+
+<div class="exp">
+<h3>E4 · Saturación de fase</h3>
+<div class="grid">
+  <div>Cambio</div><div><code>Theta_h = 8</code> (β de vuelta a 0)</div>
+  <div>Mira</div><div>Micro-redes › F_up; Cabecera › u_a, ΔP_a, P_h,a</div>
+  <div>Esperado</div><div>F↑ se reduce a la mitad (1250 / 625 W, F↑_a = 1875 W). Después de 2,0 s, u_a = 1 y ΔP_a queda plano en 1875 W; P_h,a no alcanza la media. Al volver a 3,0 s sale de saturación sin sobrepaso grande.</div>
+  <div>Valida</div><div>la banda del PI, el anti-windup y que ninguna MR pasa su F_k</div>
+</div></div>
+
+<div class="exp">
+<h3>E5 · Día completo</h3>
+<div class="grid">
+  <div>Cambio</div><div><code>Escenario = 2</code> (revisa antes el signo de <code>s_carga</code> con <code>Lazo_ON = 0</code>)</div>
+  <div>Mira</div><div>Micro-redes › SOC y F_up; Cabecera › u_φ y λ_φ</div>
+  <div>Esperado</div><div>F_k sigue al SOC durante el día. En la punta (19–23 h) baja por potencia cuando el EV ocupa la batería, y u_φ se acerca a ±1. Si una MR llega a SOC 0,13–0,16, entra el respaldo y su SOC se detiene ahí.</div>
+  <div>Valida</div><div>que las garantías de energía se cumplen en un día real, no solo en un escalón</div>
+</div></div>
+</section>
+
+<section id="calc">
+<h2>Calculadora del reparto</h2>
+<p>El mismo algoritmo del C-Script, para tres MR de una fase. Cambia F_k, β_k y ΔP_φ y mira cómo se reparte.</p>
+<div class="lab">
+  <div class="row">
+    <label for="dp">ΔP_φ [W] <input id="dp" type="number" step="100" value="3190"></label>
+    <button type="button" id="rst" style="font:600 .82rem var(--f-body);border:1px solid var(--line);background:var(--bg);color:var(--fg);border-radius:5px;padding:6px 10px;cursor:pointer">Volver al ejemplo</button>
+  </div>
+  <div class="mrs" id="mrs"></div>
+  <div class="tbl" id="out"></div>
+  <p class="cap">Si |ΔP_φ| supera F_φ, el PI no lo pediría: la calculadora satura todas las MR en su cota.</p>
+</div>
+</section>
+
+<section id="defensa">
+<h2>Para defenderla ante el profesor</h2>
+<details><summary>¿Por qué no un α fijo?</summary><p>Porque no mira ni la potencia ni la energía de cada MR: la más chica se vacía primero aunque la fase tenga energía de sobra. C usa F_k, que combina ambas.</p></details>
+<details><summary>¿De dónde sale c_k? ¿No es arbitrario?</summary><p>c_k = (1+β_k)/F_k hace que el objetivo sea igualar la utilización u_k de todas las MR. Con β = 0 no hay ningún parámetro libre: es la opción B.</p></details>
+<details><summary>¿El reparto no lineal cambia la dinámica del PI?</summary><p>No. El PI solo ve la suma, y la suma es exactamente ΔP_φ mientras |ΔP_φ| ≤ F_φ, que la banda del PI garantiza.</p></details>
+<details><summary>¿Qué significa λ_φ?</summary><p>Es el costo marginal del último watt de corrección en esa fase. Bajo 1 hay margen barato; sobre 1 se está usando la reserva que las MR prefieren no dar.</p></details>
+<details><summary>¿No es un terciario disfrazado?</summary><p>No. Optimiza solo en el instante, sin horizonte ni pronóstico. La energía entra únicamente como cota a través de F_k.</p></details>
+<details><summary>¿Dónde entra su línea de investigación?</summary><p>El reparto se puede distribuir: los IC de una fase acuerdan λ_φ por consenso de costo incremental, sin un nodo central. Es la segunda etapa natural.</p></details>
+</section>
+
+<section id="ejer">
+<h2>Ejercicios</h2>
+<details><summary>1. Una MR con SOC 0,50 y la otra con SOC 0,20 en la misma fase, Θ = 4 h. ¿Cuánto vale F↑ de cada una?</summary><p>W↑ = (0,50−0,10)·21,06·0,95 = 8,0 kWh → F↑ = 2,0 kW. W↑ = (0,20−0,10)·21,06·0,95 = 2,0 kWh → F↑ = 0,5 kW.</p></details>
+<details><summary>2. Con esos F y β = 0, el PI pide ΔP_φ = 1 kW. ¿Cómo se reparte y cuánto vale λ_φ?</summary><p>F_φ = 2,5 kW, λ = 1/2,5 = 0,4. ΔP_k = 0,4·2,0 = 0,8 kW y 0,4·0,5 = 0,2 kW.</p></details>
+<details><summary>3. Mismo caso, pero β = 1 en la primera. ¿Cambia?</summary><p>Pesos F/(1+β) = 1,0 y 0,5 → λ = 1/1,5 = 0,667. ΔP = 0,667 y 0,333 kW. Ninguna satura (0,333 &lt; 0,5).</p></details>
+<details><summary>4. ¿Por qué la envolvente tiene un paso de retardo?</summary><p>Porque F_k depende de ΔP_k (holgura respecto del plan) y el reparto calcula ΔP_k con F_k. Sin retardo es un lazo algebraico.</p></details>
+<details><summary>5. ¿Qué observas en el scope si λ_a = u_a todo el tiempo?</summary><p>Que no hay recargos en la fase a (todos los β = 0): la opción C se está comportando como la B.</p></details>
+</section>
+</main>
+</div>
+
+<script>
+window.MathJax={tex:{inlineMath:[['\\(','\\)']],displayMath:[['\\[','\\]']]},svg:{fontCache:'global'}};
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-svg.js"></script>
+<script>
+(function(){
+  var EX=[{F:2500,b:0},{F:1250,b:0},{F:0,b:0}];
+  var mrs=document.getElementById('mrs'), out=document.getElementById('out');
+  function fmt(x,d){return (isFinite(x)?x.toFixed(d===undefined?0:d):'—').replace('.',',');}
+  function build(){
+    mrs.innerHTML=EX.map(function(m,i){var k=i+1;return '<fieldset><legend>MR '+k+'</legend>'+
+      '<label for="F'+k+'">F_k [W] <input id="F'+k+'" type="number" step="50" min="0" value="'+m.F+'"></label>'+
+      '<label for="b'+k+'">β_k <input id="b'+k+'" type="number" step="0.5" min="0" value="'+m.b+'"></label></fieldset>';}).join('');
+    mrs.querySelectorAll('input').forEach(function(el){el.addEventListener('input',calc);});
+  }
+  function v(id){var x=parseFloat(document.getElementById(id).value);return isFinite(x)?x:0;}
+  function llenar(d,f,b){var lo=0,hi=0,i,it,mid,s;for(i=0;i<f.length;i++)if(1+b[i]>hi)hi=1+b[i];
+    for(it=0;it<60;it++){mid=.5*(lo+hi);s=0;for(i=0;i<f.length;i++)s+=Math.min(f[i],mid*f[i]/(1+b[i]));if(s<d)lo=mid;else hi=mid;}
+    return {lam:hi,r:f.map(function(fi,i){return Math.min(fi,hi*fi/(1+b[i]));})};}
+  function calc(){
+    var dp=v('dp'),f=[],b=[];for(var k=1;k<=3;k++){f.push(Math.max(0,v('F'+k)));b.push(Math.max(0,v('b'+k)));}
+    var Fs=f.reduce(function(a,c){return a+c},0), d=Math.min(Math.abs(dp),Fs), sg=dp<0?-1:1, res={lam:0,r:[0,0,0]};
+    if(d>0&&Fs>0)res=llenar(d,f,b);
+    var h='<table><thead><tr><th>MR</th><th class="num">ΔP_k [W]</th><th class="num">u_k</th><th>uso de F_k</th></tr></thead><tbody>';
+    for(var i=0;i<3;i++){var u=f[i]>0?res.r[i]/f[i]:0;
+      h+='<tr><td>MR '+(i+1)+(b[i]>0?' (β='+fmt(b[i],1)+')':'')+'</td><td class="num">'+fmt(sg*res.r[i])+'</td><td class="num">'+fmt(sg*u,2)+'</td><td><div class="bar"><span style="width:'+Math.round(100*u)+'%"></span></div></td></tr>';}
+    h+='</tbody></table><p class="cap">F_φ = '+fmt(Fs)+' W · Σ ΔP_k = '+fmt(sg*res.r.reduce(function(a,c){return a+c},0))+' W · λ_φ = '+fmt(sg*res.lam,3)+' · u_φ = '+(Fs>0?fmt(sg*d/Fs,2):'—')+(Math.abs(dp)>Fs?' · <strong>ΔP_φ supera F_φ</strong>':'')+'</p>';
+    out.innerHTML=h;
+  }
+  document.getElementById('dp').addEventListener('input',calc);
+  document.getElementById('rst').addEventListener('click',function(){document.getElementById('dp').value=3190;build();calc();});
+  build();calc();
+})();
+</script>

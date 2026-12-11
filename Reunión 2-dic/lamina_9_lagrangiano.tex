@@ -1,0 +1,52 @@
+% =====================================================================
+%  CÓMO SE LLEGA (2): el lagrangiano en cuatro pasos
+%  Reemplaza las líneas 480 a 507 de main.tex (v5). No requiere paquetes
+%  nuevos. Cada ecuación va en un nodo propio: no se corta ni se estira.
+% =====================================================================
+\etapa{3}\cumple{}
+\begin{frame}{Cómo se llega (2): el lagrangiano en cuatro pasos}
+  \vspace{-0.25cm}
+  \begin{tikzpicture}[x=1cm,y=1cm,
+      num/.style={circle,fill=usachT,text=white,font=\small\bfseries,inner sep=0pt,minimum size=0.55cm},
+      txt/.style={anchor=west,align=left,font=\footnotesize,inner sep=0pt},
+      ec/.style={anchor=west,inner sep=0pt,font=\normalsize},
+      res/.style={anchor=west,draw=verdeL,fill=verdeL!10,line width=1pt,rounded corners=2pt,inner sep=4pt,font=\normalsize}]
+
+    % marco y separadores
+    \draw[usachT,line width=.8pt,rounded corners=2pt,fill=white] (0,0.1) rectangle (12.6,-5.1);
+    \foreach \y in {-1.2,-2.4,-3.6}{\draw[gray!30,line width=.5pt] (0.2,\y) -- (12.4,\y);}
+
+    % 1. Plantear
+    \node[num] at (0.5,-0.55) {1};
+    \node[txt] at (1.0,-0.55) {\textbf{Plantear}\\ costo $+$ condición\\ de entregar $\Delta P_\phi$};
+    \node[ec]  at (4.3,-0.55) {$\displaystyle\mathcal L=\sum_k\tfrac12\,c_k\,\Delta P_k^{2}-\lambda_\phi\Big(\sum_k\Delta P_k-\Delta P_\phi\Big)$};
+
+    % 2. Derivar
+    \node[num] at (0.5,-1.8) {2};
+    \node[txt] at (1.0,-1.8) {\textbf{Derivar}\\ respecto de cada $\Delta P_k$\\ e igualar a cero};
+    \node[ec]  at (4.3,-1.8) {$\displaystyle\frac{\partial\mathcal L}{\partial\Delta P_k}=c_k\,\Delta P_k-\lambda_\phi=0$};
+    \node[ec]  at (9.1,-1.8) {$\Rightarrow$};
+    \node[res] at (9.7,-1.8) {$c_k\,\Delta P_k=\lambda_\phi$};
+
+    % 3. Despejar
+    \node[num] at (0.5,-3.0) {3};
+    \node[txt] at (1.0,-3.0) {\textbf{Despejar}\\ el aporte de cada\\ Micro-red};
+    \node[ec]  at (4.3,-3.0) {$\displaystyle\Delta P_k=\frac{\lambda_\phi}{c_k}=\lambda_\phi\,\frac{F_k}{1+\beta_k}$};
+    \node[ec,text=grisM] at (9.1,-3.0) {con\; $\displaystyle c_k=\frac{1+\beta_k}{F_k}$};
+
+    % 4. Sumar
+    \node[num] at (0.5,-4.35) {4};
+    \node[txt] at (1.0,-4.35) {\textbf{Sumar}\\ los aportes y despejar\\ el precio $\lambda_\phi$};
+    \node[ec]  at (4.3,-4.35) {$\displaystyle\Delta P_\phi=\lambda_\phi\sum_j\frac{F_j}{1+\beta_j}$};
+    \node[ec]  at (7.95,-4.35) {$\Rightarrow$};
+    \node[res] at (8.45,-4.35) {$\displaystyle\lambda_\phi=\frac{\Delta P_\phi}{\sum_j F_j/(1+\beta_j)}$};
+
+    % lectura
+    \node[kg=verdeL,text width=5.8cm,anchor=north west] at (0,-5.3) {%
+      \kt{verdeL}{La clave está en el paso 2}\\[1pt]
+      $\lambda_\phi$ no lleva subíndice $k$: es el mismo\\ precio para todas las Micro-redes.};
+    \node[kg=azulP,text width=5.8cm,anchor=north east] at (12.6,-5.3) {%
+      \kt{azulP}{¿Por qué es un mínimo?}\\[1pt]
+      Como $c_k>0$, el costo es estrictamente\\ convexo: ese punto es el único mínimo.};
+  \end{tikzpicture}
+\end{frame}
