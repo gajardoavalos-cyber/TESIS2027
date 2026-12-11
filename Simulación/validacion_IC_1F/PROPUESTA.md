@@ -237,3 +237,40 @@ Icon:text(0, 0, 'RMS y P (1 ciclo)')
 Icon:text(0, 0, 'tags -> scopes')
 ```
 
+
+---
+
+## 8. Esquema ordenado como la red de la reunión del 9-dic (actualizado 11-dic)
+
+**Disposición.** Sigue la lámina «Qué ocurre en la red cuando todas comparten λ_a»:
+- S/E a la izquierda.
+- Conductores a, b, c y n en horizontal.
+- Medición en cabecera (i_a, i_b, i_c, i_n).
+- **Tramo 1** (`largo_1`), luego el punto **cerca**, luego el **Tramo 2** (`largo_2`).
+- Al final, la unidad **IC 1 + MR 1** conectada desde arriba y las cargas no gestionadas en escalera.
+
+**Sentido de los elementos.** Es el mismo que se usa en los modelos dibujados a mano:
+
+| Elemento | Orientación | Qué significa |
+|---|---|---|
+| R y L de cada tramo, amperímetros de fase | `Direction left` | terminal 1 hacia la S/E; corriente positiva de la S/E hacia la carga |
+| Amperímetro del neutro | hacia la S/E | mide el retorno: i_n = i_a + i_b + i_c |
+| Fuentes de la S/E, fuente V_th, C_bus | `down` + `Flipped` | «+» arriba |
+| Voltímetros | — | «+» en la fase, «−» en el neutro |
+| Cargas | — | terminal 1 en la fase |
+
+**Unidad copiable «IC 1 + MR 1».** Contiene el IC, el control (nivel primario), la Micro-red (Thévenin), P* = −P_IC y un scope propio.
+- **Bornes:**
+  - `P_IC*`, arriba: consigna, con P_IC > 0 = entrega.
+  - `L` y `N`, abajo.
+  - `med`, a la derecha: [P_IC, Q_ac, V_dc, P_DC].
+- **Etiquetas internas:** todas locales (Visibility 1), así que al copiar la unidad no se repiten etiquetas globales.
+- **Cambio en el IC:** solo se le agregó la salida 8, con [P_ac, Q_ac, V_dc, P_dc] tomadas de sus propias etiquetas.
+
+**Para agregar un segundo IC:**
+1. Seleccionar «IC 1 + MR 1» y «Consigna P_IC 1». Copiar y pegar.
+2. Conectar `L` al conductor de la fase deseada y `N` al neutro, en el punto cerca o al final.
+3. En la consigna copiada (doble clic en *Perfil P_IC(t)*), cambiar `P_IC1` por `P_IC2`. P_IC2 está definido en Initialization, por defecto en cero.
+4. La salida `med` de la copia puede quedar sin conectar, o llevarse a un Goto con otra etiqueta global (por ejemplo `IC2_med`).
+
+**Ojo:** el cálculo fasorial de Initialization vale solo para el caso base, con el IC 1 solo, al final. Con copias conectadas, las curvas «calculada» dejan de aplicar.

@@ -31,7 +31,7 @@ my %TPL;
 for my $n ('p_ac = v_g i_ac', 'R_f', 'L_f', 'Am_ac', 'Vm_g', 'Red fase a (50 Hz)', 'Neutro', 'DC+',
            'Consigna P* (IC)', 'G_ic_vcmd', 'F_idc_cmd', 'Mux_e', 'Demux_in', 'Clock_plan', 'C_bus',
            'Fuente promedio v_inv', 'Secundario MR a1', 'MR a1 vista desde la fase', 'IC', 'Primario IC (g-f)',
-           'P_IC (a la fase)') {
+           'P_IC (a la fase)', 'v_inv* (del primario IC)') {
   $TPL{$n} = clonar(buscar($PLECS, $n) or die "Falta la plantilla '$n' en la MR base\n");
 }
 $TPL{cscript}  = clonar(buscar($AUX, 'Filtro primer orden1') or die "No encontre la plantilla C-Script\n");
@@ -58,6 +58,19 @@ sub goto_ { my ($nm, $tag, $x, $y) = @_;
   nuevo('G_ic_vcmd', name => $nm, x => $x, y => $y, show => 'off', p => { Tag => $tag }) }
 sub from_ { my ($nm, $tag, $x, $y) = @_;
   nuevo('F_idc_cmd', name => $nm, x => $x, y => $y, show => 'off', p => { Tag => $tag }) }
+# Etiquetas locales (Visibility 1): solo se ven dentro del mismo subsistema. Se usan dentro de la
+# unidad IC + MR para que al copiarla y pegarla no se repitan etiquetas globales.
+sub goto_l { my $g = goto_(@_); set_param($g, 'Visibility', '1'); $g }
+sub from_l { my $f = from_(@_); set_param($f, 'Visibility', '1') if defined param($f, 'Visibility'); $f }
+sub localizar_tags {
+  my $s = schematic(shift) or return;
+  for my $c (@{ $s->{c} }) {
+    next unless $c->{c} && $c->{k} eq 'Component';
+    my $t = attr($c, 'Type');
+    set_param($c, 'Visibility', '1') if $t =~ /^(Goto|From)$/ && defined param($c, 'Visibility');
+    localizar_tags($c) if $t eq 'Subsystem';
+  }
+}
 sub mux_  { my ($nm, $n, $x, $y) = @_; my $h = 10 * $n;
   nuevo('Mux_e', name => $nm, x => $x, y => $y, show => 'off', frame => "[-2, -$h; 7, $h]", p => { Width => $n }) }
 sub fcn_  { my ($nm, $expr, $x, $y, $w) = @_; $w //= 55;
@@ -135,6 +148,7 @@ sub cscript {
   return $c;
 }
 
+our $SCOPE_LOCAL = 0;      # 1: los From del scope usan etiquetas locales
 sub scope_ {               # ejes: [titulo, [[etiqueta, tag], ...], tag del vector, [min, max]?]
   my ($nombre, $xs, $ys, @ejes) = @_;
   my $n = @ejes;
@@ -175,7 +189,7 @@ sub scope_ {               # ejes: [titulo, [[etiqueta, tag], ...], tag del vect
     my $yc  = $ys + 30 * ($k - ($n - 1) / 2);
     my $yin = $ys - 5 * ($n - 1) + 10 * $k;
     my $fn  = "F_${nombre}_$k";
-    push @items, from_($fn, $ejes[$k][2], $xs - 110, $yc);
+    push @items, ($SCOPE_LOCAL ? from_l($fn, $ejes[$k][2], $xs - 110, $yc) : from_($fn, $ejes[$k][2], $xs - 110, $yc));
     my $xb = $yc < $yin ? $xs - 45 - 10 * $k : $xs - 45 - 10 * ($n - 1 - $k);
     push @items, abs($yc - $yin) < 0.5 ? sig($fn, 1, $nombre, $k + 1)
                                        : sig($fn, 1, $nombre, $k + 1, [$xb, $yc], [$xb, $yin]);
@@ -208,11 +222,20 @@ sub ic_con_bornes {
     conn('Wire', 'Am_ac', 1, { pts => [[910, 120]], br => [ { dst => ['L', 1] }, { pts => [[1045, 120]], dst => ['Vm_g', 1] } ] }),
     conn('Wire', 'N', 1, { pts => [[910, 230]], br => [ { pts => [[600, 230]], dst => ['Fuente promedio v_inv', 2] },
                                                        { pts => [[1045, 230]], dst => ['Vm_g', 2] } ] });
+  # salida 8: mediciones del IC hacia afuera [P_ac, Q_ac, V_dc, P_dc] (convencion interna: > 0 importa)
+  my @t = (['icp_Pac', 'P_ac'], ['icp_Qac', 'Q_ac'], ['icp_Vdc', 'V_dc'], ['icp_Pdc', 'P_dc']);
+  push @{ $s->{c} }, mux_('Mux_med', 4, 1250, 710),
+    nuevo('P_IC (a la fase)', name => 'P_ac, Q_ac, V_dc, P_dc (medidas)', x => 1300, y => 710, show => 'on', lab => 'south', p => { Index => 8 }),
+    sig('Mux_med', 1, 'P_ac, Q_ac, V_dc, P_dc (medidas)', 1);
+  for my $i (0 .. 3) {
+    push @{ $s->{c} }, from_("F_med_$t[$i][1]", $t[$i][0], 1200, 710 + muxin(4, $i)), sig("F_med_$t[$i][1]", 1, 'Mux_med', $i + 2);
+  }
   my @c = @{ $ic->{c} };
   my ($ult) = grep { $c[$_]{c} && $c[$_]{k} eq 'Terminal' } reverse 0 .. $#c;
   splice @c, $ult + 1, 0,
     { k => 'Terminal', c => [ { k => 'Type', v => 'Port' }, { k => 'Position', v => '[100, -40]' }, { k => 'Direction', v => 'right' } ] },
-    { k => 'Terminal', c => [ { k => 'Type', v => 'Port' }, { k => 'Position', v => '[100, -10]' }, { k => 'Direction', v => 'right' } ] };
+    { k => 'Terminal', c => [ { k => 'Type', v => 'Port' }, { k => 'Position', v => '[100, -10]' }, { k => 'Direction', v => 'right' } ] },
+    { k => 'Terminal', c => [ { k => 'Type', v => 'Output' }, { k => 'Position', v => '[104, 50]' }, { k => 'Direction', v => 'right' } ] };
   $ic->{c} = \@c;
   return $ic;
 }
@@ -289,7 +312,7 @@ our $ICONO_IC = lua(
   "Icon:line({-36, -12}, {-24, -24})",
   'Icon:line({' . join(', ', map { sprintf '%.1f', $_ } @sx) . '}, {' . join(', ', map { sprintf '%.1f', $_ } @sy) . '})',
   "Icon:text(-88, 0, '+')", "Icon:text(-88, 40, '-')",
-  "Icon:text(88, -40, 'L')", "Icon:text(88, -10, 'N')", "Icon:text(72, 20, 'P_IC')",
+  "Icon:text(88, -40, 'L')", "Icon:text(88, -10, 'N')", "Icon:text(76, 20, 'P_dc')", "Icon:text(78, 50, 'med')",
   "Icon:text(-60, -58, 'v*')", "Icon:text(0, -58, 'med')");
 # Control del IC (nivel primario): PLL -> PR
 our $ICONO_PR = lua(
@@ -303,6 +326,14 @@ our $ICONO_CONS = lua(
   "Icon:line({-40, -40, 40}, {-20, 18, 18})",
   "Icon:line({-40, -20, -20, 0, 0, 20, 20, 38}, {8, 8, -6, -6, 14, 14, -16, -16})",
   "Icon:text(32, 6, 'P*')");
+# Unidad IC + Micro-red (como en el esquema de la red: IC conectado abajo a la linea, MR al lado)
+our $ICONO_UNI = lua(
+  "Icon:line({-58, -12, -12, -58, -58}, {-22, -22, 15, 15, -22})", "Icon:text(-35, -3, 'IC')",
+  "Icon:line({8, 62, 62, 8, 8}, {-22, -22, 15, 15, -22})", "Icon:text(35, -3, 'MR')",
+  "Icon:line({-12, 8}, {-7, -7})", "Icon:line({-12, 8}, {0, 0})",
+  "Icon:line({-35, -35}, {-45, -22})", "Icon:text(-24, -35, 'P*')",
+  "Icon:line({-45, -45}, {15, 45})", "Icon:line({-25, -25}, {15, 45})",
+  "Icon:text(-53, 32, 'L')", "Icon:text(-17, 32, 'N')", "Icon:text(52, 30, 'med')");
 our $ICONO_MED  = lua("Icon:text(0, 0, 'RMS y P (1 ciclo)')");
 our $ICONO_SEN  = lua("Icon:text(0, 0, 'tags -> scopes')");
 # Micro-red: fuente (bateria) detras de R_th, con el bus DC (condensador) en bornes
@@ -318,115 +349,180 @@ our $ICONO_MR = lua(
   "Icon:text(3, -6, 'R_th')");
 
 # =============================================================================
-#  Nivel superior: S/E, alimentador de 4 hilos, cargas, IC en la fase a
+#  Nivel superior: S/E, alimentador de 4 hilos en dos tramos, cargas y la unidad IC + MR
+#  (mismo orden que el esquema de la red de la reunion del 9-dic: conductores a, b, c, n en horizontal,
+#   la S/E a la izquierda, la medicion en cabecera, y los IC conectados desde arriba)
+#  Convencion de dibujo: elementos en serie con el terminal 1 hacia la S/E (Direction left), fuentes y
+#  condensadores con el + arriba (down + Flipped), amperimetros de fase en el sentido S/E -> carga y el
+#  del neutro en el sentido del retorno (carga -> S/E), de modo que i_n = i_a + i_b + i_c.
 # =============================================================================
-my %yF = (a => 300, b => 360, c => 420);       # conductores de fase
-my $yN = 520;                                  # neutro
-my %xS = (a => 100, b => 150, c => 200);       # fuentes de la S/E
-my %xL = (c => 580, b => 680, a => 780);       # carga de cada fase (en escalera: los cables no se cruzan)
+my %yF = (a => 400, b => 460, c => 520);       # conductores de fase
+my $yN = 600;                                  # neutro
+my %xS = (a => 60, b => 100, c => 140);        # fuentes de la S/E
+my %xL = (c => 1100, b => 1220, a => 1340);    # cargas en escalera: cada fase termina en su carga
 my @F = qw(a b c);
 my @top;
+my %Y = (%yF, n => $yN);
 
-# ---- Subestacion: tres fuentes en estrella con el neutro a tierra ----
-push @top, nuevo('Neutro', name => 'Tierra SE', x => 60, y => 720, dir => 'up', show => 'off');
+# ---- Subestacion: tres fuentes en estrella, neutro a tierra ----
+push @top, nuevo('Neutro', name => 'Tierra SE', x => 60, y => 800, dir => 'up', show => 'off');
 for my $f (@F) {
   push @top,
-    nuevo('Red fase a (50 Hz)', name => "v$f", x => $xS{$f}, y => 620, dir => 'up', show => 'on', lab => 'west',
+    nuevo('Red fase a (50 Hz)', name => "v$f", x => $xS{$f}, y => 700, dir => 'down', flip => 'on', show => 'on', lab => 'west',
           p => { V => 'Vg_pk', w => '2*pi*f_g', phi => "phi_$f" }),
-    nuevo('Am_ac', name => "i$f", x => 280, y => $yF{$f}, dir => 'left', show => 'on', lab => 'south'),
-    goto_("G_i$f", "i$f", 330, $yF{$f} - 25),
-    sig("i$f", 3, "G_i$f", 1, [280, $yF{$f} - 25]),
-    cab("v$f", 1, "i$f", 1, [$xS{$f}, $yF{$f}]),
-    nuevo('R_f', name => "R$f", x => 380, y => $yF{$f}, dir => 'right', show => 'on', lab => 'north', p => { R => 'R_lin' }),
-    nuevo('L_f', name => "L$f", x => 460, y => $yF{$f}, dir => 'right', show => 'on', lab => 'north', p => { L => 'L_lin' }),
-    cab("i$f", 2, "R$f", 2), cab("R$f", 1, "L$f", 2);
+    cab("v$f", 1, "i$f", 1, [$xS{$f}, $yF{$f}]);
 }
 push @top,
-  nuevo('Am_ac', name => 'in', x => 280, y => $yN, dir => 'left', show => 'on', lab => 'south'),
-  goto_('G_in', 'in', 330, $yN + 30),
-  sig('in', 3, 'G_in', 1, [280, $yN + 30]),
-  nuevo('R_f', name => 'Rn', x => 380, y => $yN, dir => 'right', show => 'on', lab => 'south', p => { R => 'R_neu' }),
-  nuevo('L_f', name => 'Ln', x => 460, y => $yN, dir => 'right', show => 'on', lab => 'south', p => { L => 'L_neu' }),
-  cab('in', 2, 'Rn', 2), cab('Rn', 1, 'Ln', 2),
-  conn('Wire', 'Tierra SE', 1, { pts => [[60, 680]], br => [
-    { pts => [[100, 680]], br => [ { dst => ['va', 2] },
-      { pts => [[150, 680]], br => [ { dst => ['vb', 2] },
-        { pts => [[200, 680]], br => [ { dst => ['vc', 2] },
-          { pts => [[240, 680], [240, $yN]], dst => ['in', 1] } ] } ] } ] } ] });
+  conn('Wire', 'Tierra SE', 1, { pts => [[60, 760]], br => [ { dst => ['va', 2] },
+    { pts => [[100, 760]], br => [ { dst => ['vb', 2] },
+      { pts => [[140, 760]], br => [ { dst => ['vc', 2] },
+        { pts => [[180, 760], [180, $yN]], dst => ['in', 2] } ] } ] } ] });
 
-# ---- Final del alimentador: carga monofasica y voltimetro fase-neutro por fase ----
-my ($xIC, $yIC) = (1240, 420);                 # IC: L en (xIC+100, yIC-40), N en (xIC+100, yIC-10)
-my @neutro;
+# ---- Cabecera: amperimetros ----
+for my $f (@F) {
+  push @top,
+    nuevo('Am_ac', name => "i$f", x => 240, y => $yF{$f}, dir => 'left', show => 'on', lab => 'south'),
+    goto_("G_i$f", "i$f", 290, $yF{$f} - 25),
+    sig("i$f", 3, "G_i$f", 1, [240, $yF{$f} - 25]);
+}
+push @top,
+  nuevo('Am_ac', name => 'in', x => 240, y => $yN, dir => 'right', show => 'on', lab => 'north'),
+  goto_('G_in', 'in', 290, $yN + 25),
+  sig('in', 3, 'G_in', 1, [240, $yN + 25]);
+
+# ---- Alimentador: tramo 1 (S/E - cerca) y tramo 2 (cerca - final), R-L en cada conductor ----
+for my $k (qw(a b c n)) {
+  my $y = $Y{$k}; my $am = "i$k";
+  my ($R, $L) = $k eq 'n' ? ('R_neu', 'L_neu') : ('R_lin', 'L_lin');
+  push @top,
+    nuevo('R_f', name => "R1$k", x => 330, y => $y, dir => 'left', show => 'on', lab => 'north', p => { R => "${R}1" }),
+    nuevo('L_f', name => "L1$k", x => 410, y => $y, dir => 'left', show => 'on', lab => 'north', p => { L => "${L}1" }),
+    nuevo('R_f', name => "R2$k", x => 600, y => $y, dir => 'left', show => 'on', lab => 'north', p => { R => "${R}2" }),
+    nuevo('L_f', name => "L2$k", x => 680, y => $y, dir => 'left', show => 'on', lab => 'north', p => { L => "${L}2" }),
+    cab($am, $k eq 'n' ? 1 : 2, "R1$k", 1), cab("R1$k", 2, "L1$k", 1),
+    cab("L1$k", 2, "R2$k", 1), cab("R2$k", 2, "L2$k", 1);
+}
+
+# ---- Unidad IC 1 + MR 1 (se copia y se pega para agregar otro IC) ----
+my ($xU, $yU) = (930, 270);                    # terminales: P_IC* (-35,-45) | L (-45,45) | N (-25,45) | med (70,30)
+my $UNI = 'IC 1 + MR 1';
+{
+  my $ic = ic_con_bornes();
+  set_attr($ic, 'Position', '[400, 420]');
+  mascara($ic, $ICONO_IC);  ocultar_puertos($ic);  localizar_tags($ic);
+  my $pr = clonar($TPL{'Primario IC (g-f)'});
+  set_attr($pr, 'Position', '[400, 180]');
+  mascara($pr, $ICONO_PR);  ocultar_puertos($pr);  localizar_tags($pr);
+
+  my @mr_in = (
+    nuevo('DC+', name => 'DC+', x => 420, y => 120, dir => 'left', show => 'off', p => { Index => 1 }),
+    nuevo('DC+', name => 'DC-', x => 420, y => 260, dir => 'left', show => 'off', p => { Index => 2 }),
+    nuevo('constant', name => 'V_th', x => 90, y => 190, show => 'on', lab => 'south', p => { Value => 'V_th' }),
+    nuevo('Fuente promedio v_inv', name => 'Fuente Vth', x => 160, y => 190, dir => 'down', flip => 'on', show => 'on', lab => 'west'),
+    nuevo('R_f', name => 'Rth', x => 240, y => 120, dir => 'left', show => 'on', lab => 'north', p => { R => 'R_th' }),
+    nuevo('C_bus', name => 'C_bus', x => 330, y => 190, dir => 'down', flip => 'on', show => 'on', lab => 'east', p => { v_init => 'V_th' }),
+    sig('V_th', 1, 'Fuente Vth', 3),
+    cab('Fuente Vth', 1, 'Rth', 1, [160, 120]),
+    conn('Wire', 'Rth', 2, { pts => [[330, 120]], br => [ { dst => ['C_bus', 1] }, { dst => ['DC+', 1] } ] }),
+    conn('Wire', 'Fuente Vth', 2, { pts => [[160, 260]], br => [
+          { pts => [[330, 260]], br => [ { dst => ['C_bus', 2] }, { dst => ['DC-', 1] } ] } ] }),
+    nota(250, 40, titulo('Micro-red DC vista desde el IC', $COL{sec}), linea('V_dc = V_th &minus; R_th i_dc &middot; R_th = droop de la BESS')),
+  );
+  my $MR = subsistema('Micro-red', 180, 440, '[-60, -50; 60, 50]',
+                      [ ['Port', [60, -20], 'right'], ['Port', [60, 20], 'right'] ], \@mr_in);
+  mascara($MR, $ICONO_MR);
+
+  my @u = (
+    $ic, $pr, $MR,
+    nuevo('v_inv* (del primario IC)', name => 'P_IC*', x => 60, y => 80, dir => 'right', show => 'off', p => { Index => 1 }),
+    nuevo('DC+', name => 'L', x => 640, y => 380, dir => 'left', show => 'off', p => { Index => 2 }),
+    nuevo('DC+', name => 'N', x => 640, y => 410, dir => 'left', show => 'off', p => { Index => 3 }),
+    nuevo('P_IC (a la fase)', name => 'med', x => 480, y => 640, show => 'off', p => { Index => 4 }),
+    fcn_('P* = -P_IC', '-u[1]', 190, 80, 40),
+    goto_l('G_u_Pref', 'u_Pref', 160, 40),
+    conn('Signal', 'P_IC*', 1, { pts => [[100, 80]], br => [ { dst => ['P* = -P_IC', 1] },
+                                                             { pts => [[100, 40]], dst => ['G_u_Pref', 1] } ] }),
+    sig('P* = -P_IC', 2, 'Primario IC (g-f)', 1, [385, 80]),
+    sig('Primario IC (g-f)', 3, 'IC', 3, [355, 300], [340, 300]),
+    sig('IC', 4, 'Primario IC (g-f)', 2, [400, 320], [415, 320]),
+    cab('Micro-red', 1, 'IC', 1), cab('Micro-red', 2, 'IC', 2),
+    cab('IC', 6, 'L', 1), cab('IC', 7, 'N', 1),
+    goto_l('G_ic_Pdc', 'ic_Pdc', 560, 440), sig('IC', 5, 'G_ic_Pdc', 1),
+    goto_l('G_ic_med', 'ic_med', 560, 470), sig('IC', 8, 'G_ic_med', 1),
+  );
+  # salida med = [P_IC, Q_ac, V_dc, P_DC]  (potencias > 0: la MR entrega a la red)
+  my @fil = (['P_IC = -P_ac', '-u[1]'], ['Q_ac', 'u[2]'], ['V_dc', 'u[3]'], ['P_DC = -P_dc', '-u[4]']);
+  push @u, mux_('Mux_u', 4, 380, 640), sig('Mux_u', 1, 'med', 1);
+  for my $i (0 .. 3) {
+    my $yf = 580 + 40 * $i; my $xj = 320 + 10 * $i;
+    push @u, from_l("F_u_$i", 'ic_med', 120, $yf), fcn_($fil[$i][0], $fil[$i][1], 240, $yf, 55),
+      sig("F_u_$i", 1, $fil[$i][0], 1), sig($fil[$i][0], 2, 'Mux_u', $i + 2, [$xj, $yf], [$xj, 640 + muxin(4, $i)]);
+  }
+  # scope propio de la unidad (se copia con ella)
+  push @u,
+    from_l('F_s_ref', 'u_Pref', 600, 570), from_l('F_s_med', 'ic_med', 560, 600),
+    fcn_('P_IC medida', '-u[1]', 650, 600, 40), sig('F_s_med', 1, 'P_IC medida', 1),
+    mux_('Mux_sP', 2, 720, 580), sig('F_s_ref', 1, 'Mux_sP', 2), sig('P_IC medida', 2, 'Mux_sP', 3, [700, 600], [700, 590]),
+    goto_l('G_sP', 'u_scP', 770, 580), sig('Mux_sP', 1, 'G_sP', 1),
+    from_l('F_s_V', 'ic_med', 560, 650), fcn_('V_dc medida', 'u[3]', 650, 650, 40),
+    goto_l('G_sV', 'u_scV', 770, 650), sig('F_s_V', 1, 'V_dc medida', 1), sig('V_dc medida', 2, 'G_sV', 1);
+  { local $SCOPE_LOCAL = 1;
+    push @u, scope_('Scope IC + MR', 1000, 615,
+      ['P_IC [W] (> 0 entrega)', [['consigna', 'u_Pref'], ['medida', 'u_Pref']], 'u_scP'],
+      ['V_dc [V]', [['V_dc', 'u_scV']], 'u_scV']);
+  }
+  push @u,
+    nota(330, -10, titulo('Unidad IC + Micro-red (se puede copiar)', $COL{prim}),
+         linea('Para otro IC: copiar este bloque y su consigna, y conectar L a la fase y N al neutro.'),
+         linea('Las etiquetas internas son locales: las copias no chocan entre s&iacute;.')),
+    nota(300, 730, linea('salida med = [P_IC, Q_ac, V_dc, P_DC] &middot; potencias &gt; 0: la Micro-red entrega a la red')),
+    nota(830, 520, linea('i_ac e i_ac*: doble clic en el IC (Scope1, Scope2)', $COL{gris}));
+  my $U = subsistema($UNI, $xU, $yU, '[-70, -45; 70, 45]',
+                     [ ['Input', [-35, -45], 'up'], ['Port', [-45, 45], 'down'], ['Port', [-25, 45], 'down'], ['Output', [70, 30], 'right'] ], \@u);
+  mascara($U, $ICONO_UNI);
+  push @top, $U;
+}
+
+# ---- Consigna de P_IC del IC 1 (en la tesis la entregan el terciario y el lazo rapido) ----
+{
+  my @cons = (
+    nuevo('Clock_plan', name => 'Reloj', x => 60, y => 100, show => 'off'),
+    nuevo('Consigna P* (IC)', name => 'Perfil P_IC(t)', x => 140, y => 100, show => 'on', p => { x => 't_ic1', 'f(x)' => 'P_IC1' }),
+    nuevo('P_IC (a la fase)', name => 'P_IC*', x => 260, y => 100, show => 'off', p => { Index => 1 }),
+    sig('Reloj', 1, 'Perfil P_IC(t)', 1), sig('Perfil P_IC(t)', 2, 'P_IC*', 1),
+    nota(160, 30, titulo('Consigna P_IC* (nivel superior)', $COL{terc}),
+         linea('perfil de ensayo t_ic1, P_IC1 (Initialization) &middot; P_IC &gt; 0: el IC entrega a la red'),
+         linea('en una copia, cambiar P_IC1 por P_IC2 (o por otro perfil)')),
+  );
+  my $cons = subsistema('Consigna P_IC 1', $xU - 35, 140, '[-50, -25; 50, 25]', [ ['Output', [0, 25], 'down'] ], \@cons);
+  mascara($cons, $ICONO_CONS);
+  push @top, $cons,
+    goto_('G_Pref', 'Pref', $xU + 30, 195),
+    conn('Signal', 'Consigna P_IC 1', 1, { pts => [[$xU - 35, 195]], br => [ { dst => [$UNI, 1] },
+                                                                             { pts => [[$xU + 10, 195]], dst => ['G_Pref', 1] } ] }),
+    goto_('G_IC1_med', 'IC1_med', $xU + 110, $yU + 30), sig($UNI, 4, 'G_IC1_med', 1);
+}
+
+# ---- Final del alimentador: cargas no gestionadas, voltimetros fase-neutro y V_n ----
+my @neutro = ([$xU - 25, $UNI, 3]);
 for my $f (@F) {
   my $x = $xL{$f}; my $yc = ($yF{$f} + $yN) / 2;
   push @top,
     nuevo('R_f', name => "Carga $f", x => $x, y => $yc, dir => 'up', show => 'on', lab => 'west', p => { R => "R_nog_$f" }),
     nuevo('Vm_g', name => "v${f}n", x => $x + 40, y => $yc, dir => 'up', show => 'on', lab => 'east'),
-    goto_("G_v${f}n", "v${f}n", $x + 40, $yF{$f} - 25),
-    sig("v${f}n", 3, "G_v${f}n", 1, [$x + 60, $yc], [$x + 60, $yF{$f} - 25]);
+    goto_("G_v${f}n", "v${f}n", $x + 85, $yc),
+    sig("v${f}n", 3, "G_v${f}n", 1);
   my @nodos = ([$x, "Carga $f", 1], [$x + 40, "v${f}n", 1]);
-  push @nodos, [$xIC + 120, 'IC', 6, [[$xIC + 120, $yIC - 40]]] if $f eq 'a';
-  push @top, barra("L$f", 1, $yF{$f}, @nodos);
+  push @nodos, [$xU - 45, $UNI, 2] if $f eq 'a';
+  push @top, barra("L2$f", 2, $yF{$f}, @nodos);
   push @neutro, [$x, "Carga $f", 2], [$x + 40, "v${f}n", 2];
 }
 push @top,
-  nuevo('Vm_g', name => 'vn', x => 520, y => 580, dir => 'up', show => 'on', lab => 'east'),
-  nuevo('Neutro', name => 'Tierra referencia', x => 520, y => 640, dir => 'up', show => 'off'),
+  nuevo('Vm_g', name => 'vn', x => 1460, y => 650, dir => 'up', show => 'on', lab => 'east'),
+  nuevo('Neutro', name => 'Tierra referencia', x => 1460, y => 710, dir => 'up', show => 'off'),
   cab('vn', 2, 'Tierra referencia', 1),
-  goto_('G_vn', 'vn', 580, 610), sig('vn', 3, 'G_vn', 1, [545, 610]),
-  barra('Ln', 1, $yN, [520, 'vn', 1], @neutro, [$xIC + 140, 'IC', 7, [[$xIC + 140, $yIC - 10]]]);
-
-# ---- IC de la fase a y su control (los de MicroRed_ACDC_IC, sin cambios) ----
-my $ic = ic_con_bornes();
-set_attr($ic, 'Position', "[$xIC, $yIC]");
-my $pr = clonar($TPL{'Primario IC (g-f)'});
-my ($xPR, $yPR) = ($xIC + 15, 170);
-set_attr($pr, 'Position', "[$xPR, $yPR]");
-mascara($ic, $ICONO_IC);  ocultar_puertos($ic);
-mascara($pr, $ICONO_PR);  ocultar_puertos($pr);
-# Consigna de P_IC: en la tesis la entregan los niveles superiores (terciario + lazo rapido);
-# aqui es un perfil fijo en el tiempo, dentro de un subsistema con mascara.
-my @cons = (
-  nuevo('Clock_plan', name => 'Reloj', x => 60, y => 100, show => 'off'),
-  nuevo('Consigna P* (IC)', name => 'Perfil P_IC(t)', x => 140, y => 100, show => 'on', p => { x => 't_ic1', 'f(x)' => 'P_IC1' }),
-  fcn_('P* = -P_IC', '-u[1]', 290, 100, 40),
-  goto_('G_Pref', 'Pref', 260, 150),
-  nuevo('P_IC (a la fase)', name => 'P*', x => 400, y => 100, show => 'off', p => { Index => 1 }),
-  sig('Reloj', 1, 'Perfil P_IC(t)', 1),
-  conn('Signal', 'Perfil P_IC(t)', 2, { pts => [[210, 100]], br => [ { dst => ['P* = -P_IC', 1] },
-                                                                      { pts => [[210, 150]], dst => ['G_Pref', 1] } ] }),
-  sig('P* = -P_IC', 2, 'P*', 1),
-  nota(220, 30, titulo('Consigna del IC (nivel superior)', $COL{terc}),
-       linea('perfil de ensayo: t_ic1, P_IC1 en Initialization &middot; P* = &minus;P_IC (convenci&oacute;n del bloque IC)')),
-);
-my $cons = subsistema('Consigna P_IC', 1060, 60, '[-50, -25; 50, 25]', [ ['Output', [50, 0], 'right'] ], \@cons);
-mascara($cons, $ICONO_CONS);
-push @top, $ic, $pr, $cons,
-  sig('Consigna P_IC', 1, 'Primario IC (g-f)', 1, [$xPR - 15, 60]),
-  sig('Primario IC (g-f)', 3, 'IC', 3, [$xPR - 45, $yPR + 90], [$xIC - 60, $yPR + 90]),
-  sig('IC', 4, 'Primario IC (g-f)', 2, [$xIC, $yPR + 110], [$xPR + 15, $yPR + 110]),
-  goto_('G_ic_P5', 'Pdc_IC', $xIC + 160, $yIC + 20),
-  sig('IC', 5, 'G_ic_P5', 1);
-
-# ---- Lado DC: la Micro-red vista desde el IC (equivalente de Thevenin), con mascara ----
-my @mr_in = (
-  nuevo('DC+', name => 'DC+', x => 420, y => 120, dir => 'left', show => 'on', p => { Index => 1 }),
-  nuevo('DC+', name => 'DC-', x => 420, y => 260, dir => 'left', show => 'on', p => { Index => 2 }),
-  nuevo('constant', name => 'V_th', x => 90, y => 190, show => 'on', lab => 'south', p => { Value => 'V_th' }),
-  nuevo('Fuente promedio v_inv', name => 'Fuente Vth', x => 160, y => 190, dir => 'up', show => 'on', lab => 'west'),
-  nuevo('R_f', name => 'Rth', x => 240, y => 120, dir => 'right', show => 'on', lab => 'north', p => { R => 'R_th' }),
-  nuevo('C_bus', name => 'C_bus', x => 330, y => 190, dir => 'up', show => 'on', lab => 'east', p => { v_init => 'V_th' }),
-  sig('V_th', 1, 'Fuente Vth', 3),
-  cab('Fuente Vth', 1, 'Rth', 2, [160, 120]),
-  conn('Wire', 'Rth', 1, { pts => [[330, 120]], br => [ { dst => ['C_bus', 1] }, { dst => ['DC+', 1] } ] }),
-  conn('Wire', 'Fuente Vth', 2, { pts => [[160, 260]], br => [
-        { pts => [[330, 260]], br => [ { dst => ['C_bus', 2] }, { dst => ['DC-', 1] } ] } ] }),
-  nota(250, 40, titulo('Micro-red DC vista desde el IC', $COL{sec}), linea('V_dc = V_th &minus; R_th i_dc &middot; R_th = droop de la BESS')),
-);
-my $MR = subsistema('Micro-red a1', $xIC - 250, $yIC + 20, '[-60, -50; 60, 50]',
-                    [ ['Port', [60, -20], 'right'], ['Port', [60, 20], 'right'] ], \@mr_in);
-mascara($MR, $ICONO_MR);  ocultar_puertos($MR);
-push @top, $MR, cab('Micro-red a1', 1, 'IC', 1), cab('Micro-red a1', 2, 'IC', 2);
+  goto_('G_vn', 'vn', 1505, 650), sig('vn', 3, 'G_vn', 1),
+  barra('L2n', 2, $yN, @neutro, [1460, 'vn', 1]);
 
 # ---- Mediciones de un ciclo y calculo fasorial (subsistema) ----
 my @med;
@@ -459,8 +555,12 @@ my @med;
       sig("Mux_$tout", 1, $nm, 1), sig($nm, 2, "G_$tout", 1);
     $y += 60;
   }
-  push @med, from_('F_Pic', 'icp_Pac', 60, $y), fcn_('P_IC (entrega > 0)', '-u[1]', 200, $y, 60),
-    goto_('G_Pic', 'Pic', 340, $y), sig('F_Pic', 1, 'P_IC (entrega > 0)', 1), sig('P_IC (entrega > 0)', 2, 'G_Pic', 1);
+  # mediciones de la unidad IC 1 + MR 1 (vector med = [P_IC, Q_ac, V_dc, P_DC])
+  for my $e (['P_IC (IC 1)', 'u[1]', 'Pic'], ['Q_ac (IC 1)', 'u[2]', 'Qac1'], ['V_dc (IC 1)', 'u[3]', 'Vdc1'], ['P_DC (IC 1)', 'u[4]', 'PDC1']) {
+    push @med, from_("F_$e->[2]", 'IC1_med', 60, $y), fcn_($e->[0], $e->[1], 200, $y, 60),
+      goto_("G_$e->[2]", $e->[2], 340, $y), sig("F_$e->[2]", 1, $e->[0], 1), sig($e->[0], 2, "G_$e->[2]", 1);
+    $y += 40;
+  }
   # valores del calculo fasorial (seccion 7 de Initialization), como escalones en el tiempo
   my $yt = 60;
   for my $t (qw(Pa Pb Pc Van Vbn Vcn In Vn Vdc)) {
@@ -473,20 +573,20 @@ my @med;
   }
   unshift @med,
     nota(230, -20, titulo('Medici&oacute;n (promedio de un ciclo de 50 Hz)', $COL{gris})),
-    nota(230, $y + 40, linea('P = promedio de v&middot;i &middot; V, I = valor RMS')),
+    nota(230, $y + 20, linea('P = promedio de v&middot;i &middot; V, I = valor RMS')),
     nota(620, 20, titulo('C&aacute;lculo fasorial (r&eacute;gimen permanente)', $COL{terc})),
-    nota(620, $yt + 10, linea('valores de Initialization, secci&oacute;n 7')),
-    nota(620, $yt + 30, linea('sirven para comprobar la simulaci&oacute;n'));
+    nota(620, $yt + 10, linea('valores de Initialization, secci&oacute;n 7: IC 1 solo, al final del alimentador')),
+    nota(620, $yt + 30, linea('si se agregan copias del IC, estos valores ya no aplican'));
 }
-{ my $m = subsistema('Mediciones', 1600, 110, '[-50, -25; 50, 25]', [], \@med); mascara($m, $ICONO_MED); push @top, $m; }
+{ my $m = subsistema('Mediciones', 1650, 110, '[-50, -25; 50, 25]', [], \@med); mascara($m, $ICONO_MED); push @top, $m; }
 
 # ---- Scopes ----
 my @sc_cab = (
   ['Potencia por fase en cabecera [W]', [['P_a', 'Pa'], ['P_b', 'Pb'], ['P_c', 'Pc']], 'sc_P'],
   ['P_IC [W] (> 0 entrega a la red)',    [['consigna', 'Pref'], ['medida', 'Pic']], 'sc_Pic']);
 my @sc_pcc = (
-  ['Tension fase-neutro en el PCC [V rms]', [['V_an', 'Van'], ['V_bn', 'Vbn'], ['V_cn', 'Vcn']], 'sc_V'],
-  ['Tension del neutro [V rms]',            [['V_n', 'Vn'], ['V_n calculada', 'Vn_teo']], 'sc_Vn']);
+  ['Tension fase-neutro al final [V rms]', [['V_an', 'Van'], ['V_bn', 'Vbn'], ['V_cn', 'Vcn']], 'sc_V'],
+  ['Tension del neutro [V rms]',           [['V_n', 'Vn'], ['V_n calculada', 'Vn_teo']], 'sc_Vn']);
 my @sc_i = (
   ['Corriente de fase [A rms]',    [['I_a', 'Ia'], ['I_b', 'Ib'], ['I_c', 'Ic']], 'sc_I'],
   ['Corriente de neutro [A rms]',  [['I_n', 'In']], 'sc_In']);
@@ -495,12 +595,12 @@ my @sc_teo = (
   ['V_an [V rms]', [['simulada', 'Van'], ['calculada', 'Van_teo']], 'tc_Van'],
   ['V_bn [V rms]', [['simulada', 'Vbn'], ['calculada', 'Vbn_teo']], 'tc_Vbn'],
   ['I_n [A rms]',  [['simulada', 'In'],  ['calculada', 'In_teo']],  'tc_In'],
-  ['V_dc [V]',     [['simulada', 'icp_Vdc'], ['calculada', 'Vdc_teo']], 'tc_Vdc']);
+  ['V_dc [V]',     [['simulada', 'Vdc1'], ['calculada', 'Vdc_teo']], 'tc_Vdc']);
 my @sc_ic = (
-  ['v_an [V]',                    [['v_an', 'van']], 'ic_v'],
-  ['i_ac e i_ac* [A] (> 0 importa)', [['i_ac', 'icp_iac'], ['i_ac*', 'pi_iref']], 'ic_i'],
-  ['V_dc [V]',                    [['V_dc', 'icp_Vdc']], 'ic_Vdc'],
-  ['P_dc, P_ac [W] y Q_ac [var]', [['P_dc', 'icp_Pdc'], ['P_ac', 'icp_Pac'], ['Q_ac', 'icp_Qac']], 'ic_P']);
+  ['v_an [V]',                           [['v_an', 'van']], 'ic_v'],
+  ['P_IC y P_DC [W] (> 0 entrega)',      [['consigna', 'Pref'], ['P_IC', 'Pic'], ['P_DC', 'PDC1']], 'ic_P'],
+  ['V_dc [V]',                           [['simulada', 'Vdc1'], ['calculada', 'Vdc_teo']], 'ic_Vdc'],
+  ['Q_ac [var]',                         [['Q_ac', 'Qac1']], 'ic_Q']);
 {
   my @items; my $y = 60;
   for my $e (@sc_cab, @sc_pcc, @sc_i, @sc_teo, @sc_ic) {
@@ -518,35 +618,38 @@ my @sc_ic = (
     $y += 20 * $m + 40;
   }
   unshift @items, nota(230, 20, titulo('Se&ntilde;ales que leen los scopes', $COL{gris}));
-  my $s = subsistema('Senales scopes', 1600, 190, '[-50, -20; 50, 20]', [], \@items);
+  my $s = subsistema('Senales scopes', 1650, 180, '[-50, -20; 50, 20]', [], \@items);
   mascara($s, $ICONO_SEN); push @top, $s;
 }
 push @top,
-  scope_('Cabecera', 1800, 300, @sc_cab),
-  scope_('Tensiones PCC', 1800, 400, @sc_pcc),
-  scope_('Corrientes', 1800, 500, @sc_i),
-  scope_('Simulado vs calculado', 1800, 640, @sc_teo),
-  scope_('IC fase a', 1800, 780, @sc_ic);
+  scope_('Cabecera', 1850, 300, @sc_cab),
+  scope_('Tensiones al final', 1850, 400, @sc_pcc),
+  scope_('Corrientes', 1850, 500, @sc_i),
+  scope_('Simulado vs calculado', 1850, 640, @sc_teo),
+  scope_('IC 1 (fase a)', 1850, 790, @sc_ic);
 
-# ---- Recuadros y textos ----
+# ---- Textos ----
 push @top,
-  nota(450, 30, titulo('Alimentador BT trif&aacute;sico de 4 hilos con un IC en la fase a', '#263238', 14),
+  nota(330, 40, titulo('Alimentador BT trif&aacute;sico de 4 hilos con un IC en la fase a', '#263238', 14),
        linea('Tesis de Mag&iacute;ster &middot; USACH &middot; validaci&oacute;n del IC conectado fase-neutro')),
-  nota(135, 235, titulo('Subestaci&oacute;n', $COL{red}), linea('400/230 V, estrella a tierra')),
-  nota(372, 235, titulo('Alimentador', $COL{red}), linea('R, L por fase y en el neutro')),
-  nota(690, 235, titulo('Final del alimentador (PCC)', $COL{red}), linea('cargas monof&aacute;sicas no gestionadas')),
-  nota(410, 600, linea('<b>neutro</b>', $COL{red})),
-  nota(610, 700, linea('V_n: tensi&oacute;n del neutro lejano respecto de la tierra de la S/E', $COL{red})),
-  nota($xIC, 545, linea('doble clic en un bloque para ver su interior', $COL{gris})),
-  nota(1150, 680, titulo('C&oacute;mo leer la simulaci&oacute;n', $COL{gris}),
+  nota(100, 850, titulo('Subestaci&oacute;n', $COL{red}), linea('400/230 V, estrella a tierra')),
+  nota(240, 340, titulo('Cabecera', $COL{red}), linea('P_a, P_b, P_c')),
+  nota(370, 340, titulo('Tramo 1', $COL{red}), linea('largo_1')),
+  nota(505, 340, titulo('cerca', $COL{red}), linea('punto para otro IC')),
+  nota(640, 340, titulo('Tramo 2', $COL{red}), linea('largo_2')),
+  nota(1220, 340, titulo('Final del alimentador', $COL{red}), linea('cargas monof&aacute;sicas no gestionadas')),
+  (map { nota(200, $Y{$_} - 12, linea("<b>$_</b>", $COL{red})) } qw(a b c n)),
+  nota(1460, 760, linea('V_n: neutro lejano respecto de la tierra de la S/E', $COL{red})),
+  nota(1060, 200, linea('doble clic: interior de la unidad', $COL{gris})),
+  nota(700, 900, titulo('C&oacute;mo leer la simulaci&oacute;n', $COL{gris}),
        linea('1. Scope <b>Cabecera</b>: con P_IC = 1850 W la fase a queda en el promedio de las tres.'),
        linea('2. Scope <b>Corrientes</b>: I_n baja de 8,4 A a 2,6 A; con P_IC = &minus;3000 W sube a 21 A.'),
-       linea('3. Scope <b>Tensiones PCC</b>: V_bn y V_cn cambian aunque el IC est&aacute; en la fase a (acople por el neutro).'),
+       linea('3. Scope <b>Tensiones al final</b>: V_bn y V_cn cambian aunque el IC est&aacute; en la fase a (acople por el neutro).'),
        linea('4. Scope <b>Simulado vs calculado</b>: cada curva debe caer sobre su escal&oacute;n fasorial.'),
-       linea('5. Scope <b>IC fase a</b>: i_ac sigue a i_ac*, P_dc &asymp; P_ac, Q_ac &asymp; 0 y rizado de 100 Hz en V_dc.')),
-  nota(1705, 45, titulo('Resultados', $COL{gris})),
-  nota(600, 800, linea('Convenci&oacute;n: P_IC &gt; 0 el IC entrega a la red &middot; P_&phi; &gt; 0 la S/E entrega a la fase &phi; &middot; '
-       . 'el bloque IC trabaja con P* &gt; 0 = importa, por eso P* = &minus;P_IC'));
+       linea('5. Scope <b>IC 1</b>: P_IC sigue a la consigna, P_DC &asymp; P_IC + p&eacute;rdidas en R_f, Q_ac &asymp; 0, rizado de 100 Hz en V_dc.')),
+  nota(1650, 45, titulo('Resultados', $COL{gris})),
+  nota(700, 1010, linea('Convenci&oacute;n: P_IC &gt; 0 el IC entrega a la red &middot; P_&phi; &gt; 0 la S/E entrega a la fase &phi; &middot; '
+       . 'i_n &gt; 0 retorna a la S/E (i_n = i_a + i_b + i_c)'));
 
 # =============================================================================
 #  Initialization
@@ -582,15 +685,18 @@ my @ini = (
   '%% ---------- 4. SUBESTACION Y ALIMENTADOR DE 4 HILOS -------------------',
   'phi_a = 0;  phi_b = -2*pi/3;  phi_c = 2*pi/3;   % secuencia positiva [rad]',
   'r_km = 0.320;  x_km = 0.0785;   % Al 95 mm2 [Ohm/km]',
-  'largo = 0.2;                    % S/E - final del alimentador [km] (probar 0.5)',
-  'R_lin = r_km*largo;  L_lin = x_km*largo/(2*pi*f_g);   % cada fase',
-  'R_neu = R_lin;       L_neu = L_lin;                   % neutro, misma seccion',
+  'largo_1 = 0.1;                  % tramo 1: S/E - punto cerca [km]',
+  'largo_2 = 0.1;                  % tramo 2: cerca - final del alimentador [km] (probar 0.4)',
+  'largo   = largo_1 + largo_2;    % S/E - final [km]',
+  'R_lin1 = r_km*largo_1;  L_lin1 = x_km*largo_1/(2*pi*f_g);   % tramo 1, cada fase',
+  'R_lin2 = r_km*largo_2;  L_lin2 = x_km*largo_2/(2*pi*f_g);   % tramo 2, cada fase',
+  'R_neu1 = R_lin1;  L_neu1 = L_lin1;  R_neu2 = R_lin2;  L_neu2 = L_lin2;   % neutro, misma seccion',
   '',
   '%% ---------- 5. CARGAS MONOFASICAS NO GESTIONADAS (desbalance base) ----',
   'P_nog_a = 3000;  P_nog_b = 1500;  P_nog_c = 800;      % a tension nominal [W]',
   'R_nog_a = Vg_rms^2/P_nog_a;  R_nog_b = Vg_rms^2/P_nog_b;  R_nog_c = Vg_rms^2/P_nog_c;',
   '',
-  '%% ---------- 6. ENSAYO: CONSIGNA DEL IC DE LA FASE a ------------------',
+  '%% ---------- 6. ENSAYO: CONSIGNA DEL IC 1 (FASE a) ----------------',
   '%%  0   - 0.4 s : P_IC = 0       (desbalance base; el PLL engancha)',
   '%%  0.4 - 0.9 s : P_IC = 1850 W  (P_a queda igual al promedio de las tres fases)',
   '%%  0.9 - 1.4 s : P_IC = -3000 W (el IC importa: el desbalance empeora)',
@@ -598,6 +704,7 @@ my @ini = (
   'Tsim  = 2.0;',
   't_ic1 = [0 0.4 0.4001 0.9 0.9001 1.4 1.4001 1e6];',
   'P_IC1 = [0 0 1850 1850 -3000 -3000 5000 5000];   % [W]',
+  'P_IC2 = 0*P_IC1;                % consigna libre para una copia del IC (cambiar P_IC1 por P_IC2 en su consigna)',
   '',
   '%% ---------- 7. CALCULO FASORIAL EN REGIMEN PERMANENTE ----------------',
   '%% Rama de cada fase: E_k -> Z_l -> PCC_k -> carga G_k -> neutro lejano N -> Z_n -> tierra S/E.',
@@ -607,7 +714,8 @@ my @ini = (
   '%% G_a depende de |V_an|: se itera hasta converger.',
   '%% PLECS no admite numeros complejos aqui: cada fasor se lleva como parte real (r) e imaginaria (i).',
   'Er = Vg_rms*cos([phi_a phi_b phi_c]);  Ei = Vg_rms*sin([phi_a phi_b phi_c]);   % S/E [V rms]',
-  'Rl = R_lin;  Xl = 2*pi*f_g*L_lin;  Rn = R_neu;  Xn = 2*pi*f_g*L_neu;',
+  '%% IC 1 y cargas al final: Z_l = Z_tramo1 + Z_tramo2 (en el punto cerca no hay nada conectado).',
+  'Rl = r_km*largo;  Xl = x_km*largo;  Rn = Rl;  Xn = Xl;',
   'Bn_r = Rn/(Rn^2 + Xn^2);  Bn_i = -Xn/(Rn^2 + Xn^2);       % 1/Z_n',
   'nP = length(P_IC1);',
   'teo_Pa = zeros(1,nP); teo_Pb = teo_Pa; teo_Pc = teo_Pa; teo_Van = teo_Pa; teo_Vbn = teo_Pa;',
