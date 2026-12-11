@@ -788,8 +788,9 @@ Plecs {
 "-45, 45}, {45, -45})\nIcon:line({-36, -12}, {-31, -31})\nIcon:line({-36,"
 " -12}, {-24, -24})\nIcon:line({8.0, 11.5, 15.0, 18.5, 22.0, 25.5, 29.0, "
 "32.5, 36.0}, {30.0, 25.1, 23.0, 25.1, 30.0, 34.9, 37.0, 34.9, 30.0})\nIc"
-"on:text(-75, 0, 'DC+')\nIcon:text(-75, 40, 'DC-')\nIcon:text(82, -40, 'L"
-"')\nIcon:text(82, -10, 'N')\nIcon:text(0, 58, 'IC monofasico')"
+"on:text(-88, 0, '+')\nIcon:text(-88, 40, '-')\nIcon:text(88, -40, 'L')\n"
+"Icon:text(88, -10, 'N')\nIcon:text(72, 20, 'P_IC')\nIcon:text(-60, -58, "
+"'v*')\nIcon:text(0, -58, 'med')"
       MaskDisplayLang "2"
       MaskIconFrame on
       MaskIconOpaque off
@@ -838,7 +839,7 @@ Plecs {
         Component {
           Type          Port
           Name          "DC+"
-          Show          on
+          Show          off
           Position      [80, 85]
           Direction     right
           Flipped       off
@@ -857,7 +858,7 @@ Plecs {
         Component {
           Type          Port
           Name          "DC-"
-          Show          on
+          Show          off
           Position      [60, 300]
           Direction     right
           Flipped       off
@@ -876,7 +877,7 @@ Plecs {
         Component {
           Type          Input
           Name          "v_inv* (del primario IC)"
-          Show          on
+          Show          off
           Position      [560, 470]
           Direction     right
           Flipped       off
@@ -895,7 +896,7 @@ Plecs {
         Component {
           Type          Output
           Name          "V_dc, i_dc, v_g, i_ac (al primario IC)"
-          Show          on
+          Show          off
           Position      [1260, 470]
           Direction     right
           Flipped       off
@@ -914,7 +915,7 @@ Plecs {
         Component {
           Type          Output
           Name          "P_IC (a la fase)"
-          Show          on
+          Show          off
           Position      [1180, 600]
           Direction     right
           Flipped       off
@@ -2144,7 +2145,7 @@ Plecs {
         Component {
           Type          Port
           Name          "L"
-          Show          on
+          Show          off
           Position      [910, 175]
           Direction     up
           Flipped       off
@@ -2163,7 +2164,7 @@ Plecs {
         Component {
           Type          Port
           Name          "N"
-          Show          on
+          Show          off
           Position      [910, 285]
           Direction     up
           Flipped       off
@@ -2553,9 +2554,11 @@ Plecs {
       SampleTime    "-1"
       CodeGenDiscretizationMethod "2"
       CodeGenTarget "Generic"
-      MaskDisplay   "Icon:text(0, -20, 'Control del IC')\nIcon:text(0, 0, 'PLL + PR 50 Hz')\n"
-"Icon:text(0, 20, 'grid-following, Q = 0')\nIcon:text(-15, -50, 'P*')\nIc"
-"on:text(-45, 52, 'v*')\nIcon:text(15, 50, 'med.')"
+      MaskDisplay   "Icon:text(0, -38, 'Nivel primario')\nIcon:line({-65, -15, -15, -65, -65}"
+", {-15, -15, 15, 15, -15})\nIcon:text(-40, 0, 'PLL')\nIcon:line({-15, 15"
+"}, {0, 0})\nIcon:line({8, 15, 8}, {-5, 0, 5})\nIcon:line({15, 65, 65, 15"
+", 15}, {-15, -15, 15, 15, -15})\nIcon:text(40, 0, 'PR')\nIcon:text(-15, "
+"-54, 'P*')\nIcon:text(-45, 54, 'v*')\nIcon:text(15, 54, 'med')"
       MaskDisplayLang "2"
       MaskIconFrame on
       MaskIconOpaque off
@@ -2584,7 +2587,7 @@ Plecs {
         Component {
           Type          Input
           Name          "P* (consigna)"
-          Show          on
+          Show          off
           Position      [40, 120]
           Direction     right
           Flipped       off
@@ -2638,7 +2641,7 @@ Plecs {
         Component {
           Type          Input
           Name          "V_dc, i_dc, v_g, i_ac (del IC)"
-          Show          on
+          Show          off
           Position      [40, 300]
           Direction     right
           Flipped       off
@@ -3446,7 +3449,7 @@ Plecs {
         Component {
           Type          Output
           Name          "PWM IC"
-          Show          on
+          Show          off
           Position      [960, 300]
           Direction     right
           Flipped       off
@@ -3650,86 +3653,173 @@ Plecs {
       }
     }
     Component {
-      Type          Clock
-      Name          "Reloj"
-      Show          off
-      Position      [880, 60]
-      Direction     right
-      Flipped       off
-      LabelPosition south
-    }
-    Component {
-      Type          Lookup1D
+      Type          Subsystem
       Name          "Consigna P_IC"
       Show          on
-      Position      [960, 60]
-      Direction     right
+      Position      [1060, 60]
+      Direction     up
       Flipped       off
       LabelPosition south
-      Parameter {
-        Variable      "x"
-        Value         "t_ic1"
-        Show          off
+      Frame         [-50, -25; 50, 25]
+      SampleTime    "-1"
+      CodeGenDiscretizationMethod "2"
+      CodeGenTarget "Generic"
+      MaskDisplay   "Icon:line({-40, -40, 40}, {-20, 18, 18})\nIcon:line({-40, -20, -20, 0, 0"
+", 20, 20, 38}, {8, 8, -6, -6, 14, 14, -16, -16})\nIcon:text(32, 6, 'P*')"
+      MaskDisplayLang "2"
+      MaskIconFrame on
+      MaskIconOpaque off
+      MaskIconRotates on
+      Terminal {
+        Type          Output
+        Position      [50, 0]
+        Direction     right
       }
-      Parameter {
-        Variable      "f(x)"
-        Value         "P_IC1"
-        Show          off
-      }
-      Parameter {
-        Variable      "ZeroCrossingSignals"
-        Value         "2"
-        Show          off
-      }
-    }
-    Component {
-      Type          Function
-      Name          "P* = -P_IC"
-      Show          on
-      Position      [1100, 60]
-      Direction     right
-      Flipped       off
-      LabelPosition south
-      Frame         [-40, -12; 40, 12]
-      Parameter {
-        Variable      "f(u)"
-        Value         "-u[1]"
-        Show          off
-      }
-    }
-    Component {
-      Type          Goto
-      Name          "G_Pref"
-      Show          off
-      Position      [1030, 100]
-      Direction     right
-      Flipped       off
-      LabelPosition south
-      Parameter {
-        Variable      "Tag"
-        Value         "Pref"
-        Show          off
-      }
-      Parameter {
-        Variable      "Visibility"
-        Value         "3"
-        Show          off
-      }
-      Parameter {
-        Variable      "NoMatchingCounterpartAction"
-        Value         "2"
-        Show          off
-      }
-      Parameter {
-        Variable      "CustomMessage"
-        Value         ""
-        Show          off
-        Evaluate      on
-      }
-      Parameter {
-        Variable      "HighlightLevel"
-        Value         "0"
-        Show          off
+      Schematic {
+        Location      [0, 26; 1536, 800]
+        ZoomFactor    0.8
+        SliderPosition [0, 0]
+        ShowBrowser   off
+        BrowserWidth  100
+        Component {
+          Type          Clock
+          Name          "Reloj"
+          Show          off
+          Position      [60, 100]
+          Direction     right
+          Flipped       off
+          LabelPosition south
+        }
+        Component {
+          Type          Lookup1D
+          Name          "Perfil P_IC(t)"
+          Show          on
+          Position      [140, 100]
+          Direction     right
+          Flipped       off
+          LabelPosition south
+          Parameter {
+            Variable      "x"
+            Value         "t_ic1"
+            Show          off
+          }
+          Parameter {
+            Variable      "f(x)"
+            Value         "P_IC1"
+            Show          off
+          }
+          Parameter {
+            Variable      "ZeroCrossingSignals"
+            Value         "2"
+            Show          off
+          }
+        }
+        Component {
+          Type          Function
+          Name          "P* = -P_IC"
+          Show          on
+          Position      [290, 100]
+          Direction     right
+          Flipped       off
+          LabelPosition south
+          Frame         [-40, -12; 40, 12]
+          Parameter {
+            Variable      "f(u)"
+            Value         "-u[1]"
+            Show          off
+          }
+        }
+        Component {
+          Type          Goto
+          Name          "G_Pref"
+          Show          off
+          Position      [260, 150]
+          Direction     right
+          Flipped       off
+          LabelPosition south
+          Parameter {
+            Variable      "Tag"
+            Value         "Pref"
+            Show          off
+          }
+          Parameter {
+            Variable      "Visibility"
+            Value         "3"
+            Show          off
+          }
+          Parameter {
+            Variable      "NoMatchingCounterpartAction"
+            Value         "2"
+            Show          off
+          }
+          Parameter {
+            Variable      "CustomMessage"
+            Value         ""
+            Show          off
+            Evaluate      on
+          }
+          Parameter {
+            Variable      "HighlightLevel"
+            Value         "0"
+            Show          off
+          }
+        }
+        Component {
+          Type          Output
+          Name          "P*"
+          Show          off
+          Position      [400, 100]
+          Direction     right
+          Flipped       off
+          LabelPosition south
+          Parameter {
+            Variable      "Index"
+            Value         "1"
+            Show          on
+          }
+          Parameter {
+            Variable      "Width"
+            Value         "-1"
+            Show          off
+          }
+        }
+        Connection {
+          Type          Signal
+          SrcComponent  "Reloj"
+          SrcTerminal   1
+          DstComponent  "Perfil P_IC(t)"
+          DstTerminal   1
+        }
+        Connection {
+          Type          Signal
+          SrcComponent  "Perfil P_IC(t)"
+          SrcTerminal   2
+          Points        [210, 100]
+          Branch {
+            DstComponent  "P* = -P_IC"
+            DstTerminal   1
+          }
+          Branch {
+            Points        [210, 150]
+            DstComponent  "G_Pref"
+            DstTerminal   1
+          }
+        }
+        Connection {
+          Type          Signal
+          SrcComponent  "P* = -P_IC"
+          SrcTerminal   2
+          DstComponent  "P*"
+          DstTerminal   1
+        }
+        Annotation {
+          Name          "<html><body><p><span style=\" font-size:10pt; font-weight:600; color:#E7"
+"7500;\">Consigna del IC (nivel superior)</span></p><p><span style=\" fon"
+"t-size:8pt; color:#37474F;\">perfil de ensayo: t_ic1, P_IC1 en Initializ"
+"ation &middot; P* = &minus;P_IC (convenci&oacute;n del bloque IC)</span>"
+"</p></body></html>"
+          Position      [220, 30]
+        }
       }
     }
     Component {
@@ -3784,8 +3874,7 @@ Plecs {
 "}, {-20, -26, -14, -26, -14, -26, -20})\nIcon:line({18, 60}, {-20, -20})"
 "\nIcon:line({-30, -30, 60}, {4, 20, 20})\nIcon:line({40, 40}, {-20, -4})"
 "\nIcon:line({32, 48}, {-4, -4})\nIcon:line({32, 48}, {4, 4})\nIcon:line("
-"{40, 40}, {4, 20})\nIcon:text(0, -38, 'Micro-red DC')\nIcon:text(-30, 32"
-", 'V_th')\nIcon:text(3, -6, 'R_th')"
+"{40, 40}, {4, 20})\nIcon:text(-30, 32, 'V_th')\nIcon:text(3, -6, 'R_th')"
       MaskDisplayLang "2"
       MaskIconFrame on
       MaskIconOpaque off
@@ -3809,7 +3898,7 @@ Plecs {
         Component {
           Type          Port
           Name          "DC+"
-          Show          on
+          Show          off
           Position      [420, 120]
           Direction     left
           Flipped       off
@@ -3828,7 +3917,7 @@ Plecs {
         Component {
           Type          Port
           Name          "DC-"
-          Show          on
+          Show          off
           Position      [420, 260]
           Direction     left
           Flipped       off
@@ -3983,6 +4072,8 @@ Plecs {
       SampleTime    "-1"
       CodeGenDiscretizationMethod "2"
       CodeGenTarget "Generic"
+      MaskDisplay   "Icon:text(0, 0, 'RMS y P (1 ciclo)')"
+      MaskDisplayLang "2"
       MaskIconFrame on
       MaskIconOpaque off
       MaskIconRotates on
@@ -8488,6 +8579,8 @@ Plecs {
       SampleTime    "-1"
       CodeGenDiscretizationMethod "2"
       CodeGenTarget "Generic"
+      MaskDisplay   "Icon:text(0, 0, 'tags -> scopes')"
+      MaskDisplayLang "2"
       MaskIconFrame on
       MaskIconOpaque off
       MaskIconRotates on
@@ -11930,29 +12023,8 @@ Plecs {
     }
     Connection {
       Type          Signal
-      SrcComponent  "Reloj"
-      SrcTerminal   1
-      DstComponent  "Consigna P_IC"
-      DstTerminal   1
-    }
-    Connection {
-      Type          Signal
       SrcComponent  "Consigna P_IC"
-      SrcTerminal   2
-      Points        [1030, 60]
-      Branch {
-        DstComponent  "P* = -P_IC"
-        DstTerminal   1
-      }
-      Branch {
-        DstComponent  "G_Pref"
-        DstTerminal   1
-      }
-    }
-    Connection {
-      Type          Signal
-      SrcComponent  "P* = -P_IC"
-      SrcTerminal   2
+      SrcTerminal   1
       Points        [1240, 60]
       DstComponent  "Primario IC (g-f)"
       DstTerminal   1
@@ -12152,18 +12224,9 @@ Plecs {
       Position      [610, 700]
     }
     Annotation {
-      Name          "<html><body><p><span style=\" font-size:10pt; font-weight:600; color:#1F"
-"5FAF;\">IC de la fase a</span></p><p><span style=\" font-size:8pt; color"
-":#37474F;\">doble clic: inversor promedio + filtro R_f, L_f</span></p></"
-"body></html>"
-      Position      [1240, 570]
-    }
-    Annotation {
-      Name          "<html><body><p><span style=\" font-size:10pt; font-weight:600; color:#1F"
-"5FAF;\">Control de corriente del IC</span></p><p><span style=\" font-siz"
-"e:8pt; color:#37474F;\">PLL (SOGI) &middot; i_ac* = 2P* sin&theta;/V &mi"
-"ddot; PR a 50 Hz</span></p></body></html>"
-      Position      [1050, 270]
+      Name          "<html><body><p><span style=\" font-size:8pt; color:#78909C;\">doble clic"
+" en un bloque para ver su interior</span></p></body></html>"
+      Position      [1240, 545]
     }
     Annotation {
       Name          "<html><body><p><span style=\" font-size:10pt; font-weight:600; color:#78"

@@ -30,7 +30,8 @@ my $AUX   = leer($CSCR)->[0];
 my %TPL;
 for my $n ('p_ac = v_g i_ac', 'R_f', 'L_f', 'Am_ac', 'Vm_g', 'Red fase a (50 Hz)', 'Neutro', 'DC+',
            'Consigna P* (IC)', 'G_ic_vcmd', 'F_idc_cmd', 'Mux_e', 'Demux_in', 'Clock_plan', 'C_bus',
-           'Fuente promedio v_inv', 'Secundario MR a1', 'MR a1 vista desde la fase', 'IC', 'Primario IC (g-f)') {
+           'Fuente promedio v_inv', 'Secundario MR a1', 'MR a1 vista desde la fase', 'IC', 'Primario IC (g-f)',
+           'P_IC (a la fase)') {
   $TPL{$n} = clonar(buscar($PLECS, $n) or die "Falta la plantilla '$n' en la MR base\n");
 }
 $TPL{cscript}  = clonar(buscar($AUX, 'Filtro primer orden1') or die "No encontre la plantilla C-Script\n");
@@ -270,6 +271,15 @@ sub mascara {
   $c->{c} = \@c;
 }
 sub lua { join('\n', @_) }
+# El nombre de cada Port/Input/Output interno se dibuja sobre el icono del subsistema;
+# con la mascara eso queda encima del dibujo, asi que se ocultan (el icono trae rotulos cortos).
+sub ocultar_puertos {
+  my $s = schematic(shift);
+  for my $c (@{ $s->{c} }) {
+    next unless $c->{c} && $c->{k} eq 'Component' && attr($c, 'Type') =~ /^(Port|Input|Output)$/;
+    set_attr($c, 'Show', 'off');
+  }
+}
 # IC: el simbolo del inversor (cuadro con diagonal, continua arriba a la izquierda, alterna abajo a la derecha)
 my @sx = map { 8 + 3.5 * $_ } 0 .. 8;  my @sy = map { 30 - 7 * sin(3.14159265 * $_ / 4) } 0 .. 8;
 our $ICONO_IC = lua(
@@ -278,14 +288,23 @@ our $ICONO_IC = lua(
   "Icon:line({-36, -12}, {-31, -31})",
   "Icon:line({-36, -12}, {-24, -24})",
   'Icon:line({' . join(', ', map { sprintf '%.1f', $_ } @sx) . '}, {' . join(', ', map { sprintf '%.1f', $_ } @sy) . '})',
-  "Icon:text(-75, 0, 'DC+')", "Icon:text(-75, 40, 'DC-')",
-  "Icon:text(82, -40, 'L')", "Icon:text(82, -10, 'N')",
-  "Icon:text(0, 58, 'IC monofasico')");
+  "Icon:text(-88, 0, '+')", "Icon:text(-88, 40, '-')",
+  "Icon:text(88, -40, 'L')", "Icon:text(88, -10, 'N')", "Icon:text(72, 20, 'P_IC')",
+  "Icon:text(-60, -58, 'v*')", "Icon:text(0, -58, 'med')");
+# Control del IC (nivel primario): PLL -> PR
 our $ICONO_PR = lua(
-  "Icon:text(0, -20, 'Control del IC')",
-  "Icon:text(0, 0, 'PLL + PR 50 Hz')",
-  "Icon:text(0, 20, 'grid-following, Q = 0')",
-  "Icon:text(-15, -50, 'P*')", "Icon:text(-45, 52, 'v*')", "Icon:text(15, 50, 'med.')");
+  "Icon:text(0, -38, 'Nivel primario')",
+  "Icon:line({-65, -15, -15, -65, -65}, {-15, -15, 15, 15, -15})", "Icon:text(-40, 0, 'PLL')",
+  "Icon:line({-15, 15}, {0, 0})", "Icon:line({8, 15, 8}, {-5, 0, 5})",
+  "Icon:line({15, 65, 65, 15, 15}, {-15, -15, 15, 15, -15})", "Icon:text(40, 0, 'PR')",
+  "Icon:text(-15, -54, 'P*')", "Icon:text(-45, 54, 'v*')", "Icon:text(15, 54, 'med')");
+# Consigna de P_IC (lo que en la tesis entregan los niveles superiores): perfil escalonado en el tiempo
+our $ICONO_CONS = lua(
+  "Icon:line({-40, -40, 40}, {-20, 18, 18})",
+  "Icon:line({-40, -20, -20, 0, 0, 20, 20, 38}, {8, 8, -6, -6, 14, 14, -16, -16})",
+  "Icon:text(32, 6, 'P*')");
+our $ICONO_MED  = lua("Icon:text(0, 0, 'RMS y P (1 ciclo)')");
+our $ICONO_SEN  = lua("Icon:text(0, 0, 'tags -> scopes')");
 # Micro-red: fuente (bateria) detras de R_th, con el bus DC (condensador) en bornes
 our $ICONO_MR = lua(
   "Icon:line({-42, -18}, {-4, -4})", "Icon:line({-36, -24}, {4, 4})",
@@ -295,7 +314,7 @@ our $ICONO_MR = lua(
   "Icon:line({-30, -30, 60}, {4, 20, 20})",
   "Icon:line({40, 40}, {-20, -4})", "Icon:line({32, 48}, {-4, -4})",
   "Icon:line({32, 48}, {4, 4})", "Icon:line({40, 40}, {4, 20})",
-  "Icon:text(0, -38, 'Micro-red DC')", "Icon:text(-30, 32, 'V_th')",
+  "Icon:text(-30, 32, 'V_th')",
   "Icon:text(3, -6, 'R_th')");
 
 # =============================================================================
@@ -363,16 +382,27 @@ set_attr($ic, 'Position', "[$xIC, $yIC]");
 my $pr = clonar($TPL{'Primario IC (g-f)'});
 my ($xPR, $yPR) = ($xIC + 15, 170);
 set_attr($pr, 'Position', "[$xPR, $yPR]");
-mascara($ic, $ICONO_IC);
-mascara($pr, $ICONO_PR);
-push @top, $ic, $pr,
-  nuevo('Clock_plan', name => 'Reloj', x => 880, y => 60, show => 'off'),
-  nuevo('Consigna P* (IC)', name => 'Consigna P_IC', x => 960, y => 60, show => 'on', p => { x => 't_ic1', 'f(x)' => 'P_IC1' }),
-  fcn_('P* = -P_IC', '-u[1]', 1100, 60, 40),
-  goto_('G_Pref', 'Pref', 1030, 100),
-  sig('Reloj', 1, 'Consigna P_IC', 1),
-  conn('Signal', 'Consigna P_IC', 2, { pts => [[1030, 60]], br => [ { dst => ['P* = -P_IC', 1] }, { dst => ['G_Pref', 1] } ] }),
-  sig('P* = -P_IC', 2, 'Primario IC (g-f)', 1, [$xPR - 15, 60]),
+mascara($ic, $ICONO_IC);  ocultar_puertos($ic);
+mascara($pr, $ICONO_PR);  ocultar_puertos($pr);
+# Consigna de P_IC: en la tesis la entregan los niveles superiores (terciario + lazo rapido);
+# aqui es un perfil fijo en el tiempo, dentro de un subsistema con mascara.
+my @cons = (
+  nuevo('Clock_plan', name => 'Reloj', x => 60, y => 100, show => 'off'),
+  nuevo('Consigna P* (IC)', name => 'Perfil P_IC(t)', x => 140, y => 100, show => 'on', p => { x => 't_ic1', 'f(x)' => 'P_IC1' }),
+  fcn_('P* = -P_IC', '-u[1]', 290, 100, 40),
+  goto_('G_Pref', 'Pref', 260, 150),
+  nuevo('P_IC (a la fase)', name => 'P*', x => 400, y => 100, show => 'off', p => { Index => 1 }),
+  sig('Reloj', 1, 'Perfil P_IC(t)', 1),
+  conn('Signal', 'Perfil P_IC(t)', 2, { pts => [[210, 100]], br => [ { dst => ['P* = -P_IC', 1] },
+                                                                      { pts => [[210, 150]], dst => ['G_Pref', 1] } ] }),
+  sig('P* = -P_IC', 2, 'P*', 1),
+  nota(220, 30, titulo('Consigna del IC (nivel superior)', $COL{terc}),
+       linea('perfil de ensayo: t_ic1, P_IC1 en Initialization &middot; P* = &minus;P_IC (convenci&oacute;n del bloque IC)')),
+);
+my $cons = subsistema('Consigna P_IC', 1060, 60, '[-50, -25; 50, 25]', [ ['Output', [50, 0], 'right'] ], \@cons);
+mascara($cons, $ICONO_CONS);
+push @top, $ic, $pr, $cons,
+  sig('Consigna P_IC', 1, 'Primario IC (g-f)', 1, [$xPR - 15, 60]),
   sig('Primario IC (g-f)', 3, 'IC', 3, [$xPR - 45, $yPR + 90], [$xIC - 60, $yPR + 90]),
   sig('IC', 4, 'Primario IC (g-f)', 2, [$xIC, $yPR + 110], [$xPR + 15, $yPR + 110]),
   goto_('G_ic_P5', 'Pdc_IC', $xIC + 160, $yIC + 20),
@@ -395,7 +425,7 @@ my @mr_in = (
 );
 my $MR = subsistema('Micro-red a1', $xIC - 250, $yIC + 20, '[-60, -50; 60, 50]',
                     [ ['Port', [60, -20], 'right'], ['Port', [60, 20], 'right'] ], \@mr_in);
-mascara($MR, $ICONO_MR);
+mascara($MR, $ICONO_MR);  ocultar_puertos($MR);
 push @top, $MR, cab('Micro-red a1', 1, 'IC', 1), cab('Micro-red a1', 2, 'IC', 2);
 
 # ---- Mediciones de un ciclo y calculo fasorial (subsistema) ----
@@ -448,7 +478,7 @@ my @med;
     nota(620, $yt + 10, linea('valores de Initialization, secci&oacute;n 7')),
     nota(620, $yt + 30, linea('sirven para comprobar la simulaci&oacute;n'));
 }
-push @top, subsistema('Mediciones', 1600, 110, '[-50, -25; 50, 25]', [], \@med);
+{ my $m = subsistema('Mediciones', 1600, 110, '[-50, -25; 50, 25]', [], \@med); mascara($m, $ICONO_MED); push @top, $m; }
 
 # ---- Scopes ----
 my @sc_cab = (
@@ -483,7 +513,8 @@ my @sc_ic = (
     $y += 20 * $m + 40;
   }
   unshift @items, nota(230, 20, titulo('Se&ntilde;ales que leen los scopes', $COL{gris}));
-  push @top, subsistema('Senales scopes', 1600, 190, '[-50, -20; 50, 20]', [], \@items);
+  my $s = subsistema('Senales scopes', 1600, 190, '[-50, -20; 50, 20]', [], \@items);
+  mascara($s, $ICONO_SEN); push @top, $s;
 }
 push @top,
   scope_('Cabecera', 1800, 300, @sc_cab),
@@ -501,8 +532,7 @@ push @top,
   nota(690, 235, titulo('Final del alimentador (PCC)', $COL{red}), linea('cargas monof&aacute;sicas no gestionadas')),
   nota(410, 600, linea('<b>neutro</b>', $COL{red})),
   nota(610, 700, linea('V_n: tensi&oacute;n del neutro lejano respecto de la tierra de la S/E', $COL{red})),
-  nota($xIC, 570, titulo('IC de la fase a', $COL{prim}), linea('doble clic: inversor promedio + filtro R_f, L_f')),
-  nota(1050, 270, titulo('Control de corriente del IC', $COL{prim}), linea('PLL (SOGI) &middot; i_ac* = 2P* sin&theta;/V &middot; PR a 50 Hz')),
+  nota($xIC, 545, linea('doble clic en un bloque para ver su interior', $COL{gris})),
   nota(1150, 680, titulo('C&oacute;mo leer la simulaci&oacute;n', $COL{gris}),
        linea('1. Scope <b>Cabecera</b>: con P_IC = 1850 W la fase a queda en el promedio de las tres.'),
        linea('2. Scope <b>Corrientes</b>: I_n baja de 8,4 A a 2,6 A; con P_IC = &minus;3000 W sube a 21 A.'),

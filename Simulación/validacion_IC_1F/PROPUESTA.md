@@ -165,16 +165,14 @@ El IC se suma a G_a como −P_IC/|V_an|².
 
 ---
 
-## 7. Máscaras de los subsistemas (10-dic)
+## 7. Máscaras de los subsistemas (actualizado 11-dic)
 
-La Micro-red (equivalente de Thévenin), el IC y su control tienen máscara con un icono dibujado en Lua:
-- **IC:** el símbolo del inversor, un cuadro con diagonal, continua arriba y alterna abajo.
-- **Micro-red:** una fuente detrás de R_th, con el condensador del bus.
-- **Control del IC:** solo texto.
+Cada subsistema del nivel superior tiene una máscara con un icono dibujado en Lua. Los nombres de los Port/Input/Output internos están **ocultos** (Show off). Si se dejan visibles, PLECS los escribe encima del icono: así aparecían "DCDC+", "LL", "NN" y los textos girados del control. En su lugar, el icono trae rótulos cortos (+, -, L, N, P*, v*, med).
 
-Con doble clic se entra al circuito interno.
+- **Para ocultar a mano el rótulo de un puerto:** doble clic en el subsistema, seleccionar el Port/Input/Output y desmarcar *Format → Show name* (o Ctrl+Shift+N, según la versión).
+- **Para editar un icono:** clic derecho en el subsistema → *Subsystem → Edit mask…* → pestaña *Icon* (lenguaje Lua).
 
-Si PLECS no muestra un icono, se puede pegar a mano: clic derecho en el subsistema → *Subsystem → Edit mask…* → pestaña *Icon* → lenguaje Lua.
+`Consigna P_IC` es un subsistema nuevo. Representa lo que en la tesis entregan los niveles superiores (terciario + lazo rápido); aquí contiene el perfil fijo del ensayo y P* = -P_IC.
 
 ### IC
 ```lua
@@ -183,21 +181,34 @@ Icon:line({-45, 45}, {45, -45})
 Icon:line({-36, -12}, {-31, -31})
 Icon:line({-36, -12}, {-24, -24})
 Icon:line({8.0, 11.5, 15.0, 18.5, 22.0, 25.5, 29.0, 32.5, 36.0}, {30.0, 25.1, 23.0, 25.1, 30.0, 34.9, 37.0, 34.9, 30.0})
-Icon:text(-75, 0, 'DC+')
-Icon:text(-75, 40, 'DC-')
-Icon:text(82, -40, 'L')
-Icon:text(82, -10, 'N')
-Icon:text(0, 58, 'IC monofasico')
+Icon:text(-88, 0, '+')
+Icon:text(-88, 40, '-')
+Icon:text(88, -40, 'L')
+Icon:text(88, -10, 'N')
+Icon:text(72, 20, 'P_IC')
+Icon:text(-60, -58, 'v*')
+Icon:text(0, -58, 'med')
 ```
 
 ### Primario IC (g-f)
 ```lua
-Icon:text(0, -20, 'Control del IC')
-Icon:text(0, 0, 'PLL + PR 50 Hz')
-Icon:text(0, 20, 'grid-following, Q = 0')
-Icon:text(-15, -50, 'P*')
-Icon:text(-45, 52, 'v*')
-Icon:text(15, 50, 'med.')
+Icon:text(0, -38, 'Nivel primario')
+Icon:line({-65, -15, -15, -65, -65}, {-15, -15, 15, 15, -15})
+Icon:text(-40, 0, 'PLL')
+Icon:line({-15, 15}, {0, 0})
+Icon:line({8, 15, 8}, {-5, 0, 5})
+Icon:line({15, 65, 65, 15, 15}, {-15, -15, 15, 15, -15})
+Icon:text(40, 0, 'PR')
+Icon:text(-15, -54, 'P*')
+Icon:text(-45, 54, 'v*')
+Icon:text(15, 54, 'med')
+```
+
+### Consigna P_IC
+```lua
+Icon:line({-40, -40, 40}, {-20, 18, 18})
+Icon:line({-40, -20, -20, 0, 0, 20, 20, 38}, {8, 8, -6, -6, 14, 14, -16, -16})
+Icon:text(32, 6, 'P*')
 ```
 
 ### Micro-red a1
@@ -212,8 +223,17 @@ Icon:line({40, 40}, {-20, -4})
 Icon:line({32, 48}, {-4, -4})
 Icon:line({32, 48}, {4, 4})
 Icon:line({40, 40}, {4, 20})
-Icon:text(0, -38, 'Micro-red DC')
 Icon:text(-30, 32, 'V_th')
 Icon:text(3, -6, 'R_th')
+```
+
+### Mediciones
+```lua
+Icon:text(0, 0, 'RMS y P (1 ciclo)')
+```
+
+### Senales scopes
+```lua
+Icon:text(0, 0, 'tags -> scopes')
 ```
 
