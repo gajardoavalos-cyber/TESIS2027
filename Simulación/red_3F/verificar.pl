@@ -57,6 +57,10 @@ sub revisar {
     my $n = attr($comp, 'Name');
     push @avi, "$ruta: nombre con barra '$n'" if $n =~ m{/};
     push @err, "$ruta: nombre repetido '$n'" if $c{$n};
+    if (attr($comp, 'Type') =~ /^Signal(De)?mux$/i) {     # PLECS exige al menos 2 entradas (o salidas)
+      my $w = param($comp, 'Width') // '';
+      push @err, "$ruta/$n: Mux/Demux de una sola senal (Width = $w)" if $w =~ /^\s*\[?\s*1\s*\]?\s*$/;
+    }
     $c{$n} = $comp;
     my $t = attr($comp, 'Type');
     if ($t eq 'Goto') { push @{ $goto{ param($comp, 'Tag') } }, "$ruta/$n" }

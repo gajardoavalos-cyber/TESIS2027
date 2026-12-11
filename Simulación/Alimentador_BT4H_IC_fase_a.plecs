@@ -9296,17 +9296,37 @@ Plecs {
           }
         }
         Component {
-          Type          SignalMux
-          Name          "Mux_sc_In"
+          Type          From
+          Name          "F_sc_In_0"
           Show          off
-          Position      [200, 530]
+          Position      [130, 530]
           Direction     right
           Flipped       off
-          LabelPosition south
-          Frame         [-2, -10; 7, 10]
+          LabelPosition north
           Parameter {
-            Variable      "Width"
+            Variable      "Tag"
+            Value         "In"
+            Show          off
+          }
+          Parameter {
+            Variable      "Visibility"
+            Value         "3"
+            Show          off
+          }
+          Parameter {
+            Variable      "NoMatchingCounterpartAction"
             Value         "1"
+            Show          off
+          }
+          Parameter {
+            Variable      "CustomMessage"
+            Value         ""
+            Show          off
+            Evaluate      on
+          }
+          Parameter {
+            Variable      "HighlightLevel"
+            Value         "0"
             Show          off
           }
         }
@@ -9331,41 +9351,6 @@ Plecs {
           Parameter {
             Variable      "NoMatchingCounterpartAction"
             Value         "2"
-            Show          off
-          }
-          Parameter {
-            Variable      "CustomMessage"
-            Value         ""
-            Show          off
-            Evaluate      on
-          }
-          Parameter {
-            Variable      "HighlightLevel"
-            Value         "0"
-            Show          off
-          }
-        }
-        Component {
-          Type          From
-          Name          "F_sc_In_0"
-          Show          off
-          Position      [130, 530]
-          Direction     right
-          Flipped       off
-          LabelPosition north
-          Parameter {
-            Variable      "Tag"
-            Value         "In"
-            Show          off
-          }
-          Parameter {
-            Variable      "Visibility"
-            Value         "3"
-            Show          off
-          }
-          Parameter {
-            Variable      "NoMatchingCounterpartAction"
-            Value         "1"
             Show          off
           }
           Parameter {
@@ -9981,17 +9966,37 @@ Plecs {
           }
         }
         Component {
-          Type          SignalMux
-          Name          "Mux_ic_v"
+          Type          From
+          Name          "F_ic_v_0"
           Show          off
-          Position      [200, 990]
+          Position      [130, 990]
           Direction     right
           Flipped       off
-          LabelPosition south
-          Frame         [-2, -10; 7, 10]
+          LabelPosition north
           Parameter {
-            Variable      "Width"
+            Variable      "Tag"
+            Value         "van"
+            Show          off
+          }
+          Parameter {
+            Variable      "Visibility"
+            Value         "3"
+            Show          off
+          }
+          Parameter {
+            Variable      "NoMatchingCounterpartAction"
             Value         "1"
+            Show          off
+          }
+          Parameter {
+            Variable      "CustomMessage"
+            Value         ""
+            Show          off
+            Evaluate      on
+          }
+          Parameter {
+            Variable      "HighlightLevel"
+            Value         "0"
             Show          off
           }
         }
@@ -10016,41 +10021,6 @@ Plecs {
           Parameter {
             Variable      "NoMatchingCounterpartAction"
             Value         "2"
-            Show          off
-          }
-          Parameter {
-            Variable      "CustomMessage"
-            Value         ""
-            Show          off
-            Evaluate      on
-          }
-          Parameter {
-            Variable      "HighlightLevel"
-            Value         "0"
-            Show          off
-          }
-        }
-        Component {
-          Type          From
-          Name          "F_ic_v_0"
-          Show          off
-          Position      [130, 990]
-          Direction     right
-          Flipped       off
-          LabelPosition north
-          Parameter {
-            Variable      "Tag"
-            Value         "van"
-            Show          off
-          }
-          Parameter {
-            Variable      "Visibility"
-            Value         "3"
-            Show          off
-          }
-          Parameter {
-            Variable      "NoMatchingCounterpartAction"
-            Value         "1"
             Show          off
           }
           Parameter {
@@ -10186,17 +10156,37 @@ Plecs {
           }
         }
         Component {
-          Type          SignalMux
-          Name          "Mux_ic_Vdc"
+          Type          From
+          Name          "F_ic_Vdc_0"
           Show          off
-          Position      [200, 1130]
+          Position      [130, 1130]
           Direction     right
           Flipped       off
-          LabelPosition south
-          Frame         [-2, -10; 7, 10]
+          LabelPosition north
           Parameter {
-            Variable      "Width"
+            Variable      "Tag"
+            Value         "icp_Vdc"
+            Show          off
+          }
+          Parameter {
+            Variable      "Visibility"
+            Value         "3"
+            Show          off
+          }
+          Parameter {
+            Variable      "NoMatchingCounterpartAction"
             Value         "1"
+            Show          off
+          }
+          Parameter {
+            Variable      "CustomMessage"
+            Value         ""
+            Show          off
+            Evaluate      on
+          }
+          Parameter {
+            Variable      "HighlightLevel"
+            Value         "0"
             Show          off
           }
         }
@@ -10221,41 +10211,6 @@ Plecs {
           Parameter {
             Variable      "NoMatchingCounterpartAction"
             Value         "2"
-            Show          off
-          }
-          Parameter {
-            Variable      "CustomMessage"
-            Value         ""
-            Show          off
-            Evaluate      on
-          }
-          Parameter {
-            Variable      "HighlightLevel"
-            Value         "0"
-            Show          off
-          }
-        }
-        Component {
-          Type          From
-          Name          "F_ic_Vdc_0"
-          Show          off
-          Position      [130, 1130]
-          Direction     right
-          Flipped       off
-          LabelPosition north
-          Parameter {
-            Variable      "Tag"
-            Value         "icp_Vdc"
-            Show          off
-          }
-          Parameter {
-            Variable      "Visibility"
-            Value         "3"
-            Show          off
-          }
-          Parameter {
-            Variable      "NoMatchingCounterpartAction"
-            Value         "1"
             Show          off
           }
           Parameter {
@@ -10553,17 +10508,10 @@ Plecs {
         }
         Connection {
           Type          Signal
-          SrcComponent  "Mux_sc_In"
+          SrcComponent  "F_sc_In_0"
           SrcTerminal   1
           DstComponent  "G_sc_In"
           DstTerminal   1
-        }
-        Connection {
-          Type          Signal
-          SrcComponent  "F_sc_In_0"
-          SrcTerminal   1
-          DstComponent  "Mux_sc_In"
-          DstTerminal   2
         }
         Connection {
           Type          Signal
@@ -10672,17 +10620,10 @@ Plecs {
         }
         Connection {
           Type          Signal
-          SrcComponent  "Mux_ic_v"
+          SrcComponent  "F_ic_v_0"
           SrcTerminal   1
           DstComponent  "G_ic_v"
           DstTerminal   1
-        }
-        Connection {
-          Type          Signal
-          SrcComponent  "F_ic_v_0"
-          SrcTerminal   1
-          DstComponent  "Mux_ic_v"
-          DstTerminal   2
         }
         Connection {
           Type          Signal
@@ -10707,17 +10648,10 @@ Plecs {
         }
         Connection {
           Type          Signal
-          SrcComponent  "Mux_ic_Vdc"
+          SrcComponent  "F_ic_Vdc_0"
           SrcTerminal   1
           DstComponent  "G_ic_Vdc"
           DstTerminal   1
-        }
-        Connection {
-          Type          Signal
-          SrcComponent  "F_ic_Vdc_0"
-          SrcTerminal   1
-          DstComponent  "Mux_ic_Vdc"
-          DstTerminal   2
         }
         Connection {
           Type          Signal

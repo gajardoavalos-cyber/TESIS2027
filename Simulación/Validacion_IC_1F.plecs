@@ -7192,56 +7192,6 @@ Plecs {
           }
         }
         Component {
-          Type          SignalMux
-          Name          "Mux_vec_Q"
-          Show          off
-          Position      [200, 750]
-          Direction     right
-          Flipped       off
-          LabelPosition south
-          Frame         [-2, -10; 7, 10]
-          Parameter {
-            Variable      "Width"
-            Value         "1"
-            Show          off
-          }
-        }
-        Component {
-          Type          Goto
-          Name          "G_vec_Q"
-          Show          off
-          Position      [280, 750]
-          Direction     right
-          Flipped       off
-          LabelPosition south
-          Parameter {
-            Variable      "Tag"
-            Value         "vec_Q"
-            Show          off
-          }
-          Parameter {
-            Variable      "Visibility"
-            Value         "3"
-            Show          off
-          }
-          Parameter {
-            Variable      "NoMatchingCounterpartAction"
-            Value         "2"
-            Show          off
-          }
-          Parameter {
-            Variable      "CustomMessage"
-            Value         ""
-            Show          off
-            Evaluate      on
-          }
-          Parameter {
-            Variable      "HighlightLevel"
-            Value         "0"
-            Show          off
-          }
-        }
-        Component {
           Type          From
           Name          "F_vec_Q_0"
           Show          off
@@ -7277,31 +7227,16 @@ Plecs {
           }
         }
         Component {
-          Type          SignalMux
-          Name          "Mux_vec_v"
-          Show          off
-          Position      [200, 810]
-          Direction     right
-          Flipped       off
-          LabelPosition south
-          Frame         [-2, -10; 7, 10]
-          Parameter {
-            Variable      "Width"
-            Value         "1"
-            Show          off
-          }
-        }
-        Component {
           Type          Goto
-          Name          "G_vec_v"
+          Name          "G_vec_Q"
           Show          off
-          Position      [280, 810]
+          Position      [280, 750]
           Direction     right
           Flipped       off
           LabelPosition south
           Parameter {
             Variable      "Tag"
-            Value         "vec_v"
+            Value         "vec_Q"
             Show          off
           }
           Parameter {
@@ -7347,6 +7282,41 @@ Plecs {
           Parameter {
             Variable      "NoMatchingCounterpartAction"
             Value         "1"
+            Show          off
+          }
+          Parameter {
+            Variable      "CustomMessage"
+            Value         ""
+            Show          off
+            Evaluate      on
+          }
+          Parameter {
+            Variable      "HighlightLevel"
+            Value         "0"
+            Show          off
+          }
+        }
+        Component {
+          Type          Goto
+          Name          "G_vec_v"
+          Show          off
+          Position      [280, 810]
+          Direction     right
+          Flipped       off
+          LabelPosition south
+          Parameter {
+            Variable      "Tag"
+            Value         "vec_v"
+            Show          off
+          }
+          Parameter {
+            Variable      "Visibility"
+            Value         "3"
+            Show          off
+          }
+          Parameter {
+            Variable      "NoMatchingCounterpartAction"
+            Value         "2"
             Show          off
           }
           Parameter {
@@ -7778,31 +7748,17 @@ Plecs {
         }
         Connection {
           Type          Signal
-          SrcComponent  "Mux_vec_Q"
+          SrcComponent  "F_vec_Q_0"
           SrcTerminal   1
           DstComponent  "G_vec_Q"
           DstTerminal   1
         }
         Connection {
           Type          Signal
-          SrcComponent  "F_vec_Q_0"
-          SrcTerminal   1
-          DstComponent  "Mux_vec_Q"
-          DstTerminal   2
-        }
-        Connection {
-          Type          Signal
-          SrcComponent  "Mux_vec_v"
+          SrcComponent  "F_vec_v_0"
           SrcTerminal   1
           DstComponent  "G_vec_v"
           DstTerminal   1
-        }
-        Connection {
-          Type          Signal
-          SrcComponent  "F_vec_v_0"
-          SrcTerminal   1
-          DstComponent  "Mux_vec_v"
-          DstTerminal   2
         }
         Connection {
           Type          Signal

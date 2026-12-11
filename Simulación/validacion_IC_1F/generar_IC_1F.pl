@@ -426,6 +426,11 @@ my @ej_ond = (
   for my $e (@ej_val, @ej_dc, @ej_ond) {
     my ($tv, $s) = ($e->[2], $e->[1]); my $m = @$s;
     my $yc = $y + 10 * $m;
+    if ($m == 1) {         # PLECS no acepta un Mux de una entrada: From directo al Goto
+      push @items, from_("F_${tv}_0", $s->[0][1], 130, $yc), goto_("G_$tv", $tv, 280, $yc), sig("F_${tv}_0", 1, "G_$tv", 1);
+      $y += 60;
+      next;
+    }
     push @items, mux_("Mux_$tv", $m, 200, $yc), goto_("G_$tv", $tv, 280, $yc), sig("Mux_$tv", 1, "G_$tv", 1);
     for my $i (0 .. $m - 1) {
       push @items, from_("F_${tv}_$i", $s->[$i][1], 130, $yc + muxin($m, $i)), sig("F_${tv}_$i", 1, "Mux_$tv", $i + 2);
