@@ -1,0 +1,22 @@
+% =====================================================================
+%  diag_reparto.tex — Bloque de reparto (water-filling por bisección)
+%  Entradas: Delta P_phi, cotas de cada IC, pesos. Salidas: Delta P_k, lambda.
+% =====================================================================
+\begin{tikzpicture}[x=1cm,y=1cm]
+  \node[sl,align=right,anchor=east] (i1) at (0,2.2) {$\Delta P_\phi$\\ {\color{grisM}del PI}};
+  \node[sl,align=right,anchor=east] (i2) at (0,1.0) {$\Pu{k},\ \Pd{k}$\\ {\color{grisM}de cada IC$_k$}};
+  \node[sl,align=right,anchor=east] (i3) at (0,-0.2) {$w_k$\\ {\color{grisM}de cada MR}};
+
+  \node[blk=verdeL,text width=2.3cm] (dir) at (1.75,1.0) {\textbf{1. Dirección}\\[1pt] $\Delta P_\phi>0$: $b_k=\Pu{k}$\\ $\Delta P_\phi<0$: $b_k=\Pd{k}$};
+  \node[blk=verdeL,text width=3.0cm] (bis) at (5.0,1.0) {\textbf{2. Precio $\lambda_\phi$} (bisección)\\[2pt] busca $\lambda$ en $[0,\max_k w_k]$ tal que\\[1pt] $\sum_k\min\!\big(b_k,\ \lambda\,b_k/w_k\big)=|\Delta P_\phi|$};
+  \node[blk=verdeL,text width=2.6cm] (asg) at (8.55,1.0) {\textbf{3. Aporte}\\[2pt] $\dP{k}=\pm\min\!\big(b_k,\ \lambda_\phi\,b_k/w_k\big)$};
+
+  \draw[sg] (i1.east) -| (dir.north);
+  \draw[sg] (i2.east) -- (dir.west);
+  \draw[sg] (i3.east) -| (dir.south);
+  \draw[sg] (dir) -- node[above,sl]{$b_k$} (bis);
+  \draw[sg] (bis) -- node[above,sl]{$\lambda_\phi$} (asg);
+  \draw[vec=verdeL] (asg.east) -- ++(0.8,0) node[right,sl]{$\dP{k}$};
+  \draw[sg,dashed] (bis.south) -- ++(0,-0.75) node[below,sl,text=grisM]{$\lambda_\phi$ y $u_\phi$ al terciario (futuro)};
+  \node[sl,text=grisM,align=center] at (5.0,2.55) {$\sum_k\dP{k}=\Delta P_\phi$ exacto, y ningún IC pasa su cota};
+\end{tikzpicture}

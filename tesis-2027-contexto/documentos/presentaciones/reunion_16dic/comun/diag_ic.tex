@@ -1,0 +1,38 @@
+% =====================================================================
+%  diag_ic.tex — Primario del IC_k (grid-following, Q = 0)
+%  (igual a "Primario IC (g-f)" de MicroRed_ACDC_IC.plecs)
+%  Convención de la lámina: i_ac > 0 sale del IC hacia la red.
+% =====================================================================
+\begin{tikzpicture}[x=1cm,y=1cm]
+  \node[sl] (pin) at (-0.2,1.5) {$\Pref{k}$};
+  \node[blk=azulP,minimum width=2.1cm] (ist) at (1.9,1.5) {$i^{*}_{ac}=\dfrac{2\,\Pref{k}}{\hat V}\sin\theta$};
+  \node[sumc] (si) at (3.75,1.5) {};
+  \node[blk=azulP,minimum width=1.3cm] (pr) at (5.1,1.5) {PR\\ 50 Hz};
+  \node[sumc] (sv) at (6.5,1.5) {};
+  \node[blk=grisM,minimum width=1.6cm] (inv) at (8.0,1.5) {puente H\\ (promedio)};
+  \node[blk=grisM,minimum width=1.3cm] (lf) at (9.85,1.5) {$R_f,\ L_f$};
+  \node[circle,fill=black,inner sep=0pt,minimum size=4pt,label={[sl,align=left]right:PCC\\ fase--neutro}] (pcc) at (11.4,1.5) {};
+  \node[blk=azulP,minimum width=1.6cm] (pll) at (3.75,3.1) {SOGI-PLL};
+
+  \draw[sg] (pin) -- (ist);
+  \draw[sg] (ist) -- node[above,sl]{} (si);
+  \draw[sg] (si) -- (pr);
+  \draw[sg] (pr) -- (sv);
+  \draw[sg] (sv) -- node[above,sl]{$v^{*}_{inv}$} (inv);
+  \draw[sg] (inv) -- node[above,sl]{$v_{inv}$} (lf);
+  \draw[sg] (lf) -- node[above,sl,pos=.4]{$i_{ac}$} (pcc);
+  \node[sgn] at ($(si.west)+(-0.12,0.2)$) {$+$};
+  \node[sgn] at ($(si.south)+(-0.2,-0.12)$) {$-$};
+  \node[sgn] at ($(sv.west)+(-0.12,0.2)$) {$+$};
+  \node[sgn] at ($(sv.north)+(0.2,0.12)$) {$+$};
+  % medición de corriente
+  \node[jn=grisM] at (10.75,1.5) {};
+  \draw[sg] (10.75,1.5) -- (10.75,0.1) -- node[below,sl]{$i_{ac}$ medida} (3.75,0.1) -- (si.south);
+  % tensión del PCC: PLL y prealimentación
+  \draw[sg] (pcc) -- (11.4,3.1) -- node[above,sl,pos=.25]{$v_{PCC}$ medida} (pll.east);
+  \node[jn=grisM] at (6.5,3.1) {};
+  \draw[sg] (6.5,3.1) -- node[right,sl]{prealim.} (sv.north);
+  \draw[sg] (pll.west) -- (1.9,3.1) -- node[left,sl]{$\theta,\ \hat V$} (ist.north);
+  % bus DC
+  \draw[sg,draw=usachT] (8.0,0.55) node[below,sl,text=usachTd]{$V_{dc,k}$ (Micro-red)} -- (inv.south);
+\end{tikzpicture}

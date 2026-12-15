@@ -1,0 +1,255 @@
+% =====================================================================
+%  Guía de estudio — Diagramas de bloques del lazo rápido
+%  Para preparar la reunión del miércoles 16-12-2026 con el Prof. Espina.
+%  Mismo proyecto de Overleaf que las láminas (main.tex). Para compilar
+%  esta guía: Menu -> Main document -> guia_estudio_lazo_rapido.tex
+%  Compila con pdfLaTeX o XeLaTeX.
+% =====================================================================
+\documentclass[11pt,a4paper]{article}
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[utf8]{inputenc}
+  \usepackage[T1]{fontenc}
+  \usepackage{lmodern}
+  \usepackage[spanish,es-noshorthands,es-nodecimaldot]{babel}
+\else
+  \usepackage{fontspec}
+  \usepackage{polyglossia}
+  \setmainlanguage{spanish}
+\fi
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{amsmath,amssymb,bm}
+\usepackage{exscale}
+\usepackage{graphicx}
+\usepackage{array,booktabs}
+\usepackage[table]{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc,fit,backgrounds,shapes.misc,decorations.pathreplacing}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+\setlength{\parskip}{4pt}
+\setlength{\parindent}{0pt}
+
+\input{comun/estilo.tex}
+
+\newcommand{\diag}[2]{\begin{center}\resizebox{#1}{!}{\input{comun/#2.tex}}\end{center}}
+\newsavebox{\cajaG}
+\setlength{\fboxsep}{6pt}
+\newenvironment{decir}{\par\smallskip\noindent\begin{lrbox}{\cajaG}\begin{minipage}{\dimexpr\linewidth-14pt\relax}\textbf{\color{verdeL}Qué decir.}\ }{\end{minipage}\end{lrbox}\fcolorbox{verdeL}{verdeL!5}{\usebox{\cajaG}}\par\smallskip}
+\newenvironment{pregunta}{\par\smallskip\noindent\begin{lrbox}{\cajaG}\begin{minipage}{\dimexpr\linewidth-14pt\relax}\textbf{\color{usachO!85!black}Pregunta probable.}\ }{\end{minipage}\end{lrbox}\fcolorbox{usachO}{usachO!6}{\usebox{\cajaG}}\par\smallskip}
+
+\title{\color{usachTd}Guía de estudio: el lazo rápido en diagramas de bloques\\[4pt]
+\large Qué mide, dónde mide y sobre qué actúa}
+\author{Felipe Gajardo Ávalos\\ \small Preparación de la reunión del miércoles 16 de diciembre de 2026, 17:00}
+\date{}
+
+\begin{document}
+\maketitle
+
+\section*{Cómo usar esta guía}
+
+Esta guía acompaña las láminas del 16-dic y responde al acuerdo 3 de la reunión del 9-dic: \emph{diseñar el esquema de bloques del lazo rápido, especificando qué se mide, dónde se mide y sobre qué variables actúa}. Cada diagrama de las láminas aparece aquí de nuevo, seguido de una explicación en prosa, de lo que conviene decir en voz alta (recuadro verde) y de la pregunta que el profesor podría hacer, con una respuesta preparada (recuadro naranja). Al final hay una tabla de números para memorizar, un guion lámina por lámina y un borrador de la minuta que se envía después de la reunión.
+
+Una sugerencia de estudio: primero se lee la sección~\ref{sec:idea} hasta poder dibujar el lazo cerrado de memoria en una hoja; luego se recorre cada bloque. Si el diagrama general se puede dibujar sin mirar, los bloques se explican solos.
+
+\section{La idea en una frase}\label{sec:idea}
+
+El lazo rápido es un control de \textbf{potencia activa por fase}: mide en la cabecera de la subestación cuánto se aleja cada fase del promedio de las tres, decide con un PI cuánto debe corregir esa fase, reparte esa corrección entre los convertidores de interconexión (IC) de la fase en proporción a su capacidad libre, y actúa sumando ese aporte a la consigna de potencia de cada IC. El lazo no se cierra por comunicación sino \emph{a través de la red}: cuando un IC entrega más potencia, la cabecera ve menos demanda en esa fase, y eso es lo que el lazo vuelve a medir.
+
+Las tres respuestas del acuerdo 3, en una línea cada una:
+\begin{itemize}[leftmargin=1.2em,itemsep=1pt]
+  \item \textbf{Qué se mide:} la tensión $v_h$ y la corriente $i_h$ de cada fase, de las que sale la potencia $P_\phi$; además, cada IC informa su capacidad libre $\Pm{k}$ y cada Micro-red su peso $w_k$.
+  \item \textbf{Dónde se mide:} en la cabecera de la S/E (TT y TC); la capacidad libre, en los bornes de cada IC.
+  \item \textbf{Sobre qué actúa:} sobre la consigna de potencia activa del control primario de cada IC, $\Pref{k}=\Pz{k}+\dP{k}$, con $Q=0$.
+\end{itemize}
+
+\section{El diagrama general}
+
+\diag{\linewidth}{diag_lazo}
+
+El diagrama se lee de izquierda a derecha por arriba y de derecha a izquierda por abajo. Por arriba va el camino directo: el error $e_\phi$ entra al PI, la salida se recorta a la banda $[-\Pd{\phi},\Pu{\phi}]$, que es la potencia firme de toda la fase, y el bloque de reparto la convierte en un vector de aportes $\dP{k}$, uno por IC. Cada IC suma su aporte al plan $\Pz{k}$ que le fija el terciario, y su control primario lleva la potencia en sus bornes a esa consigna. Por abajo va la realimentación: la red resta la suma de las potencias de los IC a la demanda propia de la fase, $D_\phi$, que incluye las cargas no gestionadas y la FV, y la cabecera mide el resultado.
+
+Los colores de fondo responden a la pregunta \emph{dónde}. Lo verde vive en un controlador ubicado en la S/E, uno por fase; lo azul vive dentro de cada IC; lo gris es la medición en la cabecera; lo turquesa es la red física, que no es un bloque de control sino la planta. Las flechas gruesas son vectores (un valor por IC de la fase) y las punteadas son información que sube desde los IC: su capacidad libre, que fija la banda del PI, la cota del integrador y el reparto.
+
+\begin{decir}
+``El lazo mide en un solo punto, la cabecera, porque ahí es donde se quiere el balance: es lo que ve la red de media tensión. Actúa en muchos puntos, los IC, pero solo sobre su consigna de potencia activa; no toca su control de corriente ni su PLL. Y no necesita medir nada dentro de las Micro-redes: cada IC le dice cuánto puede, y con eso basta.''
+\end{decir}
+
+\begin{pregunta}
+\emph{¿Por qué no se mide la potencia de cada IC y se cierra el lazo con eso?} Porque el objetivo no es que cada IC entregue una cantidad, sino que la cabecera vea tres fases iguales. Las cargas no gestionadas y la FV cambian sin aviso; solo la cabecera ve su efecto total. La potencia de cada IC sí se mide, pero dentro de su propio primario, para seguir la consigna.
+\end{pregunta}
+
+\section{Bloque por bloque}
+
+\subsection{Bloque 1. Medición en la cabecera}
+
+En una fase, la potencia instantánea no es constante: $p(t)=v_h(t)\,i_h(t)=VI\cos\varphi-VI\cos(2\omega t-\varphi)$. El primer término es la potencia activa que interesa; el segundo oscila a 100 Hz y tiene valor medio cero. Si se promedia $p(t)$ durante exactamente un ciclo de la red (20 ms), el término de 100 Hz se cancela de forma exacta y queda $P_\phi=VI\cos\varphi$. En el modelo esto se hace con un promedio móvil de $N=1/(f_gT_s)=20$ muestras tomadas cada 1 ms:
+\[
+P_\phi[n]=\frac1N\sum_{m=0}^{N-1}v_h[n-m]\,i_h[n-m],
+\qquad S[n]=S[n-1]+p[n]-p[n-N].
+\]
+La segunda forma es la que usa el C-Script: suma la muestra nueva y resta la que sale de la ventana, con un buffer circular. El precio de promediar es un retardo de medio ciclo en promedio (10 ms), que es despreciable frente a la constante de tiempo del lazo (0,3 s).
+
+\begin{pregunta}
+\emph{¿Por qué no se usa un filtro pasa bajos?} Un pasa bajos atenúa el 100 Hz pero no lo elimina, y agrega un retardo mayor para la misma atenuación. El promedio de un ciclo tiene un cero exacto en 100 Hz (y en todos sus múltiplos), así que la medición queda limpia con el menor retardo posible.
+\end{pregunta}
+
+\subsection{Bloque 2. Error respecto del promedio}
+
+El error de cada fase es su distancia al promedio de las tres: $\bar P=\tfrac13(P_a+P_b+P_c)$ y $e_\phi=P_\phi-\bar P$. Escrito como vector, $\bm e=(\bm I-\tfrac13\bm 1\bm 1^{\top})\bm P$. Esa matriz es una proyección que quita el modo común, de modo que $\sum_\phi e_\phi=0$ siempre. El lazo, por lo tanto, solo regula la \emph{diferencia} entre fases y no el nivel total de potencia que importa la red.
+
+Con los números del ensayo sin IC ($P_a=2{,}98$, $P_b=1{,}50$, $P_c=0{,}80$ kW) el promedio es 1,76 kW y los errores son $+1{,}22$, $-0{,}26$ y $-0{,}96$ kW, que suman cero. La fase $a$ está sobre el promedio, así que su PI pedirá a sus IC que entreguen más.
+
+La consecuencia importante es que la suma $\sum_\phi\Delta P_\phi$ no está regulada por nadie. Mientras ningún IC sature, esa suma queda fija por la condición inicial de los integradores; si una fase satura, su integrador se congela y la suma deriva. Esta es la decisión 6 de las láminas (modo común neutro o libre), que quedó abierta el 9-dic.
+
+\subsection{Bloque 3. El PI con anti-windup}
+
+\diag{0.85\linewidth}{diag_pi}
+
+El PI decide \emph{cuánto} debe corregir la fase. Sus ecuaciones son las del C-Script ``Fase $\phi$: PI + reparto'':
+\[
+\Delta P_\phi[n]=\mathrm{sat}\big(K_p\,e_\phi[n]+x_\phi[n]\big),\qquad
+x_\phi[n+1]=\mathrm{sat}\big(x_\phi[n]+K_iT_s\,e_\phi[n]\big),
+\]
+donde sat recorta a $[-\Pd{\phi},\Pu{\phi}]$. La segunda saturación, la del integrador, es el anti-windup por recorte: cuando todos los IC de la fase están al límite, el integrador no sigue acumulando error, y cuando el error cambia de signo el lazo sale de la saturación de inmediato, sin tener que ``descargar'' lo acumulado.
+
+\textbf{Sintonía.} Para entender por qué $K_p=0{,}5$ y $K_i=5$ s$^{-1}$ basta un modelo de una línea. En modo diferencial (las correcciones de las tres fases suman cero, así que $\bar P$ no cambia) y sin pérdidas, la fase cumple $P_\phi=D_\phi-\Delta P_\phi$, de donde $e_\phi=d-\Delta P_\phi$ con $d=D_\phi-\bar D$. Reemplazando la ley del PI:
+\[
+e=\frac{d-x}{1+K_p},\qquad x[n+1]=x[n]+\frac{K_iT_s}{1+K_p}\big(d-x[n]\big).
+\]
+Es un sistema de primer orden con polo $z=1-K_iT_s/(1+K_p)$. En régimen $x=d$ y $e=0$: el integrador termina aportando exactamente el desbalance. La constante de tiempo es $\tau\approx(1+K_p)/K_i=1{,}5/5=0{,}3$ s.
+
+\textbf{El cuidado con el período.} El polo debe quedar dentro del círculo unitario, y sin oscilar conviene que $0<K_iT_s/(1+K_p)\le1$. Con $T_s=1$ ms esto se cumple con mucho margen. Si en un equipo real el lazo corre cada $\sim$1 s, porque lo limita la comunicación con los IC, con $K_i=5$ el polo queda en $1-5/1{,}5=-2{,}3$: el lazo es inestable. Con $T_s=1$ s hay que usar $K_i\le1{,}5$ s$^{-1}$, es decir $\tau\ge1$ s. Por eso el período es una de las decisiones de la lámina 18.
+
+\begin{pregunta}
+\emph{¿Por qué un PI y no solo un proporcional?} Con solo $K_p$, el error en régimen sería $e=d/(1+K_p)$: con $K_p=0{,}5$ quedaría dos tercios del desbalance. El integrador es lo que lleva el error a cero. Y \emph{¿por qué no un controlador más rápido?} Porque el lazo debe ser bastante más lento que el primario del IC (2 a 3 ciclos) para tratarlo como una ganancia unitaria, y bastante más rápido que el terciario (15 min). 0,3 s queda en el medio, separado por más de un orden de magnitud de ambos.
+\end{pregunta}
+
+\subsection{Bloque 4. El reparto por igual costo marginal}
+
+\diag{0.95\linewidth}{diag_reparto}
+
+El PI dice cuánto; el reparto dice \emph{quién}. Resuelve el problema cuadrático del 9-dic,
+\[
+\min\ \sum_k\tfrac12\,\frac{w_k}{\Pm{k}}\,\dP{k}^2\quad\text{s.a.}\quad\sum_k\dP{k}=\Delta P_\phi,\quad -\Pd{k}\le\dP{k}\le\Pu{k},
+\]
+cuya solución es $\dP{k}=\min\!\big(b_k,\ \lambda_\phi b_k/w_k\big)$ con el signo de $\Delta P_\phi$, donde $b_k$ es $\Pu{k}$ si hay que entregar y $\Pd{k}$ si hay que tomar. El precio $\lambda_\phi$ es el único número que se busca: la suma de aportes crece con $\lambda$ y es lineal por tramos, así que una bisección en $[0,\max_kw_k]$ lo encuentra con la precisión que se quiera (el C-Script hace 60 pasos). Con $w_k=1$, la regla es simplemente que todos los IC usan la misma fracción de su margen: $u_k=\dP{k}/\Pm{k}=\lambda_\phi$.
+
+El ejemplo de la lámina 11 conviene saberlo de memoria: márgenes de 2,5, 0,5 y 0,5 kW, el tercer IC (un cargador EV) con $w_3=2$, y un pedido de 1,5 kW. Entonces $\lambda_a=1{,}5/(2{,}5+0{,}5+0{,}25)=0{,}46$ y los aportes son 1,15, 0,23 y 0,12 kW. Suman 1,5 kW y ninguno pasa su margen.
+
+\begin{pregunta}
+\emph{¿Qué pasa si un IC se queda sin margen?} Su aporte se queda en su cota ($\dP{k}=b_k$) y el resto se reparte entre los demás con un $\lambda$ más alto. La suma sigue siendo exacta mientras el pedido esté dentro de la banda de la fase, y eso lo asegura la saturación del PI, que usa la misma suma de márgenes.
+\end{pregunta}
+
+\subsection{Bloque 5. El actuador: el primario del IC}
+
+\diag{0.95\linewidth}{diag_ic}
+
+El IC es un inversor monofásico de puente completo conectado entre una fase y el neutro, controlado como fuente de corriente (grid-following). Su control primario recibe una sola consigna del lazo, $\Pref{k}=\Pz{k}+\dP{k}$, y la convierte en corriente. El SOGI-PLL entrega el ángulo $\theta$ y la amplitud $\hat V$ de la tensión del PCC. Con $Q=0$ la corriente de referencia queda en fase con la tensión, $i^*_{ac}=(2\Pref{k}/\hat V)\sin\theta$, y su potencia media es $\tfrac12\hat V\hat I=\Pref{k}$. El controlador proporcional-resonante (PR) sigue esa senoide de 50 Hz sin error, porque tiene ganancia muy alta justo en 50 Hz (principio del modelo interno, anexo B de las láminas). La tensión del PCC se suma a la salida del PR (prealimentación): así el PR solo tiene que generar la pequeña caída en el filtro, y no la tensión completa de la red.
+
+Los números del modelo: muestreo a 15 kHz, $L_f=4$ mH, $R_f=0{,}1\,\Omega$, $K_{p,pr}=L_f\,2\pi\,800=20{,}1$ V/A (ancho de banda de 800 Hz), $K_r=200$ V/A, $\omega_c=5$ rad/s, discretizado con Tustin y prewarping en 50 Hz. Con 800 Hz de ancho de banda la corriente se asienta en 2 a 3 ciclos; eso es lo que permite que el lazo rápido vea al IC como una ganancia unitaria.
+
+Un detalle de signos que conviene decir antes de que lo note el profesor: en las láminas $\Pic{k}>0$ significa que el IC entrega a la red, pero el bloque del IC en PLECS usa la convención contraria ($P^*>0$ importa). En el modelo, por eso, aparece $P^*=-\Pref{k}$ (y $-\Delta P_k$ en la consigna).
+
+\subsection{Bloque 6. Lo que informa cada IC}
+
+Cada IC informa su capacidad libre, que es lo que el 2-dic se acordó llamar potencia firme:
+\[
+\Pu{k}=\min\big(S_{\ICs,k}-\Pz{k},\ P^{+}_{\mathrm{prot},k}\big),\qquad
+\Pd{k}=\min\big(S_{\ICs,k}+\Pz{k},\ P^{-}_{\mathrm{prot},k}\big).
+\]
+El primer término es aritmética: lo que le queda al IC entre su plan y su nominal. El segundo es una protección local, calculada con medidas en sus bornes. La curva volt-watt recorta $\Pu{k}$ cuando la tensión del PCC sube (los puntos por defecto de IEEE 1547-2018 son 1,06 y 1,10 p.u.; hay que confirmar qué exige la norma chilena), y una protección del bus DC recorta $\Pu{k}$ si $V_{dc,k}$ cae (la BESS no puede sostener la entrega) y $\Pd{k}$ si sube. Así el lazo no necesita saber nada de la batería ni de la red local: si un IC no puede, lo dice con un número más chico y el reparto pasa la diferencia a los demás.
+
+\begin{pregunta}
+\emph{¿Y la energía de la batería?} No entra al lazo. El terciario fija $\Pz{k}$ dejando reserva de potencia y energía (supuesto T1, láminas del 9-dic). En un paso del lazo la energía cambia del orden de $10^{-4}$ de la capacidad, así que para el lazo la energía está congelada. Si T1 falla, cae $V_{dc,k}$ y la protección del IC recorta su capacidad: la energía entra al lazo solo a través de las cotas.
+\end{pregunta}
+
+\section{Escalas de tiempo}
+
+\begin{center}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{@{}llp{7.2cm}@{}}
+\toprule
+\textbf{Tiempo} & \textbf{Qué} & \textbf{Por qué importa}\\\midrule
+67 $\mu$s & muestreo del control del IC (15 kHz) & el PR y el PLL corren a esta tasa\\
+0,2 ms & lazo de corriente (800 Hz) & el IC sigue $\Pref{k}$ en 2--3 ciclos\\
+1 ms & $T_{s,lr}$ en PLECS & 20 muestras por ciclo para medir $P_\phi$\\
+20 ms & medición (1 ciclo) & anula el 100 Hz; retardo medio 10 ms\\
+60 ms & PI del secundario de la MR & restaura $V_{dc}$ dentro de la MR\\
+0,3 s & $\tau$ del lazo rápido & $(1+K_p)/K_i$\\
+$\sim$1 s & $T_{s,lr}$ con comunicación & obliga a bajar $K_i$ a 1,5 s$^{-1}$ o menos\\
+15 min & plan $\Pz{k}$ del terciario & trabajo futuro\\\bottomrule
+\end{tabular}
+\end{center}
+
+La regla que conviene enunciar es que cada nivel es al menos diez veces más lento que el de abajo. Eso permite diseñar cada uno suponiendo que el de abajo ya llegó a su consigna y que el de arriba está quieto.
+
+\section{El recorrido completo con números}
+
+Este es el ejemplo que une el acuerdo 2 con el acuerdo 3, y vale la pena saberlo contar sin láminas. En el alimentador de 4 hilos con el IC en la fase $a$ apagado, la cabecera mide $P_a=2{,}98$, $P_b=1{,}50$ y $P_c=0{,}80$ kW. El promedio es 1,76 kW y el error de la fase $a$ es $+1{,}22$ kW. La fase $a$ tiene un IC de 5 kW con plan nulo, así que su banda es de 5 kW; las fases $b$ y $c$ no tienen IC y su banda es $[0,0]$, de modo que sus PI quedan saturados en cero. Con un solo IC el reparto es trivial y el PI sube $\Pref{1}$ hasta que $e_a=0$. ¿Cuánto debe entregar? Resolviendo $2{,}98-\Delta P=\tfrac13(2{,}98-\Delta P+1{,}50+0{,}80)$ se obtiene $\Delta P=1{,}83$ kW; con las pérdidas del alimentador, 1,85 kW. Es exactamente el segundo escalón del ensayo de la lámina 4: con 1\,850 W, $P_a=1{,}14$ kW y el promedio es 1,15 kW.
+
+Lo que este ejemplo enseña es doble. Primero, que el lazo iguala la fase $a$ con el promedio, pero no puede corregir la diferencia entre $b$ y $c$ (quedan en $\pm0{,}35$ kW), porque ahí no hay IC: $I_n$ baja de 8,4 a 2,6 A pero no llega a cero. Segundo, que la suma de correcciones es 1,85 kW y no cero: con IC en una sola fase, el lazo funciona necesariamente en el modo \emph{libre}.
+
+\section{Números para memorizar}
+
+\begin{center}
+\renewcommand{\arraystretch}{1.12}
+\begin{tabular}{@{}lll@{}}
+\toprule
+\textbf{Parámetro} & \textbf{Valor} & \textbf{Dónde}\\\midrule
+$K_p$, $K_i$ del lazo & 0,5 y 5 s$^{-1}$ & \texttt{Kp\_lr}, \texttt{Ki\_lr}\\
+$T_{s,lr}$, activación & 1 ms, desde $t=1$ s & \texttt{Ts\_lr}, \texttt{t\_lr\_on}\\
+$S_{\ICs,k}$ & 5 kW & \texttt{P\_ic\_max}\\
+Muestreo del IC & 15 kHz & \texttt{Ts}\\
+$L_f$, $R_f$ & 4 mH, 0,1 $\Omega$ & \texttt{L\_f}, \texttt{R\_f}\\
+PR & $K_{p,pr}=20{,}1$ V/A, $K_r=200$ V/A, $\omega_c=5$ rad/s & \texttt{Kp\_pr}, \texttt{Kr\_pr}, \texttt{wc\_pr}\\
+Thévenin de la MR & $V_{th}=400$ V, $R_{th}=0{,}8\,\Omega$, $C_{bus}=4{,}7$ mF & \texttt{V0}, \texttt{R\_th}, \texttt{C\_bus}\\
+Cargas no gestionadas & 3\,000 / 1\,500 / 800 W & \texttt{P\_nog\_a,b,c}\\
+Alimentador & 0,1 + 0,1 km & \texttt{largo\_1}, \texttt{largo\_2}\\\bottomrule
+\end{tabular}
+\end{center}
+
+\section{Lo que difiere entre el modelo y el diagrama}
+
+Conviene decirlo uno mismo antes de que aparezca en la discusión. El diagrama es lo acordado; el modelo \texttt{Red\_3F\_MR\_por\_fase.plecs} todavía tiene tres diferencias. La envolvente que informa cada IC sigue siendo la de noviembre, $F_k=\min(\Pi_k,W_k/\Theta)$, que incluye la potencia y la energía de la BESS; hay que cambiarla por $\Pm{k}=S_{\ICs,k}\mp\Pz{k}$. La consigna del IC incluye un respaldo de red por SoC ($P_{resp}$), que es una decisión de energía y por lo tanto del terciario. Y los pesos aparecen como $1+\beta_k$ en lugar de $w_k$ (es la misma cosa con otro nombre). Ninguna de las tres cambia la estructura del diagrama.
+
+\section{Guion lámina por lámina}
+
+\begin{enumerate}[leftmargin=1.6em,itemsep=2pt]
+  \item \textbf{Portada.} ``Hoy respondo los tres acuerdos del 9-dic; el centro es el diagrama de bloques del lazo rápido.''
+  \item \textbf{Acuerdos.} Leer la respuesta corta: mide en la cabecera, actúa sobre la consigna de cada IC.
+  \item \textbf{Índice.} ``Fusioné dos pares: la arquitectura con el lazo, porque el lazo es un nivel de la arquitectura, y la validación con la discusión, para discutir cada caso junto a su resultado.''
+  \item \textbf{Circuito del ensayo.} ``Hice las dos opciones a la vez: control de corriente del lado AC y Thévenin del lado DC.'' Explicar por qué 1\,850 W.
+  \item \textbf{Teórico contra simulado.} Recorrer la fila de 1\,850 W: $I_n$ baja pero no a cero; $V_{bn}$ cambia aunque el IC está en $a$. Proponer el criterio de aceptación.
+  \item \textbf{Mapa.} Seguir los números 1 a 6 con el dedo: mide, recibe, calcula, envía, actúa, la red cambia.
+  \item \textbf{Diagrama de bloques.} Recorrer el camino directo arriba y la realimentación abajo; explicar los colores.
+  \item[8--13.] \textbf{Bloques.} Para cada uno: qué entra, qué sale, la ecuación, por qué así.
+  \item[14.] \textbf{Tabla de señales.} No leerla entera: mostrar que cada señal tiene origen, usuario y período.
+  \item[15.] \textbf{Escalas de tiempo.} La regla de un orden de magnitud y la advertencia sobre $T_{s,lr}=1$ s.
+  \item[16.] \textbf{Recorrido numérico.} Contar el ejemplo de 1,83 kW.
+  \item[17.] \textbf{PLECS.} Decir qué está igual y qué falta alinear.
+  \item[18.] \textbf{Decisiones.} Pedir una respuesta explícita para cada fila.
+\end{enumerate}
+
+\section{Borrador de la minuta para después de la reunión}
+
+\textit{Completar los acuerdos con lo que se decida; borrar lo que no aplique.}
+
+\begin{quote}\small
+Estimado Profesor Enrique:
+
+Junto con saludarle, le hago envío de la presentación de hoy y de la síntesis de los acuerdos.
+
+\textbf{1. Índice.} [Se aprueba / se ajusta] el índice de 7 capítulos: [comentarios].
+
+\textbf{2. Validación de 1 IC fase-neutro.} Se presentaron los valores simulados contra los teóricos con el criterio de aceptación propuesto. [Resultado y observaciones.]
+
+\textbf{3. Lazo rápido.} Se presentó el diagrama de bloques: medición de $P_\phi$ en la cabecera de la S/E, PI por fase con anti-windup, reparto por igual costo marginal y actuación sobre la consigna de potencia activa de cada IC. [Observaciones sobre el período del lazo, la protección local y el modo común.]
+
+\textbf{Próximos pasos.} [Lo acordado.]
+
+Saludos cordiales,\\
+Felipe Gajardo Ávalos
+\end{quote}
+
+\end{document}

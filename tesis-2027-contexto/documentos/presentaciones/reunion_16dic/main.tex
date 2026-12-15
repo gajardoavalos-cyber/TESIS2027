@@ -1,0 +1,715 @@
+% =====================================================================
+%  Reunión de tesis con Prof. Enrique Espina — miércoles 16-12-2026
+%  Responde los tres acuerdos de la reunión del 09-12-2026:
+%    1. Índice de 6 a 7 capítulos.
+%    2. Validar 1 IC fase-neutro (control de corriente o Thévenin).
+%    3. Esquema de bloques del lazo rápido: qué se mide, dónde se mide
+%       y sobre qué variables actúa.
+%  Felipe Gajardo Ávalos · Magíster en Ciencias de la Ingeniería, USACH
+%
+%  Compilar con pdfLaTeX o XeLaTeX, DOS pasadas (Overleaf lo hace solo).
+%  Archivo principal: main.tex. La guía de estudio es otro documento:
+%  guia_estudio_lazo_rapido.tex (Menu -> Main document para compilarla).
+%  Los diagramas de bloques están en comun/ y los usan ambos documentos.
+%
+%  >>> ANTES DE LA REUNIÓN: en la lámina 5, reemplazar cada \pend por el
+%      valor simulado (busca "\pend" en este archivo).
+% =====================================================================
+\PassOptionsToPackage{table}{xcolor}
+\documentclass[aspectratio=169,10pt,t]{beamer}
+
+\usefonttheme{professionalfonts}
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[utf8]{inputenc}
+  \usepackage[T1]{fontenc}
+  \usepackage{lmodern}
+  \usepackage[spanish,es-noshorthands,es-nodecimaldot]{babel}
+\else
+  \usepackage{fontspec}
+  \usepackage{polyglossia}
+  \setmainlanguage{spanish}
+\fi
+\usepackage{amsmath,amssymb,bm}
+\usepackage{exscale}
+\usepackage{graphicx}
+\usepackage{array}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc,fit,backgrounds,shapes.misc,decorations.pathreplacing}
+\graphicspath{{fig/}}
+\hyphenpenalty=10000\exhyphenpenalty=10000
+
+\input{comun/estilo.tex}
+
+% valor simulado pendiente (lámina 5)
+\newcommand{\pend}{{\color{gray!55}\rule[0.2ex]{0.55cm}{0.4pt}}}
+
+% --------------------- Etapa del hilo ---------------------------------
+\def\etapaact{0}
+\newcommand{\etapa}[1]{\gdef\etapaact{#1}}
+
+\setbeamercolor{normal text}{fg=black}
+\setbeamercolor{structure}{fg=usachT}
+\setbeamercolor{frametitle}{fg=usachT}
+\setbeamertemplate{navigation symbols}{}
+\setbeamerfont{frametitle}{size=\Large}
+\setbeamersize{text margin left=2.75cm,text margin right=0.55cm}
+\usebackgroundtemplate{\includegraphics[width=\paperwidth,height=\paperheight]{fondo_usach_contenido.png}}
+\setbeamertemplate{headline}{%
+  \begin{tikzpicture}[remember picture,overlay]
+    \node[fill=usachT!55,text=white,rounded corners=1.5pt,font=\tiny,inner sep=2pt,anchor=north east]
+      at ([xshift=-0.22cm,yshift=-0.16cm]current page.north east) {\insertframenumber/\inserttotalframenumber};
+    \ifnum\etapaact>0
+      \foreach \i/\etq in {1/Acuerdos,2/Índice,3/IC fase-neutro,4/Lazo rápido,5/Decisiones}{%
+        \ifnum\i=\etapaact \def\fc{usachT}\def\tc{white}\else \def\fc{gray!12}\def\tc{gray!75}\fi
+        \node[fill=\fc,text=\tc,font=\fontsize{5.8}{6.5}\selectfont\bfseries,rounded corners=1.5pt,
+              inner sep=2pt,minimum width=2.25cm,anchor=south west]
+          at ([xshift={2.75cm+(\i-1)*2.42cm},yshift=0.16cm]current page.south west) {\i\;\etq};}
+    \fi
+  \end{tikzpicture}}
+\setbeamertemplate{frametitle}{\vskip0.36cm\usebeamerfont{frametitle}\usebeamercolor[fg]{frametitle}\insertframetitle\par\vskip0.04cm}
+\setbeamertemplate{footline}{\vbox to 0.62cm{}}
+
+\tikzset{
+  kc/.style={draw=#1,line width=.8pt,rounded corners=2pt,fill=white,align=left,inner sep=4pt,font=\fontsize{7.4}{9.2}\selectfont},
+  kg/.style={draw=#1,line width=.8pt,rounded corners=2pt,fill=white,align=left,inner sep=5pt,font=\footnotesize},
+}
+\newcommand{\kt}[2]{{\fontsize{8}{9.6}\selectfont\bfseries\color{#1}#2}}
+
+\begin{document}
+
+% =====================================================================
+%  1 — PORTADA
+% =====================================================================
+\etapa{0}
+\begin{frame}
+  \vfill
+  \centering
+  {\small\color{grisM} Reunión de tesis \textperiodcentered{} miércoles 16 de diciembre de 2026 \textperiodcentered{} acuerdos del 9-dic}\\[12pt]
+  {\LARGE\bfseries\color{usachT} El lazo rápido en bloques:\\[4pt] qué mide, dónde mide y sobre qué actúa}\\[8pt]
+  {\normalsize\color{grisM} con la validación de un IC fase-neutro y el índice de 7 capítulos}\\[12pt]
+  {\small Felipe Gajardo Ávalos\\[2pt]
+  Profesor guía: Dr.~Enrique Espina González\\[2pt]
+  Magíster en Ciencias de la Ingeniería \textperiodcentered{} USACH}
+  \vfill
+\end{frame}
+
+% =====================================================================
+%  2 — ACUERDOS DEL 9-DIC
+% =====================================================================
+\etapa{1}
+\begin{frame}{Acuerdos del 9-dic y dónde se responden}
+  \vspace{-0.25cm}
+  \begin{tikzpicture}\node[kg=cS,text width=12.25cm]{%
+    \renewcommand{\arraystretch}{1.45}%
+    \begin{tabular}{@{}>{\bfseries\leavevmode\color{usachTd}}p{0.4cm}>{\raggedright\arraybackslash}p{5.5cm}>{\raggedright\arraybackslash}p{5.5cm}@{}}
+      & \textcolor{usachTd}{\textbf{Acuerdo}} & \textcolor{usachTd}{\textbf{Respuesta en estas láminas}}\\\hline
+      1 & Rehacer el índice con 6 a 7 capítulos & 7 capítulos: se fusionan 4+5 y 7+8 (lámina 3)\\
+      2 & Validar el alimentador con 1 IC fase-neutro, con control de corriente o su Thévenin & los dos a la vez: IC con PLL + PR en AC y Micro-red como Thévenin en DC (láminas 4 y 5)\\
+      3 & Esquema de bloques del lazo rápido: qué se mide, dónde se mide y sobre qué actúa & diagrama del lazo cerrado y sus seis bloques, uno por lámina (láminas 6 a 17)\\
+    \end{tabular}};\end{tikzpicture}\\[10pt]
+  \begin{tikzpicture}\node[kg=cL,text width=12.25cm]{%
+    \kt{verdeL}{La respuesta corta al acuerdo 3}\\[3pt]
+    \textbf{Mide} la potencia activa de cada fase con $v_h\,i_h$ \textbf{en la cabecera de la S/E}, y recibe de cada IC su capacidad libre $\Pm{k}$.
+    \textbf{Actúa} sobre la consigna de potencia de cada IC, $\Pref{k}=\Pz{k}+\dP{k}$, en su control primario (grid-following, $Q=0$).};\end{tikzpicture}
+\end{frame}
+
+% =====================================================================
+%  3 — ÍNDICE DE 7 CAPÍTULOS (ACUERDO 1)
+% =====================================================================
+\etapa{2}
+\begin{frame}{Índice: de 9 a 7 capítulos}
+  \vspace{-0.3cm}
+  \centering
+  \resizebox{!}{5.55cm}{%
+  \begin{tikzpicture}[x=1cm,y=1cm,
+      old/.style={draw=gray!60,fill=gray!8,rounded corners=2pt,minimum width=3.6cm,minimum height=0.48cm,anchor=west,font=\scriptsize,text=grisM,inner sep=2pt},
+      nw/.style={draw=#1,line width=.9pt,fill=white,rounded corners=2pt,text width=6.6cm,anchor=west,font=\scriptsize,inner sep=3pt,align=left},
+      mv/.style={-{Latex[length=1.8mm]},line width=.8pt,#1}]
+    \node[font=\footnotesize\bfseries,text=grisM] at (1.8,6.25) {9-dic (9 capítulos)};
+    \node[font=\footnotesize\bfseries,text=usachTd] at (9.2,6.25) {16-dic (7 capítulos)};
+    \foreach \i/\t in {1/Introducción,2/Estado del arte,3/Sistema en estudio y modelo,4/Arquitectura jerárquica de control,5/Lazo rápido de balance de fases,6/Límites físicos del reparto,7/Validación en PLECS,8/Discusión,9/Conclusiones y trabajo futuro}{
+      \node[old] (o\i) at (0,{5.6-0.62*(\i-1)}) {\i.\ \t};}
+    \node[nw=usachT] (n1) at (5.9,5.6)  {\textbf{1. Introducción} \textcolor{grisM}{-- motivación, problema, hipótesis, objetivos, aportes, alcance}};
+    \node[nw=usachT] (n2) at (5.9,4.98) {\textbf{2. Estado del arte} \textcolor{grisM}{-- desbalance en BT, IC, almacenamiento, costo incremental}};
+    \node[nw=usachT] (n3) at (5.9,4.36) {\textbf{3. Sistema en estudio y modelo} \textcolor{grisM}{-- red 3F-4H, IC monofásicos, MR DC, métricas}};
+    \node[nw=verdeL,minimum height=1.05cm] (n4) at (5.9,3.43) {\textbf{4. Control jerárquico y lazo rápido}\\ \textcolor{grisM}{primario, secundario, \textbf{diagrama de bloques del lazo}, PI con anti-windup, reparto por igual $\lambda_\phi$, propiedades}};
+    \node[nw=usachO] (n5) at (5.9,2.5)  {\textbf{5. Límites físicos del reparto} \textcolor{grisM}{-- pérdidas, tensión, neutro, modo común, $2\omega$}};
+    \node[nw=azulP,minimum height=1.05cm] (n6) at (5.9,1.57) {\textbf{6. Validación en PLECS y discusión}\\ \textcolor{grisM}{1 IC fase-neutro; 1 MR por fase; 2 MR por fase; saturación; MR al final; comparación con otras reglas}};
+    \node[nw=usachT] (n7) at (5.9,0.64) {\textbf{7. Conclusiones y trabajo futuro} \textcolor{grisM}{-- terciario energético, consenso entre IC}};
+    \draw[mv=gray!60] (o1.east) -- (n1.west);
+    \draw[mv=gray!60] (o2.east) -- (n2.west);
+    \draw[mv=gray!60] (o3.east) -- (n3.west);
+    \draw[mv=verdeL] (o4.east) -- (n4.west);
+    \draw[mv=verdeL] (o5.east) -- (n4.west);
+    \draw[mv=usachO] (o6.east) -- (n5.west);
+    \draw[mv=azulP] (o7.east) -- (n6.west);
+    \draw[mv=azulP] (o8.east) -- (n6.west);
+    \draw[mv=gray!60] (o9.east) -- (n7.west);
+    \node[font=\scriptsize,text=grisM,anchor=west] at (5.9,-0.05) {Anexos: A.~KKT y cálculo de $\lambda_\phi$ \textperiodcentered{} B.~pérdidas, tensión y neutro \textperiodcentered{} C.~parámetros del modelo};
+  \end{tikzpicture}}\\[2pt]
+  \raggedright
+  {\footnotesize\color{grisM}Se fusionan dos pares: la arquitectura con el lazo rápido (el lazo es un nivel de la arquitectura) y la validación con la discusión (cada caso se discute junto a su resultado). El capítulo 5 sigue siendo el aporte nuevo.\par}
+\end{frame}
+
+% =====================================================================
+%  4 — IC FASE-NEUTRO: CIRCUITO Y ENSAYO (ACUERDO 2)
+% =====================================================================
+\etapa{3}
+\begin{frame}{Un IC entre la fase $a$ y el neutro: el circuito del ensayo}
+  \vspace{-0.3cm}
+  \centering
+  \resizebox{12.3cm}{!}{%
+  \begin{tikzpicture}[x=1cm,y=1cm,
+      ln/.style={line width=1.4pt},
+      zb/.style={draw=grisM,fill=white,line width=.8pt,minimum width=0.9cm,minimum height=0.26cm,inner sep=0pt},
+      ld/.style={draw=grisM,fill=white,line width=.8pt,minimum width=0.28cm,minimum height=0.6cm,inner sep=0pt}]
+    % S/E
+    \draw[line width=1pt] (0.55,2.3) circle (0.42);
+    \draw[line width=1pt] (1.0,2.3) circle (0.42);
+    \node[font=\scriptsize,text=grisM,align=center] at (0.7,0.85) {S/E 230 V\\ estrella a tierra};
+    \draw[line width=2pt] (1.45,1.25) -- (1.45,3.35);
+    \draw[ln,usachT]        (1.45,3.2) -- (13.6,3.2) node[right,font=\small] {$a$};
+    \draw[ln,azulP!70]      (1.45,2.6) -- (13.6,2.6) node[right,font=\small,text=azulP] {$b$};
+    \draw[ln,gray!55]       (1.45,2.0) -- (13.6,2.0) node[right,font=\small,text=grisM] {$c$};
+    \draw[ln,gray!55,dashed](1.45,1.4) -- (13.6,1.4) node[right,font=\small,text=grisM] {$n$};
+    % medición cabecera
+    \foreach \y in {3.2,2.6,2.0,1.4}{\draw[grisM,line width=.9pt] (2.25,\y) circle (0.12);}
+    \node[font=\scriptsize,text=grisM,anchor=north] at (2.25,1.25) {$i_a,i_b,i_c,i_n$};
+    % tramos
+    \foreach \y in {3.2,2.6,2.0,1.4}{\node[zb] at (4.2,\y) {}; \node[zb] at (8.0,\y) {};}
+    \node[font=\scriptsize,text=grisM] at (4.2,3.6) {tramo 1: $R,\,L$};
+    \node[font=\scriptsize,text=grisM] at (8.0,3.6) {tramo 2: $R,\,L$};
+    \draw[gray!60,densely dotted] (6.1,3.45) -- (6.1,1.2) node[below,font=\scriptsize,text=grisM] {cerca};
+    \node[font=\scriptsize,text=grisM,anchor=north] at (4.2,1.2) {$0{,}1$ km};
+    \node[font=\scriptsize,text=grisM,anchor=north] at (8.0,1.2) {$0{,}1$ km};
+    % cargas no gestionadas al final
+    \foreach \x/\y/\c/\p in {11.4/3.2/usachT/3000,12.2/2.6/azulP/1500,13.0/2.0/grisM/800}{
+      \fill[fill=\c] (\x,\y) circle (1.8pt);
+      \draw[line width=.8pt,draw=\c] (\x,\y) -- (\x,1.95);
+      \node[ld,draw=\c] at (\x,1.75) {};
+      \draw[line width=.8pt,draw=\c] (\x,1.55) -- (\x,1.4); \fill[grisM] (\x,1.4) circle (1.8pt);
+      \node[font=\scriptsize,text=\c,anchor=west] at (\x+0.12,1.0) {\p\,W};}
+    % IC en la fase a, al final
+    \node[draw=azulP,line width=1pt,fill=white,rounded corners=2pt,minimum width=1.9cm,minimum height=0.85cm,font=\scriptsize,align=center] (ic) at (10.2,4.45) {\textbf{IC}\\ PLL + PR, $Q=0$};
+    \node[draw=usachT,line width=1pt,fill=usachT!6,rounded corners=2pt,text width=2.6cm,minimum height=0.85cm,font=\scriptsize,align=center] (mr) at (6.6,4.45) {\textbf{Micro-red (Thévenin)}\\ $V_{th}=400$ V, $R_{th}=0{,}8\,\Omega$\\ $C_{bus}=4{,}7$ mF};
+    \draw[usachT,line width=1.8pt] (mr.east) -- node[above,font=\scriptsize]{DC} (ic.west);
+    \draw[usachT,line width=1pt] (9.9,4.02) -- (9.9,3.2); \fill[usachT] (9.9,3.2) circle (2pt);
+    \node[font=\scriptsize,text=usachT,anchor=east] at (9.85,3.55) {L};
+    \draw[gray!65,line width=1pt,dashed] (10.5,4.02) -- (10.5,1.4); \fill[grisM] (10.5,1.4) circle (2pt);
+    \node[font=\scriptsize,text=grisM,anchor=west] at (10.55,3.55) {N};
+    \draw[-{Latex[length=2mm]},verdeL,line width=1.1pt] (11.5,4.45) -- node[above,font=\scriptsize]{$\Pic{1}>0$: entrega} (13.3,4.45);
+  \end{tikzpicture}}\\[3pt]
+  \raggedright
+  \begin{columns}[T,onlytextwidth]
+    \column{.40\textwidth}
+    \begin{tikzpicture}[x=2.1cm,y=0.23cm,font=\fontsize{6.6}{7.6}\selectfont]
+      \node[font=\scriptsize\bfseries,anchor=west] at (-0.25,6.6) {Consigna del ensayo, $\Pic{1}$ [kW]};
+      \draw[gray!60,-{Latex[length=1.3mm]}] (0,0) -- (2.15,0) node[right]{$t$ [s]};
+      \draw[gray!60] (0,-3.4) -- (0,5.6);
+      \foreach \v in {-3,0,1.85,5}{\draw[gray!15] (0,\v) -- (2.05,\v);}
+      \foreach \v/\t in {-3/$-3$,1.85/$1{,}85$,5/$5$}{\node[left] at (0,\v) {\t};}
+      \foreach \x/\t in {0.4/0{,}4,0.9/0{,}9,1.4/1{,}4,2/2}{\node[below] at (\x,-3.3) {\t};}
+      \draw[usachR,line width=1.3pt] (0,0) -- (0.4,0) -- (0.4,1.85) -- (0.9,1.85) -- (0.9,-3) -- (1.4,-3) -- (1.4,5) -- (2.0,5);
+    \end{tikzpicture}
+    \column{.58\textwidth}
+    \begin{tikzpicture}\node[kc=cS,text width=6.75cm]{%
+      \kt{usachTd}{Las dos opciones del acuerdo, juntas}\\[2pt]
+      \textbf{AC, control de corriente:} el IC del modelo de la tesis sin cambios (SOGI-PLL + PR a 50 Hz).\\
+      \textbf{DC, Thévenin:} la Micro-red vista desde el IC con el secundario apagado: $V_{th}$ detrás del droop de la BESS.\\[2pt]
+      Así cada variable tiene un valor teórico exacto (fasores, Millman) y se compara con el simulado.\\[2pt]
+      {\color{grisM}1\,850 W es la potencia que deja $P_a$ igual al promedio de las tres fases.}};\end{tikzpicture}
+  \end{columns}
+\end{frame}
+
+% =====================================================================
+%  5 — IC FASE-NEUTRO: TEÓRICO VS SIMULADO (ACUERDO 2)
+%  >>> Reemplazar cada \pend por el valor simulado (t = 0,35 / 0,85 / 1,35 / 1,95 s)
+% =====================================================================
+\etapa{3}
+\begin{frame}{Teórico contra simulado (largo $=0{,}2$ km)}
+  \vspace{-0.3cm}
+  \begin{tikzpicture}\node[kc=cS,text width=12.25cm,font=\fontsize{7.2}{8.8}\selectfont]{%
+    \renewcommand{\arraystretch}{1.25}\setlength{\tabcolsep}{4pt}%
+    \begin{tabular}{@{}r|rr|rr|rr|rr|rr@{}}
+      \multicolumn{1}{c|}{$\Pic{1}$} & \multicolumn{2}{c|}{$P_a$ [W]} & \multicolumn{2}{c|}{$V_{an}$ [V]} & \multicolumn{2}{c|}{$I_n$ [A]} & \multicolumn{2}{c|}{$V_n$ [V]} & \multicolumn{2}{c}{$V_{dc}$ [V]}\\
+      \multicolumn{1}{c|}{[W]} & \textcolor{grisM}{teo.} & \textbf{sim.} & \textcolor{grisM}{teo.} & \textbf{sim.} & \textcolor{grisM}{teo.} & \textbf{sim.} & \textcolor{grisM}{teo.} & \textbf{sim.} & \textcolor{grisM}{teo.} & \textbf{sim.}\\\hline
+      0       & 2\,982  & \pend & 228,62 & \pend & 8,37  & \pend & 0,55 & \pend & 400,0 & \pend\\
+      1\,850  & 1\,142  & \pend & 229,64 & \pend & 2,62  & \pend & 0,17 & \pend & 396,3 & \pend\\
+      $-3\,000$ & 6\,001 & \pend & 226,94 & \pend & 21,21 & \pend & 1,40 & \pend & 405,9 & \pend\\
+      5\,000  & $-1\,953$ & \pend & 231,36 & \pend & 13,70 & \pend & 0,90 & \pend & 389,6 & \pend\\
+    \end{tabular}\\[3pt]
+    {\color{grisM}Teórico: fasores con Millman en el neutro, $\underline V_N=\sum_kY_k\underline E_k/(\sum_kY_k+1/\underline Z_n)$; el IC entra como $-\Pic{1}/|V_{an}|^2$ en la conductancia de la fase $a$. Simulado: valor medio al final de cada tramo (0,35 / 0,85 / 1,35 / 1,95 s).}};\end{tikzpicture}\\[6pt]
+  \begin{columns}[T,onlytextwidth]
+    \column{.49\textwidth}
+    \begin{tikzpicture}\node[kc=cL,text width=5.85cm]{%
+      \kt{verdeL}{Qué muestra}\\[2pt]
+      Con 1\,850 W, $I_n$ baja de 8,4 a 2,6 A, pero no a cero: $P_b\neq P_c$.\\[1pt]
+      $V_{bn}$ y $V_{cn}$ cambian aunque el IC está en la fase $a$, porque cambia $V_n$ (fenómeno 3, acople por el neutro).\\[1pt]
+      $V_{dc}$ baja cuando el IC entrega: el droop de la BESS.};\end{tikzpicture}
+    \column{.49\textwidth}
+    \begin{tikzpicture}\node[kc=cT,text width=5.85cm]{%
+      \kt{cT!85!black}{Criterio de aceptación (propuesto)}\\[2pt]
+      $\Pic{1}$ dentro de $\pm1\,\%$ de la consigna; $Q<50$ var.\\[1pt]
+      $V_{an}$ dentro de $\pm0{,}3$ V; $I_n$ y $P_a$ dentro de $\pm2\,\%$.\\[1pt]
+      $V_{dc}$ medio dentro de $\pm1$ V; encima, un rizado de 100 Hz de unos $\pm4$ V a 5 kW (fenómeno 5).\\[1pt]
+      Cada escalón se asienta en 2 a 3 ciclos.};\end{tikzpicture}
+  \end{columns}
+\end{frame}
+
+% =====================================================================
+%  6 — LAZO RÁPIDO: LAS TRES PREGUNTAS, SOBRE LA RED
+% =====================================================================
+\etapa{4}
+\begin{frame}{Acuerdo 3: qué se mide, dónde se mide y sobre qué actúa}
+  \vspace{-0.3cm}
+  \centering
+  \resizebox{12.3cm}{!}{\input{comun/diag_mapa.tex}}\\[4pt]
+  \raggedright
+  \begin{columns}[T,onlytextwidth]
+    \column{.325\textwidth}
+    \begin{tikzpicture}\node[kg=grisM,text width=3.7cm,minimum height=1.7cm]{%
+      \kt{grisM}{¿Qué se mide?}\\[2pt]
+      $v_h$ e $i_h$ de cada fase $\to P_\phi$.\\ Cada IC informa $\Pm{k}$; cada MR, $w_k$.};\end{tikzpicture}
+    \column{.325\textwidth}
+    \begin{tikzpicture}\node[kg=usachT,text width=3.7cm,minimum height=1.7cm]{%
+      \kt{usachTd}{¿Dónde?}\\[2pt]
+      En la cabecera de la S/E: es donde se quiere el balance.\\ $\Pm{k}$, en bornes de cada IC.};\end{tikzpicture}
+    \column{.325\textwidth}
+    \begin{tikzpicture}\node[kg=azulP,text width=3.7cm,minimum height=1.7cm]{%
+      \kt{azulP}{¿Sobre qué actúa?}\\[2pt]
+      Sobre la consigna de potencia activa de cada IC: $\Pref{k}=\Pz{k}+\dP{k}$.};\end{tikzpicture}
+  \end{columns}
+\end{frame}
+
+% =====================================================================
+%  7 — DIAGRAMA DE BLOQUES DEL LAZO CERRADO
+% =====================================================================
+\etapa{4}
+\begin{frame}{Diagrama de bloques del lazo rápido de la fase $\phi$}
+  \vspace{-0.3cm}
+  \centering
+  \resizebox{12.3cm}{!}{\input{comun/diag_lazo.tex}}\\[4pt]
+  \raggedright
+  \begin{tikzpicture}\node[kg=grisM,text width=12.25cm,font=\fontsize{7.4}{9.0}\selectfont]{%
+    \textbf{Cómo se lee.} El color de fondo dice \emph{dónde} vive cada bloque. Las flechas gruesas son vectores (un valor por IC de la fase); las punteadas, información que sube desde los IC.
+    La red resta $\sum_k\Pic{k}$ a la demanda $D_\phi$: si el IC entrega más, la cabecera ve menos. El lazo cierra a través de la red, no a través de una comunicación.};\end{tikzpicture}
+\end{frame}
+
+% =====================================================================
+%  8 — BLOQUE 1: MEDICIÓN EN CABECERA
+% =====================================================================
+\etapa{4}
+\begin{frame}{Bloque 1. Medición: potencia de cada fase en la cabecera}
+  \vspace{-0.25cm}
+  \begin{columns}[T,onlytextwidth]
+    \column{.50\textwidth}
+    \begin{tikzpicture}\node[kc=grisM,text width=6.0cm]{%
+      \kt{grisM}{Qué entra y qué sale}\\[3pt]
+      Entra: $v_h(t)$ e $i_h(t)$ de la fase, en la S/E (TT y TC).\\
+      Sale: $P_\phi$, la potencia activa media de la fase.\\[4pt]
+      \kt{grisM}{Por qué un ciclo}\\[3pt]
+      En una fase, la potencia instantánea oscila al doble de la frecuencia:\\[2pt]
+      \hspace*{4pt}$p(t)=V I\cos\varphi-V I\cos(2\omega t-\varphi)$\\[2pt]
+      Su promedio sobre un ciclo de 20 ms deja solo $V I\cos\varphi=P_\phi$.\\[4pt]
+      \kt{grisM}{Cómo se calcula (promedio móvil)}\\[3pt]
+      \hspace*{4pt}$P_\phi[n]=\dfrac1N\sum_{m=0}^{N-1}v_h[n-m]\,i_h[n-m]$\\[3pt]
+      $N=1/(f_g\,T_s)=20$ muestras con $T_s=1$ ms. Retardo medio: medio ciclo, 10 ms.};\end{tikzpicture}
+
+    \column{.47\textwidth}
+    \centering
+    \begin{tikzpicture}[x=2.5cm,y=0.95cm,font=\fontsize{7}{8.2}\selectfont]
+      \node[font=\scriptsize\bfseries,anchor=west] at (-0.1,2.55) {$p(t)$ y su promedio de un ciclo};
+      \draw[gray!60,-{Latex[length=1.3mm]}] (0,0) -- (2.15,0) node[right]{$t$};
+      \draw[gray!60] (0,-0.1) -- (0,2.25);
+      \draw[usachT,line width=1.1pt,smooth] plot[domain=0:2,samples=90] (\x,{1-cos(720*\x)});
+      \draw[usachR,line width=1.3pt] (0,1) -- (2,1) node[right,text=usachR]{$P_\phi$};
+      \draw[decorate,decoration={brace,amplitude=4pt,mirror},grisM] (0,-0.15) -- (1,-0.15) node[midway,below=4pt]{1 ciclo = 20 ms};
+      \node[usachT,anchor=west] at (1.05,2.1) {100 Hz};
+    \end{tikzpicture}\\[8pt]
+    \raggedright
+    \begin{tikzpicture}\node[kg=cS,text width=5.55cm]{%
+      \kt{usachTd}{Por qué en la cabecera}\\[2pt]
+      El objetivo es que la red de MT vea tres fases iguales. La cabecera es el único punto que ve la suma de todo lo que cuelga de la fase: cargas, FV y todos los IC.};\end{tikzpicture}
+  \end{columns}
+\end{frame}
+
+% =====================================================================
+%  9 — BLOQUE 2: ERROR RESPECTO DEL PROMEDIO
+% =====================================================================
+\etapa{4}
+\begin{frame}{Bloque 2. Error: cada fase contra el promedio de las tres}
+  \vspace{-0.25cm}
+  \begin{columns}[T,onlytextwidth]
+    \column{.48\textwidth}
+    \begin{tikzpicture}\node[kc=verdeL,text width=5.8cm]{%
+      \kt{verdeL}{La ecuación}\\[3pt]
+      \hspace*{4pt}$\bar P=\tfrac13\,(P_a+P_b+P_c)$, \qquad $e_\phi=P_\phi-\bar P$\\[4pt]
+      En forma vectorial:\\[2pt]
+      \hspace*{4pt}$\bm e=\big(\bm I-\tfrac13\,\bm 1\bm 1^{\!\top}\big)\,\bm P\ \Rightarrow\ \textstyle\sum_\phi e_\phi=0$\\[4pt]
+      La matriz quita el modo común: el lazo solo ve \emph{cuánto se aleja cada fase del promedio}, no el nivel total.};\end{tikzpicture}\\[5pt]
+    \begin{tikzpicture}\node[kc=usachR,text width=5.8cm]{%
+      \kt{usachR}{Consecuencia (decisión abierta del 9-dic)}\\[3pt]
+      Como $\sum_\phi e_\phi=0$, la suma $\sum_\phi\Delta P_\phi$ no se regula. Si una fase satura, deriva. Hay que decidir: forzar $\sum_\phi\Delta P_\phi=0$ (neutro) o aceptarla (libre).};\end{tikzpicture}
+
+    \column{.49\textwidth}
+    \centering
+    \begin{tikzpicture}[x=1cm,y=0.85cm,font=\fontsize{7}{8.2}\selectfont]
+      \node[font=\scriptsize\bfseries,anchor=west] at (-0.6,3.45) {Caso del ensayo sin IC [kW]};
+      \draw[gray!60] (-0.2,0) -- (4.6,0);
+      \foreach \v in {1,2,3}{\draw[gray!15] (-0.2,\v) -- (4.6,\v); \node[left] at (-0.2,\v) {\v};}
+      \fill[usachT!60] (0.2,0) rectangle (1.0,2.982);
+      \fill[azulP!45]  (1.8,0) rectangle (2.6,1.499);
+      \fill[gray!45]   (3.4,0) rectangle (4.2,0.800);
+      \draw[usachR,dashed,line width=1.1pt] (-0.2,1.760) -- (4.6,1.760) node[right,text=usachR]{$\bar P=1{,}76$};
+      \draw[-{Latex[length=1.6mm]},line width=1pt,verdeL] (0.6,1.76) -- (0.6,2.982);
+      \draw[-{Latex[length=1.6mm]},line width=1pt,verdeL] (2.2,1.76) -- (2.2,1.499);
+      \draw[-{Latex[length=1.6mm]},line width=1pt,verdeL] (3.8,1.76) -- (3.8,0.800);
+      \node[verdeL,anchor=west,font=\fontsize{7}{8.2}\selectfont\bfseries] at (0.65,2.4) {$+1{,}22$};
+      \node[verdeL,anchor=south,font=\fontsize{7}{8.2}\selectfont\bfseries] at (2.2,1.8) {$-0{,}26$};
+      \node[verdeL,anchor=west,font=\fontsize{7}{8.2}\selectfont\bfseries] at (3.85,1.25) {$-0{,}96$};
+      \node[below] at (0.6,0) {$P_a$}; \node[below] at (2.2,0) {$P_b$}; \node[below] at (3.8,0) {$P_c$};
+    \end{tikzpicture}\\[4pt]
+    \raggedright
+    {\fontsize{7}{8.4}\selectfont\color{grisM}Flechas verdes: $e_\phi$. Suman cero: $1{,}22-0{,}26-0{,}96=0$. La fase $a$ está sobre el promedio: su PI pedirá que sus IC entreguen más.\par}
+  \end{columns}
+\end{frame}
+
+% =====================================================================
+%  10 — BLOQUE 3: PI CON ANTI-WINDUP
+% =====================================================================
+\etapa{4}
+\begin{frame}{Bloque 3. ¿Cuánto? Un PI por fase, con anti-windup}
+  \vspace{-0.3cm}
+  \centering
+  \resizebox{10.6cm}{!}{\input{comun/diag_pi.tex}}\\[4pt]
+  \raggedright
+  \begin{columns}[T,onlytextwidth]
+    \column{.49\textwidth}
+    \begin{tikzpicture}\node[kc=verdeL,text width=5.85cm]{%
+      \kt{verdeL}{Ecuaciones (las del C-Script)}\\[3pt]
+      $\Delta P_\phi[n]=\mathrm{sat}\big(K_p\,e_\phi[n]+x_\phi[n]\big)$\\[2pt]
+      $x_\phi[n{+}1]=\mathrm{sat}\big(x_\phi[n]+K_iT_s\,e_\phi[n]\big)$\\[2pt]
+      sat: recorte a $[-\Pd{\phi},\,\Pu{\phi}]$, la potencia firme de la fase.\\[3pt]
+      \textbf{Anti-windup:} el integrador nunca pasa la banda; cuando los IC se agotan, no sigue acumulando y el lazo sale rápido de la saturación.};\end{tikzpicture}
+    \column{.49\textwidth}
+    \begin{tikzpicture}\node[kc=cS,text width=5.85cm]{%
+      \kt{usachTd}{Sintonía (modo diferencial, sin saturar)}\\[3pt]
+      Con $P_\phi=D_\phi-\Delta P_\phi$: $e=\dfrac{d-x}{1+K_p}$, \ $d=D_\phi-\bar D$.\\[3pt]
+      $x[n{+}1]=x[n]+\dfrac{K_iT_s}{1+K_p}\big(d-x[n]\big)$\\[3pt]
+      Polo $z=1-\dfrac{K_iT_s}{1+K_p}$; \ $\tau\approx\dfrac{1+K_p}{K_i}$.\\[3pt]
+      En PLECS: $K_p=0{,}5$, $K_i=5$ s$^{-1}$, $T_s=1$ ms $\Rightarrow\tau\approx0{,}3$ s y error nulo en régimen.};\end{tikzpicture}
+  \end{columns}
+\end{frame}
+
+% =====================================================================
+%  11 — BLOQUE 4: REPARTO
+% =====================================================================
+\etapa{4}
+\begin{frame}{Bloque 4. ¿Quién? Reparto por igual costo marginal}
+  \vspace{-0.3cm}
+  \centering
+  \resizebox{12.0cm}{!}{\input{comun/diag_reparto.tex}}\\[6pt]
+  \raggedright
+  \begin{columns}[T,onlytextwidth]
+    \column{.49\textwidth}
+    \begin{tikzpicture}\node[kc=verdeL,text width=5.85cm]{%
+      \kt{verdeL}{Qué resuelve (anexo A del 9-dic)}\\[3pt]
+      $\min\ \sum_k\tfrac12\,\dfrac{w_k}{\Pm{k}}\,\dP{k}^2$ \ s.a. \ $\sum_k\dP{k}=\Delta P_\phi$, \ $-\Pd{k}\le\dP{k}\le\Pu{k}$\\[3pt]
+      Sin cotas activas: $w_k\,u_k=\lambda_\phi$, con $u_k=\dP{k}/\Pm{k}$. Con $w_k=1$, todos usan la misma fracción de su margen.};\end{tikzpicture}
+    \column{.49\textwidth}
+    \begin{tikzpicture}\node[kc=cS,text width=5.85cm]{%
+      \kt{usachTd}{Ejemplo del 9-dic, fase $a$}\\[3pt]
+      $\Pu{k}=2{,}5\,/\,0{,}5\,/\,0{,}5$ kW; $w_3=2$ (EV); $\Delta P_a=1{,}5$ kW.\\[2pt]
+      $\lambda_a=\dfrac{1{,}5}{2{,}5+0{,}5+0{,}5/2}=0{,}46$\\[3pt]
+      $\dP{k}=1{,}15\,/\,0{,}23\,/\,0{,}12$ kW; suman 1,5 kW.\\[2pt]
+      {\color{grisM}En PLECS: 60 pasos de bisección por muestra.}};\end{tikzpicture}
+  \end{columns}
+\end{frame}
+
+% =====================================================================
+%  12 — BLOQUE 5: PRIMARIO DEL IC
+% =====================================================================
+\etapa{4}
+\begin{frame}{Bloque 5. El actuador: control primario de cada IC}
+  \vspace{-0.3cm}
+  \centering
+  \resizebox{10.5cm}{!}{\input{comun/diag_ic.tex}}\\[4pt]
+  \raggedright
+  \begin{columns}[T,onlytextwidth]
+    \column{.49\textwidth}
+    \begin{tikzpicture}\node[kc=azulP,text width=5.85cm]{%
+      \kt{azulP}{Cómo sigue la consigna}\\[3pt]
+      La consigna es $\Pref{k}=\Pz{k}+\dP{k}$. El PLL da el ángulo $\theta$ y la amplitud $\hat V$ de $v_{PCC}$. Con $Q=0$, la corriente de referencia queda en fase con la tensión:\\[2pt]
+      \hspace*{4pt}$i^*_{ac}=\dfrac{2\,\Pref{k}}{\hat V}\sin\theta\ \Rightarrow\ P=\tfrac12\hat V\hat I=\Pref{k}$\\[2pt]
+      El PR sigue una referencia senoidal de 50 Hz sin error; la prealimentación de $v_{PCC}$ evita que el PR tenga que \emph{generar} la tensión de red.};\end{tikzpicture}
+    \column{.49\textwidth}
+    \begin{tikzpicture}\node[kc=grisM,text width=5.85cm]{%
+      \kt{grisM}{Parámetros del modelo}\\[3pt]
+      Muestreo del control: $T_s=1/15\,000$ s (15 kHz).\\
+      Filtro: $L_f=4$ mH, $R_f=0{,}1\,\Omega$.\\[2pt]
+      $G_{PR}(s)=K_{p,pr}+\dfrac{2K_r\,\omega_c\,s}{s^2+2\omega_c s+\omega_g^2}$\\[2pt]
+      $K_{p,pr}=L_f\,2\pi\,800=20{,}1$ V/A (ancho de banda 800 Hz), $K_r=200$ V/A, $\omega_c=5$ rad/s; Tustin con prewarping en $\omega_g$.\\[2pt]
+      {\color{grisM}En el bloque de PLECS el signo es el opuesto ($P^*>0$ importa): $P^*=-\Pref{k}$.}};\end{tikzpicture}
+  \end{columns}
+\end{frame}
+
+% =====================================================================
+%  13 — BLOQUE 6: LO QUE INFORMA CADA IC
+% =====================================================================
+\etapa{4}
+\begin{frame}{Bloque 6. Lo que sube: la potencia firme que informa cada IC}
+  \vspace{-0.25cm}
+  \begin{columns}[T,onlytextwidth]
+    \column{.49\textwidth}
+    \begin{tikzpicture}\node[kc=azulP,text width=5.85cm]{%
+      \kt{azulP}{La ecuación (acuerdo del 2-dic)}\\[3pt]
+      \hspace*{4pt}$\Pu{k}=\min\big(S_{\ICs,k}-\Pz{k},\ P^{+}_{\mathrm{prot},k}\big)$\\[2pt]
+      \hspace*{4pt}$\Pd{k}=\min\big(S_{\ICs,k}+\Pz{k},\ P^{-}_{\mathrm{prot},k}\big)$\\[4pt]
+      La capacidad libre la conoce el propio IC. Solo la recorta una \textbf{protección local}, con medidas en sus bornes:\\[2pt]
+      \textbf{volt-watt}: $V_{PCC}$ alta recorta $\Pu{k}$ (subida de tensión, fenómeno 2);\\
+      \textbf{bus DC}: $V_{dc,k}$ baja recorta $\Pu{k}$; $V_{dc,k}$ alta recorta $\Pd{k}$ (si falla T1).};\end{tikzpicture}\\[5pt]
+    \begin{tikzpicture}\node[kc=grisM,text width=5.85cm]{%
+      \kt{grisM}{Dónde entra al lazo}\\[2pt]
+      $\Pm{\phi}=\sum_k\Pm{k}$ da la banda del PI y la cota del integrador; cada $\Pm{k}$ da el reparto.};\end{tikzpicture}
+
+    \column{.48\textwidth}
+    \centering
+    \begin{tikzpicture}[x=6.5cm,y=1.7cm,font=\fontsize{7}{8.2}\selectfont]
+      \node[font=\scriptsize\bfseries,anchor=west] at (0.0,1.42) {Volt-watt: $P^{+}_{\mathrm{prot}}/S_{\ICs}$ según $V_{PCC}$};
+      \draw[gray!60,-{Latex[length=1.3mm]}] (0.05,0) -- (0.83,0) node[right]{p.u.};
+      \draw[gray!60,-{Latex[length=1.3mm]}] (0.05,0) -- (0.05,1.25);
+      \draw[usachR,line width=1.4pt] (0.05,1) -- (0.40,1) -- (0.60,0) -- (0.80,0);
+      \draw[gray!50,dashed] (0.40,0) -- (0.40,1);
+      \node[below] at (0.40,0) {1,06}; \node[below] at (0.60,0) {1,10}; \node[below] at (0.10,0) {1,00};
+      \node[left] at (0.05,1) {1}; \node[left] at (0.05,0) {0};
+    \end{tikzpicture}\\[3pt]
+    {\fontsize{6.8}{8}\selectfont\color{grisM}Puntos por defecto de IEEE 1547-2018 (1,06 y 1,10 p.u.); por confirmar para la red chilena.\par}\vspace{6pt}
+    \raggedright
+    \begin{tikzpicture}\node[kg=cT,text width=5.6cm]{%
+      \kt{cT!85!black}{Por qué así}\\[2pt]
+      El lazo no necesita saber de la BESS ni de la red local. Si un IC no puede, lo dice con un número más chico, y el reparto lo pasa a los demás.};\end{tikzpicture}
+  \end{columns}
+\end{frame}
+
+% =====================================================================
+%  14 — TABLA DE SEÑALES
+% =====================================================================
+\etapa{4}
+\begin{frame}{Todas las señales: qué es, dónde nace, quién la usa, cada cuánto}
+  \vspace{-0.32cm}
+  \begin{tikzpicture}\node[kc=cS,text width=12.25cm,font=\fontsize{6.9}{8.3}\selectfont]{%
+    \renewcommand{\arraystretch}{1.08}\setlength{\tabcolsep}{3pt}%
+    \begin{tabular}{@{}>{\centering}p{1.55cm}>{\raggedright}p{3.0cm}>{\raggedright}p{2.5cm}>{\raggedright}p{2.5cm}>{\raggedright\arraybackslash}p{2.2cm}@{}}
+      \textcolor{usachTd}{\textbf{Señal}} & \textcolor{usachTd}{\textbf{Qué es}} & \textcolor{usachTd}{\textbf{Dónde nace}} & \textcolor{usachTd}{\textbf{Quién la usa}} & \textcolor{usachTd}{\textbf{Cada cuánto}}\tabularnewline\hline
+      \multicolumn{5}{@{}l}{\textcolor{grisM}{\textbf{Medidas}}}\tabularnewline
+      $v_h,\ i_h$ & tensión y corriente de cada fase & TT y TC en la cabecera & bloque 1 & 1 ms (20 por ciclo)\tabularnewline
+      $v_{PCC},\ i_{ac}$ & tensión y corriente en bornes AC del IC & sensores del IC & PLL y PR del IC & 67 $\mu$s (15 kHz)\tabularnewline
+      $V_{dc,k}$ & tensión del bus DC & Micro-red $k$ & protección del IC & 67 $\mu$s\tabularnewline\hline
+      \multicolumn{5}{@{}l}{\textcolor{verdeL}{\textbf{Calculadas por el lazo}}}\tabularnewline
+      $P_\phi,\ \bar P,\ e_\phi$ & potencia de fase, promedio, error & controlador (S/E) & PI de fase & cada $T_{s,lr}$\tabularnewline
+      $\Delta P_\phi,\ \lambda_\phi$ & cuánto corrige la fase y su precio & PI y reparto & reparto; terciario (futuro) & cada $T_{s,lr}$\tabularnewline\hline
+      \multicolumn{5}{@{}l}{\textcolor{azulP}{\textbf{Comunicadas}}}\tabularnewline
+      $\Pm{k}$ & capacidad libre del IC$_k$ & IC$_k$ $\to$ controlador & saturación, anti-windup, reparto & cada $T_{s,lr}$\tabularnewline
+      $w_k$ & peso (1 por defecto) & MR$_k$ $\to$ controlador & reparto & al cambiar\tabularnewline
+      $\dP{k}$ & aporte pedido al IC$_k$ & controlador $\to$ IC$_k$ & primario del IC$_k$ & cada $T_{s,lr}$\tabularnewline
+      $\Pz{k}$ & plan del IC$_k$ & terciario $\to$ IC$_k$ & consigna y cotas & 15 min (futuro)\tabularnewline\hline
+      \multicolumn{5}{@{}l}{\textcolor{usachR}{\textbf{Actuación}}}\tabularnewline
+      $\Pref{k}$ & consigna del IC$_k$: $\Pz{k}+\dP{k}$ & IC$_k$ & PR de corriente & 67 $\mu$s\tabularnewline
+    \end{tabular}\\[2pt]
+    {\color{grisM}$T_{s,lr}$: período del lazo rápido. En PLECS, 1 ms; en un equipo real lo limita la comunicación (decisión, lámina 18).}};\end{tikzpicture}
+\end{frame}
+
+% =====================================================================
+%  15 — ESCALAS DE TIEMPO
+% =====================================================================
+\etapa{4}
+\begin{frame}{Escalas de tiempo: cada nivel mucho más lento que el de abajo}
+  \vspace{-0.25cm}
+  \centering
+  \resizebox{12.2cm}{!}{%
+  \begin{tikzpicture}[x=1.45cm,y=1cm,
+      ev/.style={circle,fill=#1,inner sep=0pt,minimum size=5pt},
+      et/.style={font=\scriptsize,align=center,text=#1}]
+    % eje logarítmico: x = log10(t) + 5
+    \draw[gray!60,line width=.8pt,-{Latex[length=2mm]}] (0,0) -- (8.4,0) node[right,font=\scriptsize]{$t$ [s]};
+    \foreach \d/\t in {0/$10^{-5}$,1/$10^{-4}$,2/$10^{-3}$,3/$10^{-2}$,4/$10^{-1}$,5/$1$,6/$10$,7/$10^{2}$,8/$10^{3}$}{
+      \draw[gray!60] (\d,0) -- (\d,-0.1) node[below,font=\scriptsize,text=grisM]{\t};}
+    % bandas por nivel
+    \fill[azulP!12]  (0.6,0.25) rectangle (2.0,0.55);
+    \fill[usachT!15] (3.6,0.25) rectangle (4.2,0.55);
+    \fill[verdeL!15] (3.4,0.65) rectangle (5.2,0.95);
+    \fill[usachO!15] (7.6,0.25) rectangle (8.1,0.55);
+    \node[font=\scriptsize\bfseries,text=azulP,anchor=south] at (1.3,0.55) {primario};
+    \node[font=\scriptsize\bfseries,text=usachTd,anchor=north] at (3.9,0.25) {secundario};
+    \node[font=\scriptsize\bfseries,text=verdeL,anchor=south] at (4.3,0.95) {lazo rápido};
+    \node[font=\scriptsize\bfseries,text=usachO!85!black,anchor=south] at (7.85,0.55) {terciario};
+    % eventos (posición = log10 t + 5)
+    \node[ev=azulP] at (0.82,0) {};  \node[et=azulP]   at (0.70,-1.0) {67 $\mu$s\\ muestreo del IC\\ (15 kHz)};
+    \node[ev=azulP] at (1.30,0) {};  \node[et=azulP]   at (1.55,1.35) {0,2 ms\\ lazo de corriente\\ (800 Hz)};
+    \node[ev=grisM] at (2.00,0) {};  \node[et=grisM]   at (2.00,-1.0) {1 ms\\ $T_{s,lr}$ en PLECS};
+    \node[ev=grisM] at (3.30,0) {};  \node[et=grisM]   at (3.35,-1.0) {20 ms\\ medición\\ (1 ciclo)};
+    \node[ev=usachT] at (3.78,0) {}; \node[et=usachTd] at (3.95,-2.0) {60 ms\\ PI del secundario};
+    \node[ev=verdeL] at (4.48,0) {}; \node[et=verdeL]  at (4.6,-1.0) {0,3 s\\ $\tau$ del lazo};
+    \node[ev=verdeL!60] at (5.00,0) {}; \node[et=verdeL] at (5.6,-2.0) {$\sim$1 s\\ $T_{s,lr}$ con comunicación};
+    \node[ev=usachO] at (7.95,0) {}; \node[et=usachO!85!black] at (7.7,-1.0) {15 min\\ plan $\Pz{k}$};
+  \end{tikzpicture}}\\[6pt]
+  \raggedright
+  \begin{columns}[T,onlytextwidth]
+    \column{.49\textwidth}
+    \begin{tikzpicture}\node[kg=cL,text width=5.8cm]{%
+      \kt{verdeL}{Lo que permite la separación}\\[2pt]
+      Para el lazo rápido, el IC es una ganancia unitaria: llega a $\Pref{k}$ en 2 a 3 ciclos, más de 10 veces antes que $\tau$. Por eso el lazo se diseña solo con potencias medias.};\end{tikzpicture}
+    \column{.49\textwidth}
+    \begin{tikzpicture}\node[kg=cT,text width=5.8cm]{%
+      \kt{cT!85!black}{Lo que hay que cuidar}\\[2pt]
+      Si $T_{s,lr}$ pasa a $\sim$1 s, con $K_i=5$ s$^{-1}$ el polo $1-K_iT_s/(1+K_p)$ sale del círculo unitario. Con $T_s=1$ s se necesita $K_i\le1{,}5$ s$^{-1}$, es decir $\tau\ge1$ s.};\end{tikzpicture}
+  \end{columns}
+\end{frame}
+
+% =====================================================================
+%  16 — RECORRIDO NUMÉRICO CON EL ENSAYO
+% =====================================================================
+\etapa{4}
+\begin{frame}{Un recorrido completo con los números del ensayo}
+  \vspace{-0.3cm}
+  \centering
+  \resizebox{12.3cm}{!}{%
+  \begin{tikzpicture}[x=1cm,y=1cm,
+      st/.style={draw=#1,line width=1pt,fill=white,rounded corners=2pt,text width=2.55cm,minimum height=2.55cm,align=left,font=\scriptsize,inner sep=3pt},
+      ar/.style={-{Latex[length=2.2mm]},line width=1.2pt,gray!60!black}]
+    \node[st=grisM]  (a) at (0,0)    {\textbf{1. Mide}\\[2pt] $P_a=2{,}98$\\ $P_b=1{,}50$\\ $P_c=0{,}80$ kW\\[2pt] \textcolor{grisM}{(IC en 0)}};
+    \node[st=verdeL] (b) at (3.05,0) {\textbf{2. Error}\\[2pt] $\bar P=1{,}76$ kW\\ $e_a=+1{,}22$\\ $e_b=-0{,}26$\\ $e_c=-0{,}96$ kW};
+    \node[st=verdeL] (c) at (6.1,0)  {\textbf{3. PI y bandas}\\[2pt] fase $a$: un IC con $S=5$ kW, $\Pz{1}=0$ $\Rightarrow$ $\Pu{a}=5$ kW\\[2pt] fases $b$, $c$: sin IC, banda $[0,0]$};
+    \node[st=azulP]  (d) at (9.15,0) {\textbf{4. Reparto y actuación}\\[2pt] un solo IC: $\dP{1}=\Delta P_a$\\[2pt] $\Pref{1}$ sube hasta que $e_a=0$};
+    \node[st=usachT] (e) at (12.2,0) {\textbf{5. Régimen}\\[2pt] $\dP{1}\approx1{,}85$ kW\\ $P_a=1{,}14\approx\bar P=1{,}15$\\[2pt] $e_b=+0{,}35$, $e_c=-0{,}35$\\ $I_n$: 8,4 $\to$ 2,6 A};
+    \draw[ar] (a) -- (b); \draw[ar] (b) -- (c); \draw[ar] (c) -- (d); \draw[ar] (d) -- (e);
+    \draw[ar,dashed] (e.south) -- ++(0,-0.45) -| node[pos=0.25,below,font=\scriptsize,text=grisM]{la red cambia $P_a$ y el lazo vuelve a medir} (a.south);
+  \end{tikzpicture}}\\[8pt]
+  \raggedright
+  \begin{columns}[T,onlytextwidth]
+    \column{.49\textwidth}
+    \begin{tikzpicture}\node[kg=cL,text width=5.8cm]{%
+      \kt{verdeL}{Cuánto debe dar, a mano}\\[2pt]
+      $2{,}98-\Delta P=\tfrac13\,(2{,}98-\Delta P+1{,}50+0{,}80)$\\
+      $\Rightarrow\Delta P=1{,}83$ kW; con pérdidas, 1,85 kW. Es justo el segundo escalón del ensayo.};\end{tikzpicture}
+    \column{.49\textwidth}
+    \begin{tikzpicture}\node[kg=cT,text width=5.8cm]{%
+      \kt{cT!85!black}{Lo que enseña}\\[2pt]
+      Con IC solo en la fase $a$, el lazo iguala $a$ con el promedio, pero $b$ y $c$ quedan desiguales, y $\sum_\phi\Delta P_\phi=1{,}85\neq0$: es el modo \emph{libre}.};\end{tikzpicture}
+  \end{columns}
+\end{frame}
+
+% =====================================================================
+%  17 — DEL DIAGRAMA AL MODELO PLECS
+% =====================================================================
+\etapa{4}
+\begin{frame}{Del diagrama al modelo en PLECS}
+  \vspace{-0.3cm}
+  \begin{tikzpicture}\node[kc=cS,text width=12.25cm,font=\fontsize{7.1}{8.6}\selectfont]{%
+    \renewcommand{\arraystretch}{1.2}\setlength{\tabcolsep}{3pt}%
+    \begin{tabular}{@{}>{\raggedright}p{2.6cm}>{\raggedright}p{4.7cm}>{\raggedright\arraybackslash}p{4.6cm}@{}}
+      \textcolor{usachTd}{\textbf{Bloque}} & \textcolor{usachTd}{\textbf{En \texttt{Red\_3F\_MR\_por\_fase.plecs}}} & \textcolor{usachTd}{\textbf{Estado}}\tabularnewline\hline
+      1. Medición & Lazo rapido $\rightarrow$ C-Script ``$P_{h,\phi}$ = prom.\ 1 ciclo de $v\,i$'' & igual al diagrama\tabularnewline
+      2--4. Error, PI, reparto & Lazo rapido $\rightarrow$ C-Script ``Fase $\phi$: PI + reparto'' & igual; usa $1+\beta_k$ en vez de $w_k$\tabularnewline
+      5. Primario del IC & MR $\rightarrow$ IC $\rightarrow$ ``Primario IC (g-f)'' & igual; signo opuesto ($P^*>0$ importa)\tabularnewline
+      Suma $\Pz{k}+\dP{k}$ & MR $\rightarrow$ ``$P^*_{IC}$ = sat($P^*-\Delta P_k+P_{resp}$)'' & incluye un respaldo por SoC\tabularnewline
+      6. Lo que informa el IC & MR $\rightarrow$ C-Script ``Envolvente $F_k$'' & \textbf{por alinear}: aún $\min(\Pi_k,W_k/\Theta)$\tabularnewline
+    \end{tabular}};\end{tikzpicture}\\[6pt]
+  \begin{columns}[T,onlytextwidth]
+    \column{.49\textwidth}
+    \begin{tikzpicture}\node[kc=usachR,text width=5.85cm]{%
+      \kt{usachR}{Por alinear con lo acordado el 2-dic}\\[3pt]
+      \textbf{1.} Cambiar la envolvente por $\Pm{k}=S_{\ICs,k}\mp\Pz{k}$; la BESS y el SoC salen del lazo.\\[1pt]
+      \textbf{2.} Revisar el respaldo $P_{resp}$ por SoC: es una decisión de energía, del terciario.\\[1pt]
+      \textbf{3.} Rotular los signos en el modelo: lámina $+$ entrega, bloque $+$ importa.};\end{tikzpicture}
+    \column{.49\textwidth}
+    \begin{tikzpicture}\node[kc=cL,text width=5.85cm]{%
+      \kt{verdeL}{Orden de validación}\\[3pt]
+      \textbf{1.} 1 IC fase-neutro (láminas 4--5).\\[1pt]
+      \textbf{2.} Un IC por fase, lazo cerrado: $e_\phi\to0$ y $\tau\approx0{,}3$ s.\\[1pt]
+      \textbf{3.} Dos IC en la fase $a$ (cerca y al final): reparto y subida de tensión.\\[1pt]
+      \textbf{4.} Una fase saturada: anti-windup y modo común.};\end{tikzpicture}
+  \end{columns}
+\end{frame}
+
+% =====================================================================
+%  18 — DECISIONES
+% =====================================================================
+\etapa{5}
+\begin{frame}{Decisiones que necesito validar}
+  \vspace{-0.25cm}
+  \begin{tikzpicture}\node[kg=cS,text width=12.25cm]{%
+    \renewcommand{\arraystretch}{1.3}%
+    \begin{tabular}{@{}>{\bfseries}p{3.0cm}>{\raggedright\arraybackslash}p{5.6cm}>{\raggedright\arraybackslash}p{2.9cm}@{}}
+      \textcolor{usachTd}{Decisión} & \textcolor{usachTd}{\textbf{Propuesta}} & \textcolor{usachTd}{\textbf{Origen}}\\\hline
+      1. Índice & 7 capítulos (lámina 3) & acuerdo 1\\
+      2. Validación 1 IC & criterio de aceptación de la lámina 5 & acuerdo 2\\
+      3. Dónde se mide & solo en la cabecera de la S/E; los IC informan $\Pm{k}$ & acuerdo 3\\
+      4. Período del lazo & $T_{s,lr}=1$ ms en simulación; en campo $\sim$1 s, con $K_i\le1{,}5$ s$^{-1}$ & nuevo\\
+      5. Protección local & volt-watt (1,06--1,10 p.u.) y $V_{dc,k}$ recortan $\Pm{k}$ & abierta desde el 9-dic\\
+      6. Modo común & $\sum_\phi\Delta P_\phi=0$ (neutro) o libre & abierta desde el 9-dic\\
+    \end{tabular}};\end{tikzpicture}\\[8pt]
+  \begin{tikzpicture}\node[kg=cL,text width=12.25cm]{%
+    \kt{verdeL}{Próximo paso}\\[2pt]
+    Alinear la envolvente del modelo con $\Pm{k}=S_{\ICs,k}\mp\Pz{k}$ y correr el lazo cerrado con un IC por fase; después, dos IC en la fase $a$ para medir la subida de tensión.};\end{tikzpicture}
+\end{frame}
+
+% =====================================================================
+%  ANEXO
+% =====================================================================
+\etapa{0}
+\begin{frame}
+  \vfill
+  \centering
+  {\Huge\color{usachT} Anexo}\\[10pt]
+  {\large\color{grisM} A. El lazo completo, en pseudocódigo}\\[4pt]
+  {\large\color{grisM} B. Por qué el PR sigue 50 Hz sin error}
+  \vfill
+\end{frame}
+
+\begin{frame}{A \; El lazo completo, en pseudocódigo (cada $T_{s,lr}$)}
+  \vspace{-0.3cm}
+  \begin{columns}[T,onlytextwidth]
+    \column{.55\textwidth}
+    \begin{tikzpicture}\node[kc=cS,text width=6.6cm,font=\fontsize{7.2}{9.0}\selectfont]{%
+      \kt{usachTd}{En la S/E, para cada fase $\phi\in\{a,b,c\}$}\\[3pt]
+      \textbf{1.} $P_\phi\leftarrow$ promedio de las últimas 20 muestras de $v_h\,i_h$\\
+      \textbf{2.} $\bar P\leftarrow(P_a+P_b+P_c)/3$; \ $e_\phi\leftarrow P_\phi-\bar P$\\
+      \textbf{3.} $\Pu{\phi}\leftarrow\sum_k\Pu{k}$; \ $\Pd{\phi}\leftarrow\sum_k\Pd{k}$\\
+      \textbf{4.} $\Delta P_\phi\leftarrow\mathrm{sat}(K_pe_\phi+x_\phi)$\\
+      \textbf{5.} si $\Delta P_\phi>0$: $b_k\leftarrow\Pu{k}$; si no: $b_k\leftarrow\Pd{k}$\\
+      \textbf{6.} bisección: $\lambda_\phi$ con $\sum_k\min(b_k,\lambda b_k/w_k)=|\Delta P_\phi|$\\
+      \textbf{7.} $\dP{k}\leftarrow\pm\min(b_k,\lambda_\phi b_k/w_k)$ y se envía a cada IC$_k$\\
+      \textbf{8.} $x_\phi\leftarrow\mathrm{sat}(x_\phi+K_iT_s\,e_\phi)$};\end{tikzpicture}
+    \column{.42\textwidth}
+    \begin{tikzpicture}\node[kc=azulP,text width=4.95cm,font=\fontsize{7.2}{9.0}\selectfont]{%
+      \kt{azulP}{En cada IC$_k$}\\[3pt]
+      Cada $T_{s,lr}$: recibe $\dP{k}$; informa $\Pm{k}$.\\[2pt]
+      Cada 67 $\mu$s: $\Pref{k}=\Pz{k}+\dP{k}$, PLL, $i^*_{ac}$, PR, $v^*_{inv}$.};\end{tikzpicture}\\[6pt]
+    \begin{tikzpicture}\node[kc=grisM,text width=4.95cm,font=\fontsize{7.2}{9.0}\selectfont]{%
+      \kt{grisM}{Orden}\\[3pt]
+      La salida (4--7) usa el $x_\phi$ actual; el integrador se actualiza al final (8). Es la separación \emph{OutputFcn} / \emph{UpdateFcn} del C-Script de PLECS.};\end{tikzpicture}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{B \; Por qué el PR sigue 50 Hz sin error}
+  \vspace{-0.3cm}
+  \begin{columns}[T,onlytextwidth]
+    \column{.49\textwidth}
+    \begin{tikzpicture}\node[kc=azulP,text width=5.85cm]{%
+      \kt{azulP}{Principio del modelo interno}\\[3pt]
+      Un PI sigue sin error una referencia constante porque tiene un polo en $s=0$. Una referencia de 50 Hz necesita polos en $s=\pm j\omega_g$:\\[3pt]
+      \hspace*{4pt}$G_{R}(s)=\dfrac{2K_r\,s}{s^2+\omega_g^2}$\ \ (ganancia infinita en $\omega_g$)\\[3pt]
+      El PR no ideal agrega $\omega_c$ para ensanchar el pico y tolerar pequeñas variaciones de frecuencia:\\[2pt]
+      \hspace*{4pt}$G_{PR}(s)=K_{p,pr}+\dfrac{2K_r\omega_c s}{s^2+2\omega_c s+\omega_g^2}$};\end{tikzpicture}
+    \column{.49\textwidth}
+    \begin{tikzpicture}\node[kc=grisM,text width=5.85cm]{%
+      \kt{grisM}{Cómo se eligió}\\[3pt]
+      $K_{p,pr}=L_f\,\omega_{bw}$ fija el ancho de banda del lazo de corriente: con $L_f=4$ mH y 800 Hz, 20,1 V/A.\\[2pt]
+      $K_r=200$ V/A y $\omega_c=5$ rad/s dan ganancia alta solo cerca de 50 Hz.\\[2pt]
+      Se discretiza con Tustin y prewarping en $\omega_g$, para que el pico quede exactamente en 50 Hz con $T_s=1/15\,000$ s.};\end{tikzpicture}
+  \end{columns}
+\end{frame}
+
+\end{document}

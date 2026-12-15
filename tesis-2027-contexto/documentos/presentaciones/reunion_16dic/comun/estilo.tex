@@ -1,0 +1,44 @@
+% =====================================================================
+%  estilo.tex — colores, notación y estilos TikZ comunes
+%  Lo usan main.tex (láminas) y guia_estudio_lazo_rapido.tex (guía).
+%  Requiere cargado: xcolor, amsmath, tikz con arrows.meta, positioning,
+%  calc, backgrounds.
+% =====================================================================
+
+% ------------------------------- Colores USACH -----------------------
+\definecolor{usachT}{HTML}{009688}
+\definecolor{usachTd}{HTML}{00695C}
+\definecolor{usachO}{HTML}{E77500}
+\definecolor{usachOl}{HTML}{FDF0E3}
+\definecolor{usachR}{HTML}{C62828}
+\definecolor{verdeL}{HTML}{2E7D32}
+\definecolor{azulP}{HTML}{1F5FAF}
+\definecolor{grisM}{HTML}{55606E}
+\colorlet{cT}{usachO}\colorlet{cL}{verdeL}\colorlet{cS}{usachT}\colorlet{cP}{azulP}
+
+% --------------------- Notación (acordada el 2-dic, igual al 9-dic) ---
+%  Toda potencia que pasa por un IC lleva el sufijo IC.
+%  Signo: + el IC entrega a la red AC; - el IC toma de la red AC.
+\newcommand{\ICs}{\mathrm{IC}}
+\newcommand{\Pic}[1]{P_{\ICs,#1}}            % potencia del IC (lado AC)
+\newcommand{\dP}[1]{\Delta P_{\ICs,#1}}      % aporte del IC pedido por el lazo
+\newcommand{\Pm}[1]{P^{\pm}_{\ICs,#1}}       % potencia firme (capacidad libre)
+\newcommand{\Pu}[1]{P^{+}_{\ICs,#1}}         % margen para entregar
+\newcommand{\Pd}[1]{P^{-}_{\ICs,#1}}         % margen para tomar
+\newcommand{\Pz}[1]{P^{0}_{\ICs,#1}}         % plan propio del IC (terciario)
+\newcommand{\Pref}[1]{P^{\mathrm{ref}}_{\ICs,#1}} % consigna del primario
+
+% --------------------- Estilos de los diagramas de bloques -----------
+\tikzset{
+  blk/.style={draw=#1,line width=.9pt,fill=white,rounded corners=2pt,align=center,
+              inner sep=3pt,minimum height=0.95cm,font=\scriptsize},
+  sumc/.style={circle,draw=grisM,line width=.9pt,fill=white,minimum size=0.42cm,inner sep=0pt},
+  sg/.style={-{Latex[length=2mm]},line width=.9pt,draw=grisM!80!black},
+  vec/.style={-{Latex[length=2.6mm]},line width=2pt,draw=#1},
+  inf/.style={-{Latex[length=2mm]},line width=.8pt,dashed,draw=#1},
+  sl/.style={font=\scriptsize,inner sep=1.5pt},
+  sgn/.style={font=\scriptsize\bfseries,inner sep=0pt},
+  jn/.style={circle,fill=#1,inner sep=0pt,minimum size=3.4pt},
+  mk/.style={circle,fill=#1,text=white,font=\scriptsize\bfseries,inner sep=0pt,minimum size=0.44cm},
+  bandlbl/.style={font=\fontsize{5.6}{6.4}\selectfont\bfseries,align=left,inner sep=2pt},
+}
