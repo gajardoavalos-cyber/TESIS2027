@@ -1,0 +1,30 @@
+% =====================================================================
+%  diag_medicion.tex — Bloque 1: potencia activa de la fase en la cabecera
+%  (igual al C-Script "P_h,phi = prom. 1 ciclo de v i" de Red_3F)
+% =====================================================================
+\begin{tikzpicture}[x=1cm,y=1cm]
+  \node[sl,anchor=east] (vh) at (0,2.6) {$v_h(t)$ \ {\color{grisM}(TT)}};
+  \node[sl,anchor=east] (ih) at (0,0.6) {$i_h(t)$ \ {\color{grisM}(TC)}};
+  \node[blk=grisM,minimum width=1.2cm] (smp) at (1.6,1.6) {muestreo\\ $T_s$};
+  \node[circle,draw=grisM,line width=.9pt,fill=white,minimum size=0.55cm,inner sep=0pt,font=\small] (mul) at (3.4,1.6) {$\times$};
+  \node[blk=grisM,text width=3.3cm] (avg) at (6.3,1.6) {promedio móvil de 1 ciclo\\[3pt] $P_\phi[n]=\dfrac1N\displaystyle\sum_{m=0}^{N-1}p[n-m]$};
+  \node[sl,anchor=west] (out) at (9.3,1.6) {$P_\phi$ \ {\color{grisM}al controlador}};
+
+  \draw[sg] (vh.east) -| ([xshift=-2mm]smp.north);
+  \draw[sg] (ih.east) -| ([xshift=-2mm]smp.south);
+  \draw[sg] ([yshift=2mm]smp.east) -- node[above,sl]{$v_h[n]$} ([yshift=2mm]mul.west);
+  \draw[sg] ([yshift=-2mm]smp.east) -- node[below,sl]{$i_h[n]$} ([yshift=-2mm]mul.west);
+  \draw[sg] (mul) -- node[above,sl]{$p[n]$} (avg);
+  \draw[sg] (avg) -- (out);
+  \node[sl,text=grisM,below] at (6.3,0.55) {$N=\dfrac{1}{f_g\,T_s}=20$ muestras \ ($T_s=1$ ms)};
+
+  % la idea en un gráfico: p(t) oscila a 100 Hz; su promedio es P
+  \begin{scope}[shift={(1.0,-3.4)},x=2.3cm,y=0.75cm,font=\scriptsize]
+    \draw[gray!60,-{Latex[length=1.3mm]}] (0,0) -- (2.15,0) node[right]{$t$};
+    \draw[gray!60] (0,-0.1) -- (0,2.25);
+    \draw[usachT,line width=1.1pt,smooth] plot[domain=0:2,samples=90] (\x,{1-cos(720*\x)});
+    \draw[usachR,line width=1.3pt] (0,1) -- (2,1) node[right,text=usachR]{$P_\phi$ (promedio)};
+    \draw[decorate,decoration={brace,amplitude=4pt,mirror},grisM] (0,-0.15) -- (1,-0.15) node[midway,below=4pt]{1 ciclo = 20 ms};
+    \node[usachT,anchor=west] at (2.05,2.0) {$p(t)$: oscila a 100 Hz};
+  \end{scope}
+\end{tikzpicture}

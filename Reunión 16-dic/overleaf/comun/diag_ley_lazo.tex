@@ -1,0 +1,55 @@
+% =====================================================================
+%  diag_ley_lazo.tex — La ley de control del lazo rápido de la fase phi,
+%  con cada región marcada con el número de su ecuación, como en las
+%  figuras de la tesis de Espina (Figs. 3.3 y 3.7).
+%  (1) medición  (2) error  (3) PI con anti-windup  (4) reparto
+%  (5) consigna de cada IC
+% =====================================================================
+\begin{tikzpicture}[x=1cm,y=1cm,
+    eq/.style={fill=usachR,text=white,font=\scriptsize\bfseries,rounded corners=2pt,inner sep=2pt}]
+  % ---------------- bloques ----------------
+  \node[sl,align=right,anchor=east] (in) at (0,0) {$v_h,\ i_h$\\ {\color{grisM}cabecera}};
+  \node[blk=grisM,text width=1.7cm] (med) at (1.35,0) {promedio\\ de 1 ciclo};
+  \node[sumc] (se) at (3.15,0) {};
+  \node[blk=verdeL,minimum width=1.0cm] (avg) at (3.15,1.55) {$\frac{1}{3}\sum\limits_{\phi}$};
+  \node[blk=verdeL,text width=1.75cm] (pi) at (5.0,0) {PI con\\ anti-windup};
+  \node[blk=verdeL,text width=1.9cm] (rep) at (8.2,0) {reparto\\ $w_k\,u_k=\lambda_\phi$};
+  \node[sumc] (sp) at (10.75,0) {};
+  \node[sl,anchor=west,align=left] (out) at (11.65,0) {$\Pref{k}$\\ {\color{grisM}al primario}\\ {\color{grisM}de cada IC$_k$}};
+
+  % ---------------- señales ----------------
+  \draw[sg] (in.east) -- (med);
+  \draw[sg] (med) -- node[above,sl,pos=.4]{$P_\phi$} (se);
+  \draw[sg] (2.35,0) |- (avg.west);
+  \node[sl,anchor=east] at (2.3,1.55) {$P_a,P_b,P_c$};
+  \node[jn=grisM] at (2.35,0) {};
+  \draw[sg] (avg) -- node[right,sl]{$\bar P$} (se);
+  \draw[sg] (se) -- node[above,sl]{$e_\phi$} (pi);
+  \draw[sg] (pi) -- node[above,sl]{$\Delta P_\phi$} (rep);
+  \draw[vec=verdeL] (rep) -- node[above,sl]{$\dP{k}$} (sp);
+  \draw[vec=azulP] (sp) -- (out);
+  \draw[sg,draw=usachO] (10.75,-1.15) node[below,sl,text=usachO!85!black]{$\Pz{k}$ (plan)} -- (sp);
+  \node[sgn] at ($(se.west)+(-0.14,-0.22)$) {$+$};
+  \node[sgn] at ($(se.north)+(0.22,0.14)$) {$-$};
+  \node[sgn] at ($(sp.west)+(-0.14,-0.22)$) {$+$};
+  \node[sgn] at ($(sp.south)+(0.22,-0.14)$) {$+$};
+  % lo que informan los IC
+  \draw[inf=azulP] (11.3,1.6) node[above,sl,text=azulP]{$\Pm{k}$, $w_k$ de los $N_\phi$ IC} -- (11.3,1.25) -- (5.0,1.25) -- (pi.north);
+  \draw[inf=azulP] (8.2,1.25) -- (rep.north);
+  \node[jn=azulP] at (8.2,1.25) {};
+
+  % ---------------- número de cada ecuación ----------------
+  \node[eq,anchor=south] at ($(med.north)+(0,0.08)$) {(1)};
+  \node[eq,anchor=east] at ($(avg.west)+(-0.05,0.35)$) {(2)};
+  \node[eq,anchor=north] at ($(pi.south)+(0,-0.08)$) {(3)};
+  \node[eq,anchor=north] at ($(rep.south)+(0,-0.08)$) {(4)};
+  \node[eq,anchor=north east] at ($(sp.south west)+(-0.05,-0.05)$) {(5)};
+
+  % ---------------- dónde vive cada parte ----------------
+  \begin{scope}[on background layer]
+    \node[grp=verdeL,fit=(med)(avg)(pi)(rep),inner xsep=8pt,inner ysep=14pt] (gl) {};
+    \node[grp=azulP,fit=(sp),inner sep=12pt] (gi) {};
+  \end{scope}
+  \node[grpt=verdeL,anchor=north west] at (gl.south west) {controlador de la fase $\phi$, en la S/E};
+  \node[grpt=azulP,anchor=south] at (gi.north) {en cada IC$_k$};
+\end{tikzpicture}

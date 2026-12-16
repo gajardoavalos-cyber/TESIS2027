@@ -1,0 +1,74 @@
+% =====================================================================
+%  diag_ic.tex — Primario del IC_k (grid-following, Q = 0), igual al
+%  modelo PLECS Validacion_IC_1F.plecs:
+%    - subsistema "IC": puente H en modelo promedio (fuente v_inv),
+%      filtro R_f-L_f y balance de potencia DC  i_dc = v_inv i_ac / V_dc;
+%    - subsistema "Primario IC (g-f)": SOGI-PLL -> P* = -P_ref ->
+%      i*_ac = 2P* sin(theta)/V^ -> e = i* - i_ac -> PR 50 Hz (Tustin)
+%      -> v_inv* = v_g - v_L -> saturación |v_inv| <= V0.
+%  Control discreto a Ts = 1/15000 s. No hay PWM: modelo promedio.
+%  Arriba el circuito; abajo el control (estilo de la tesis de Espina).
+% =====================================================================
+\begin{tikzpicture}[x=1cm,y=1cm,
+    br/.style={decorate,decoration={brace,amplitude=4pt,mirror},line width=.8pt,draw=#1},
+    pw/.style={line width=2.2pt,draw=gray!70!black},
+    cb/.style={blk=azulP,minimum height=0.9cm}]
+
+  % ======================= CIRCUITO =======================
+  \node[blk=usachT,text width=1.9cm] (red) at (0.4,3.6) {\textbf{Red BT}\\ fase $\phi$ -- $n$\\ + carga};
+  \node[circle,fill=black,inner sep=0pt,minimum size=5pt] (pcc) at (2.6,3.6) {};
+  \node[font=\scriptsize\bfseries,anchor=south] at (2.6,3.7) {PCC};
+  \draw[grisM,line width=.9pt,fill=white] (5.3,3.6) circle (0.14);
+  \node[font=\scriptsize,anchor=south] at (5.3,3.76) {$i_{ac}$};
+  \node[blk=grisM,text width=1.45cm] (lf) at (7.0,3.6) {$L_f=4$ mH\\ $R_f=0{,}1\ \Omega$};
+  \node[blk=grisM,text width=2.1cm] (hb) at (9.6,3.6) {\textbf{puente H}\\ modelo promedio\\ $i_{dc}=\dfrac{v_{inv}\,i_{ac}}{V_{dc}}$};
+  \node[blk=usachT,text width=2.0cm] (mr) at (12.6,3.6) {\textbf{Micro-red}\\ Thévenin: $V_{th}$, $R_{th}$\\ + $C_{bus}$};
+  \draw[pw] (red) -- (pcc) -- (5.16,3.6);
+  \draw[pw] (5.44,3.6) -- (lf);
+  \draw[pw] (lf) -- (hb);
+  \draw[pw] (hb) -- node[above,font=\scriptsize]{$V_{dc}$} (mr);
+
+  % ======================= CONTROL =======================
+  % fila media: sincronismo
+  \node[cb,text width=1.5cm] (pll) at (2.6,1.55) {\textbf{SOGI-PLL}};
+  % fila de abajo: de la consigna al puente
+  \node[cb,text width=1.6cm] (neg) at (0.3,0) {$P^{*}=-\Pref{k}$};
+  \node[cb,text width=2.15cm] (ist) at (3.25,0) {$i^{*}_{ac}=\dfrac{2P^{*}\sin\theta}{\hat V}$};
+  \node[sumc] (s1) at (5.3,0) {};
+  \node[cb,text width=1.2cm] (pr) at (6.7,0) {\textbf{PR}\\ 50 Hz};
+  \node[sumc] (s2) at (8.15,0) {};
+  \node[cb,text width=1.4cm] (sat) at (9.6,0) {$|v_{inv}|\le V_0$};
+
+  % señales
+  \draw[sg] (pcc) -- node[left,sl,pos=0.45]{$v_g$} (pll);
+  \draw[sg] (pll.south) -- node[left,sl]{$\theta,\ \hat V$} (pll.south |- ist.north);
+  \draw[sg] (neg) -- (ist);
+  \draw[sg] (ist) -- (s1);
+  \draw[sg] (5.3,3.46) -- node[right,sl,pos=0.5]{$i_{ac}$} (s1.north);
+  \draw[sg] (s1) -- node[above,sl]{$e$} (pr);
+  \draw[sg] (pr) -- node[above,sl]{$v_L$} (s2);
+  \fill[grisM] (2.6,2.6) circle (1.7pt);
+  \draw[sg] (2.6,2.6) -- (5.18,2.6) arc[start angle=180,end angle=0,radius=0.12] -- (8.15,2.6)
+        -- node[right,sl,pos=0.5]{$v_g$ (prealim.)} (s2.north);
+  \draw[sg] (s2) -- (sat);
+  \draw[sg] (sat) -- node[right,sl]{$v^{*}_{inv}$} (hb);
+  % signos de los sumadores
+  \node[sgn] at ($(s1.west)+(-0.14,-0.22)$) {$+$};
+  \node[sgn] at ($(s1.north)+(0.22,0.14)$) {$-$};
+  \node[sgn] at ($(s2.west)+(-0.14,-0.22)$) {$-$};
+  \node[sgn] at ($(s2.north)+(0.22,0.14)$) {$+$};
+
+  % consigna que llega del lazo rápido
+  \draw[ord] (-2.0,0) node[above right,sl,text=verdeL,font=\scriptsize\bfseries,yshift=1pt]{$\Pref{k}$} node[below right,sl,text=verdeL,font=\scriptsize\bfseries,align=left]{del lazo\\ rápido} -- (neg.west);
+
+  % mediciones que salen del IC
+  \node[blk=grisM,text width=2.0cm] (med) at (12.6,1.2) {\textbf{medición}\\ $P_{ac}$, $Q_{ac}$ (prom. 1 ciclo)\\ $V_{dc}$, $P_{dc}$};
+  \draw[sg] (mr) -- (med);
+  \draw[med] (med.south) -- (12.6,-0.3) node[below,sl,align=center]{al scope\\ y al lazo rápido};
+
+  % qué hace cada parte
+  \draw[br=azulP] (-0.55,-0.62) -- (4.4,-0.62) node[midway,below=5pt,font=\scriptsize\bfseries,text=azulP]{potencia $\rightarrow$ corriente};
+  \draw[br=azulP] (5.05,-0.62) -- (10.2,-0.62) node[midway,below=5pt,font=\scriptsize\bfseries,text=azulP]{lazo de corriente};
+  \node[font=\scriptsize,text=grisM,anchor=west] at (3.45,1.55) {sincronismo};
+  \node[font=\scriptsize,text=grisM,anchor=north] at (7.6,-1.55) {control discreto, $T_s=1/15$ kHz};
+\end{tikzpicture}

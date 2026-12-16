@@ -1,0 +1,38 @@
+% =====================================================================
+%  diag_pi.tex — PI discreto de la fase phi con anti-windup por recorte
+%  (igual al C-Script "Fase phi: PI + reparto" de Red_3F_MR_por_fase)
+% =====================================================================
+\begin{tikzpicture}[x=1cm,y=1cm]
+  \node[sl] (ein) at (-0.3,1) {$e_\phi[n]$};
+  \node[jn=grisM] (j0) at (0.7,1) {};
+  \node[blk=verdeL,minimum width=1.2cm] (kp) at (2.3,2.2) {$K_p$};
+  \node[blk=verdeL,minimum width=1.2cm] (ki) at (2.3,0) {$K_i\,T_s$};
+  \node[sumc] (s2) at (3.9,0) {};
+  \node[blk=usachR,text width=2.1cm] (clp) at (5.75,0) {recorte\\ $[-\Pd{\phi},\,\Pu{\phi}]$};
+  \node[blk=verdeL,minimum width=1.0cm] (z) at (8.6,0) {$z^{-1}$};
+  \node[jn=grisM] (jx) at (9.8,0) {};
+  \node[sumc] (s1) at (9.8,2.2) {};
+  \node[blk=verdeL,minimum width=1.15cm] (sat) at (11.3,2.2) {};
+  \draw[line width=.8pt,verdeL] ($(sat.center)+(-0.38,-0.22)$) -- ++(0.22,0) -- ++(0.32,0.44) -- ++(0.22,0);
+  \node[sl,anchor=west] (out) at (12.55,2.2) {$\Delta P_\phi[n]$};
+
+  \draw[line width=.9pt,grisM!80!black] (ein.east) -- (j0);
+  \draw[sg] (j0) |- (kp.west);
+  \draw[sg] (j0) |- (ki.west);
+  \draw[sg] (kp) -- (s1);
+  \draw[sg] (ki) -- (s2);
+  \draw[sg] (s2) -- (clp);
+  \draw[sg] (clp) -- node[above,sl]{$x_\phi[n{+}1]$} (z);
+  \draw[sg] (z) -- (jx) -- node[right,sl]{$x_\phi[n]$} (s1);
+  \draw[sg] (jx) -- (9.8,-1.05) -- (3.9,-1.05) -- (s2.south);
+  \draw[sg] (s1) -- node[above,sl]{$v$} (sat);
+  \draw[sg] (sat) -- (out);
+  \node[sgn] at ($(s1.west)+(-0.14,0.22)$) {$+$};
+  \node[sgn] at ($(s1.south)+(-0.22,-0.14)$) {$+$};
+  \node[sgn] at ($(s2.west)+(-0.14,0.22)$) {$+$};
+  \node[sgn] at ($(s2.south)+(-0.22,-0.14)$) {$+$};
+  \node[sl,text=usachR!80!black,below] at (5.75,-0.62) {anti-windup};
+  \node[sl,text=grisM,below] at (11.3,1.62) {$[-\Pd{\phi},\,\Pu{\phi}]$};
+  \node[sl,text=verdeL,above] at (6.0,2.25) {proporcional};
+  \node[sl,text=verdeL,below] at (7.2,-1.1) {integrador};
+\end{tikzpicture}

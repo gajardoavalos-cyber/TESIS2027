@@ -1,0 +1,504 @@
+% =====================================================================
+%  Reunión de tesis con Prof. Enrique Espina — miércoles 16-12-2026
+%  Responde los tres acuerdos de la reunión del 09-12-2026:
+%    1. Índice de 6 a 7 capítulos (de toda la tesis).
+%    2. Validar 1 IC fase-neutro (control de corriente o Thévenin).
+%    3. Esquema de bloques del lazo rápido: qué se mide, dónde se mide
+%       y sobre qué variables actúa.
+%  Felipe Gajardo Ávalos · Magíster en Ciencias de la Ingeniería, USACH
+%
+%  Versión 3: N_a, N_b, N_c IC por fase (ejemplo 4, 6 y 8); diagramas
+%  del control primario, secundario y lazo rápido, uno por lámina. La
+%  explicación va de palabra (ver guia_estudio_lazo_rapido.tex).
+%
+%  Compilar con pdfLaTeX o XeLaTeX (Overleaf lo hace solo).
+%  Archivo principal: main.tex. La guía es otro documento del mismo
+%  proyecto: Menu -> Main document -> guia_estudio_lazo_rapido.tex.
+%
+%  Lámina 7: respuesta esperada del IC (valores teóricos). Para comparar,
+%  se puede agregar una captura de PLECS con \captura{archivo.png}{texto}.
+% =====================================================================
+\PassOptionsToPackage{table}{xcolor}
+\documentclass[aspectratio=169,10pt,t]{beamer}
+
+\usefonttheme{professionalfonts}
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[utf8]{inputenc}
+  \usepackage[T1]{fontenc}
+  \usepackage{lmodern}
+  \usepackage[spanish,es-noshorthands,es-nodecimaldot]{babel}
+\else
+  \usepackage{fontspec}
+  \usepackage{polyglossia}
+  \setmainlanguage{spanish}
+\fi
+\usepackage{amsmath,amssymb,bm}
+\usepackage{exscale}
+\usepackage{graphicx}
+\usepackage{array}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc,fit,backgrounds,shapes.misc,decorations.pathreplacing,shadows}
+\graphicspath{{fig/}}
+\hyphenpenalty=10000\exhyphenpenalty=10000
+
+\input{comun/estilo.tex}
+
+% --------------------- Etapa del hilo ---------------------------------
+\def\etapaact{0}
+\newcommand{\etapa}[1]{\gdef\etapaact{#1}}
+
+\setbeamercolor{normal text}{fg=black}
+\setbeamercolor{structure}{fg=usachT}
+\setbeamercolor{frametitle}{fg=usachT}
+\setbeamertemplate{navigation symbols}{}
+\setbeamerfont{frametitle}{size=\Large}
+\setbeamersize{text margin left=2.75cm,text margin right=0.55cm}
+\usebackgroundtemplate{\includegraphics[width=\paperwidth,height=\paperheight]{fondo_usach_contenido.png}}
+\setbeamertemplate{headline}{%
+  \begin{tikzpicture}[remember picture,overlay]
+    \node[fill=usachT!55,text=white,rounded corners=1.5pt,font=\tiny,inner sep=2pt,anchor=north east]
+      at ([xshift=-0.22cm,yshift=-0.16cm]current page.north east) {\insertframenumber/\inserttotalframenumber};
+    \ifnum\etapaact>0
+      \foreach \i/\etq in {1/Acuerdos,2/Índice,3/IC fase-neutro,4/Control local,5/Lazo rápido,6/Decisiones}{%
+        \ifnum\i=\etapaact \def\fc{usachT}\def\tc{white}\else \def\fc{gray!12}\def\tc{gray!75}\fi
+        \node[fill=\fc,text=\tc,font=\fontsize{5.8}{6.5}\selectfont\bfseries,rounded corners=1.5pt,
+              inner sep=2pt,minimum width=1.72cm,anchor=south west]
+          at ([xshift={2.75cm+(\i-1)*1.84cm},yshift=0.16cm]current page.south west) {\i\;\etq};}
+    \fi
+  \end{tikzpicture}}
+\setbeamertemplate{frametitle}{\vskip0.36cm\usebeamerfont{frametitle}\usebeamercolor[fg]{frametitle}\insertframetitle\par\vskip0.04cm}
+\setbeamertemplate{footline}{\vbox to 0.62cm{}}
+
+% Idea clave al pie de cada lámina (una sola línea; la explicación es oral)
+\newcommand{\idea}[1]{\par\vfill\begin{tikzpicture}\node[fill=usachT!9,draw=usachT!45,line width=.6pt,rounded corners=2pt,text width=12.05cm,inner sep=5pt,font=\small,align=left]{#1};\end{tikzpicture}\par\vspace{0.12cm}}
+% Etiqueta corta (pregunta / respuesta)
+\newcommand{\etiq}[3]{\tikz\node[draw=#1,line width=.9pt,fill=#1!5,rounded corners=3pt,text width=3.75cm,inner sep=4pt,font=\footnotesize,align=left,minimum height=1.2cm,drop shadow={opacity=0.15,shadow xshift=0.6pt,shadow yshift=-0.8pt}]{{\bfseries\color{#1}#2}\\[2pt]#3};}
+% Lámina separadora de sección
+\newcommand{\separador}[3]{\begin{frame}\vfill\centering
+  {\color{grisM}\large #1}\\[8pt]{\Huge\bfseries\color{#2}#3}\vfill\end{frame}}
+% Captura de PLECS: si el archivo está en fig/ se muestra; si no, un recuadro
+\newcommand{\captura}[2]{%
+  \IfFileExists{fig/#1}%
+    {\includegraphics[width=5.95cm,height=4.0cm,keepaspectratio]{#1}}%
+    {\tikz\node[draw=grisM,dashed,line width=.8pt,minimum width=5.95cm,minimum height=4.0cm,align=center,font=\scriptsize,text=grisM]{captura de PLECS\\[2pt] subir a \texttt{fig/}\,\texttt{#1}};}\\[1pt]
+  {\footnotesize\color{grisM}#2}}
+
+\begin{document}
+
+% =====================================================================
+%  1 — PORTADA
+% =====================================================================
+\etapa{0}
+\begin{frame}
+  \vfill
+  \centering
+  {\small\color{grisM} Reunión de tesis \textperiodcentered{} miércoles 16 de diciembre de 2026}\\[12pt]
+  {\LARGE\bfseries\color{usachT} Balance de fases con muchos IC:\\[4pt] el lazo rápido en diagramas de bloques}\\[8pt]
+  {\normalsize\color{grisM} índice de la tesis \textperiodcentered{} un IC fase-neutro \textperiodcentered{} control primario, secundario y lazo rápido}\\[14pt]
+  {\small Felipe Gajardo Ávalos\\[2pt]
+  Profesor guía: Dr.~Enrique Espina González\\[2pt]
+  Magíster en Ciencias de la Ingeniería \textperiodcentered{} USACH}
+  \vfill
+\end{frame}
+
+% =====================================================================
+%  2 — ACUERDOS DEL 9-DIC
+% =====================================================================
+\etapa{1}
+\begin{frame}{Los tres acuerdos del 9-dic}
+  \vspace{0.35cm}
+  \centering
+  \begin{tikzpicture}[x=1cm,y=1cm,
+      ac/.style={draw=#1,line width=1.1pt,fill=#1!4,rounded corners=4pt,text width=3.45cm,minimum height=3.6cm,align=center,inner sep=6pt,drop shadow={opacity=0.18,shadow xshift=0.8pt,shadow yshift=-1pt}},
+      nm/.style={circle,fill=#1,text=white,font=\large\bfseries,minimum size=0.8cm,inner sep=0pt}]
+    \node[ac=usachT] (a1) at (0,0) {\rule{0pt}{0.45cm}\\{\bfseries\color{usachTd}Índice}\\[6pt] {\small 6 a 7 capítulos\\ que cubran toda la tesis}\\[10pt] {\footnotesize\color{grisM}láminas 3--5}};
+    \node[ac=azulP]  (a2) at (4.1,0) {\rule{0pt}{0.45cm}\\{\bfseries\color{azulP}1 IC fase-neutro}\\[6pt] {\small control de corriente\\ y Thévenin de la MR}\\[10pt] {\footnotesize\color{grisM}láminas 6--7}};
+    \node[ac=verdeL] (a3) at (8.2,0) {\rule{0pt}{0.45cm}\\{\bfseries\color{verdeL}Lazo rápido}\\[6pt] {\small qué mide, dónde mide\\ y sobre qué actúa}\\[10pt] {\footnotesize\color{grisM}láminas 8--20}};
+    \node[nm=usachT] at (a1.north) {1};
+    \node[nm=azulP]  at (a2.north) {2};
+    \node[nm=verdeL] at (a3.north) {3};
+  \end{tikzpicture}
+  \idea{Antes del lazo rápido muestro el control local (primario y secundario), porque el lazo se apoya en él.}
+\end{frame}
+
+% =====================================================================
+%  3 — EL SISTEMA: N_a, N_b, N_c IC POR FASE
+% =====================================================================
+\etapa{2}
+\begin{frame}{El sistema: alimentador de 4 hilos con muchos IC fase-neutro}
+  \vspace{-0.05cm}
+  \centering
+  \resizebox{12.2cm}{!}{\input{comun/diag_fases_N.tex}}
+  \idea{Cada IC va entre su fase y el neutro. $N_a$, $N_b$ y $N_c$ son parámetros: el lazo sirve para cualquier cantidad.}
+\end{frame}
+
+% =====================================================================
+%  4 — ÍNDICE DE 7 CAPÍTULOS (ACUERDO 1)
+% =====================================================================
+\etapa{2}
+\begin{frame}{Índice propuesto: 7 capítulos para toda la tesis}
+  \vspace{-0.15cm}
+  \centering
+  \resizebox{!}{5.55cm}{%
+  \begin{tikzpicture}[x=1cm,y=1cm,
+      ch/.style={draw=#1,line width=1pt,fill=#1!4,rounded corners=3pt,text width=5.5cm,minimum height=1.45cm,align=left,inner sep=4pt,font=\footnotesize,anchor=north west},
+      nb/.style={fill=#1,text=white,font=\small\bfseries,rounded corners=2pt,minimum width=0.6cm,minimum height=1.45cm,anchor=north east,inner sep=0pt},
+      pt/.style={font=\scriptsize\bfseries,text=#1,anchor=south west,inner sep=1pt}]
+    % columna izquierda
+    \node[pt=grisM] at (0,0.05) {FUNDAMENTOS};
+    \node[nb=grisM] at (0,0) {1}; \node[ch=grisM] at (0,0) {\textbf{Introducción}\\ \color{grisM}motivación, problema, hipótesis, objetivos, aportes y alcance};
+    \node[nb=grisM] at (0,-1.9) {2}; \node[ch=grisM] at (0,-1.9) {\textbf{Estado del arte}\\ \color{grisM}desbalance en BT, Micro-redes híbridas e IC, control jerárquico y costo incremental};
+    \node[pt=usachT] at (0,-3.9) {MODELO};
+    \node[nb=usachT] at (0,-3.95) {3}; \node[ch=usachT] at (0,-3.95) {\textbf{Sistema en estudio y control local}\\ \color{grisM}alimentador 3F-4H con $N_a$, $N_b$, $N_c$ IC fase-neutro; Micro-red DC; primario y secundario};
+    \node[pt=grisM] at (0,-5.85) {CIERRE};
+    \node[nb=grisM] at (0,-5.9) {7}; \node[ch=grisM] at (0,-5.9) {\textbf{Conclusiones y trabajo futuro}\\ \color{grisM}consenso entre IC, potencia reactiva en BT, ensayo experimental};
+    % columna derecha
+    \node[pt=verdeL] at (6.95,0.05) {CONTROL PROPUESTO (APORTE)};
+    \node[nb=verdeL] at (6.95,0) {4}; \node[ch=verdeL] at (6.95,0) {\textbf{Lazo rápido de balance por fase}\\ \color{grisM}diagrama de bloques, PI con anti-windup, reparto entre los $N_\phi$ IC, límites físicos};
+    \node[nb=usachO] at (6.95,-1.9) {5}; \node[ch=usachO] at (6.95,-1.9) {\textbf{Gestión de energía (terciario)}\\ \color{grisM}plan $\Pz{k}$, envolvente de cada MR, reserva y margen de error};
+    \node[pt=azulP] at (6.95,-3.9) {VALIDACIÓN};
+    \node[nb=azulP] at (6.95,-3.95) {6}; \node[ch=azulP] at (6.95,-3.95) {\textbf{Validación por simulación y discusión}\\ \color{grisM}de 1 IC a $N_a,N_b,N_c=4,6,8$: ¿cuántos IC hacen falta para balancear?};
+    \node[font=\scriptsize,text=grisM,anchor=north west,text width=6.1cm] at (6.35,-5.9) {\textbf{Anexos:} A.~KKT y cálculo de $\lambda_\phi$ \textperiodcentered{} B.~pérdidas, tensión y neutro (fasores) \textperiodcentered{} C.~parámetros de los modelos};
+  \end{tikzpicture}}
+  \idea{El número de IC por fase no está fijo: el capítulo 6 mide cuánto balance se logra con 4, 6 u 8 IC.}
+\end{frame}
+
+% =====================================================================
+%  5 — EL ÍNDICE SOBRE LA ARQUITECTURA (ACUERDO 1)
+% =====================================================================
+\etapa{2}
+\begin{frame}{Cada capítulo sobre la arquitectura, y dónde estoy}
+  \vspace{-0.1cm}
+  \centering
+  \resizebox{!}{5.75cm}{\input{comun/diag_arquitectura.tex}}
+  \idea{Hecho: Micro-red DC validada y red 3F que corre con el lazo. Hoy: el IC solo y los diagramas. Falta: muchos IC y tiempo real.}
+\end{frame}
+
+% =====================================================================
+%  6 — IC FASE-NEUTRO: CIRCUITO DEL ENSAYO (ACUERDO 2)
+% =====================================================================
+\etapa{3}
+\begin{frame}{Acuerdo 2: un IC entre la fase $a$ y el neutro}
+  \vspace{-0.15cm}
+  \centering
+  \resizebox{12.2cm}{!}{%
+  \begin{tikzpicture}[x=1cm,y=1cm,
+      ln/.style={line width=1.4pt},
+      zb/.style={draw=grisM,fill=white,line width=.8pt,minimum width=0.9cm,minimum height=0.26cm,inner sep=0pt},
+      ld/.style={draw=grisM,fill=white,line width=.8pt,minimum width=0.28cm,minimum height=0.6cm,inner sep=0pt}]
+    \draw[line width=1pt] (0.55,2.3) circle (0.42);
+    \draw[line width=1pt] (1.0,2.3) circle (0.42);
+    \node[font=\scriptsize,text=grisM,align=center] at (0.78,0.75) {S/E\\ estrella\\ a tierra};
+    \draw[line width=2pt] (1.45,1.25) -- (1.45,3.35);
+    \draw[ln,usachT]        (1.45,3.2) -- (14.3,3.2) node[right,font=\small] {$a$};
+    \draw[ln,azulP!70]      (1.45,2.6) -- (14.3,2.6) node[right,font=\small,text=azulP] {$b$};
+    \draw[ln,gray!55]       (1.45,2.0) -- (14.3,2.0) node[right,font=\small,text=grisM] {$c$};
+    \draw[ln,gray!55,dashed](1.45,1.4) -- (14.3,1.4) node[right,font=\small,text=grisM] {$n$};
+    \foreach \y in {3.2,2.6,2.0,1.4}{\draw[grisM,line width=.9pt] (2.25,\y) circle (0.12);}
+    \node[font=\scriptsize,text=grisM,anchor=north] at (2.25,1.25) {medición};
+    \foreach \y in {3.2,2.6,2.0,1.4}{\node[zb] at (4.2,\y) {}; \node[zb] at (7.6,\y) {};}
+    \node[font=\scriptsize,text=grisM] at (4.2,3.6) {tramo 1: $R,\,L$};
+    \node[font=\scriptsize,text=grisM] at (7.6,3.6) {tramo 2: $R,\,L$};
+    \node[font=\scriptsize,text=grisM,anchor=north] at (4.2,1.2) {0,1 km};
+    \node[font=\scriptsize,text=grisM,anchor=north] at (7.6,1.2) {0,1 km};
+    \foreach \x/\y/\c/\p in {11.3/3.2/usachT/3\,kW,12.4/2.6/azulP/1{,}5\,kW,13.5/2.0/grisM/0{,}8\,kW}{
+      \fill[fill=\c] (\x,\y) circle (1.8pt);
+      \draw[line width=.8pt,draw=\c] (\x,\y) -- (\x,1.95);
+      \node[ld,draw=\c] at (\x,1.75) {};
+      \draw[line width=.8pt,draw=\c] (\x,1.55) -- (\x,1.4); \fill[grisM] (\x,1.4) circle (1.8pt);
+      \node[font=\scriptsize,text=\c,anchor=north] at (\x,1.2) {\p};}
+    \node[font=\scriptsize,text=grisM,anchor=north] at (12.4,0.8) {cargas no gestionadas};
+    \node[draw=azulP,line width=1pt,fill=azulP!6,rounded corners=2pt,minimum width=1.9cm,minimum height=0.85cm,font=\scriptsize,align=center] (ic) at (9.9,4.5) {\textbf{IC}\\ PLL + PR, $Q=0$};
+    \node[draw=usachT,line width=1pt,fill=usachT!6,rounded corners=2pt,text width=2.5cm,minimum height=0.85cm,font=\scriptsize,align=center] (mr) at (6.3,4.5) {\textbf{Micro-red}\\ (Thévenin: $V_{th}$, $R_{th}$, $C_{bus}$)};
+    \draw[usachT,line width=1.8pt] (mr.east) -- node[above,font=\scriptsize]{DC} (ic.west);
+    \draw[usachT,line width=1pt] (9.6,4.07) -- (9.6,3.2); \fill[usachT] (9.6,3.2) circle (2pt);
+    \draw[gray!65,line width=1pt,dashed] (10.2,4.07) -- (10.2,1.4); \fill[grisM] (10.2,1.4) circle (2pt);
+    \draw[-{Latex[length=2mm]},verdeL,line width=1.1pt] (11.0,4.5) -- (12.6,4.5);
+    \node[font=\scriptsize,text=verdeL,anchor=west] at (12.7,4.5) {$\Pic{1}>0$: entrega};
+  \end{tikzpicture}}\\[2pt]
+  \begin{columns}[T,onlytextwidth]
+    \column{.44\textwidth}
+    \centering
+    \begin{tikzpicture}[x=2.0cm,y=0.17cm,font=\fontsize{6.6}{7.6}\selectfont]
+      \node[font=\scriptsize\bfseries,anchor=west] at (-0.25,6.9) {Consigna del ensayo, $\Pic{1}$ [kW]};
+      \draw[gray!60,-{Latex[length=1.3mm]}] (0,0) -- (2.15,0) node[right]{$t$ [s]};
+      \draw[gray!60] (0,-3.4) -- (0,5.6);
+      \foreach \v/\t in {-3/$-3$,1.85/$1{,}85$,5/$5$}{\node[left] at (0,\v) {\t};}
+      \foreach \x/\t in {0.4/0{,}4,0.9/0{,}9,1.4/1{,}4}{\draw[gray!40] (\x,-3.4) -- (\x,-3.6); \node[below] at (\x,-3.6) {\t};}
+      \draw[usachR,line width=1.3pt] (0,0) -- (0.4,0) -- (0.4,1.85) -- (0.9,1.85) -- (0.9,-3) -- (1.4,-3) -- (1.4,5) -- (2.0,5);
+    \end{tikzpicture}
+    \column{.54\textwidth}
+    \vspace{0.1cm}
+    \begin{tikzpicture}\node[draw=azulP,line width=.9pt,fill=azulP!4,rounded corners=3pt,text width=6.0cm,inner sep=5pt,font=\footnotesize,align=left]{%
+      {\bfseries\color{azulP}Las dos opciones del acuerdo, juntas}\\[3pt]
+      lado AC: el IC de la tesis, con control de corriente\\[1pt]
+      lado DC: la Micro-red como su Thévenin\\[3pt]
+      {\color{grisM}es el bloque que después se repite $N_\phi$ veces por fase}};\end{tikzpicture}
+  \end{columns}
+\end{frame}
+
+% =====================================================================
+%  7 — IC FASE-NEUTRO: LA SIMULACIÓN (ACUERDO 2)
+%  >>> Subir a fig/ las capturas sim-ic-1.png y sim-ic-2.png
+% =====================================================================
+\etapa{3}
+\begin{frame}{Lo que debe mostrar la simulación}
+  \vspace{0.2cm}
+  \centering
+  \resizebox{12.2cm}{!}{\input{comun/diag_ic_esperado.tex}}
+  \idea{Valores de (b) calculados con fasores y el Thévenin; la simulación en PLECS debe caer sobre esa recta.}
+\end{frame}
+
+% =====================================================================
+%  8 — LOS NIVELES DE CONTROL
+% =====================================================================
+\etapa{4}
+\begin{frame}{Tres niveles de control, y quién habla con quién}
+  \vspace{-0.1cm}
+  \centering
+  \resizebox{12.2cm}{!}{\input{comun/diag_niveles.tex}}
+  \idea{El lazo rápido solo habla con los IC. La Micro-red se entera de un cambio del IC por su bus DC, no por comunicación.}
+\end{frame}
+
+% =====================================================================
+%  9 — PRIMARIO DE LOS DER
+% =====================================================================
+\etapa{4}
+\begin{frame}{Primario de la Micro-red: la BESS forma el bus con droop}
+  \vspace{-0.1cm}
+  \centering
+  \resizebox{12.2cm}{!}{\input{comun/diag_primario_der.tex}}
+  \idea{Si el IC entrega más, la BESS descarga más y $V_{dc}$ baja un poco: el droop reparte el cambio sin comunicación.}
+\end{frame}
+
+% =====================================================================
+%  10 — SECUNDARIO DE LA MICRO-RED
+% =====================================================================
+\etapa{4}
+\begin{frame}{Secundario de la Micro-red: restaura el bus y cuida el SoC}
+  \vspace{0.05cm}
+  \centering
+  \resizebox{!}{6.75cm}{\input{comun/diag_secundario.tex}}
+\end{frame}
+
+% =====================================================================
+%  11 — PRIMARIO DEL IC
+% =====================================================================
+\etapa{4}
+\begin{frame}{Primario del IC: de una consigna de potencia a una corriente}
+  \vspace{0.05cm}
+  \centering
+  \resizebox{12.4cm}{!}{\input{comun/diag_ic.tex}}
+  \idea{Es el subsistema ``Primario IC (g-f)'' de PLECS. El lazo rápido solo cambia $\Pref{k}$; el PLL, el PR y la prealimentación no se tocan.}
+\end{frame}
+
+% =====================================================================
+%  12 — SEPARADOR: LAZO RÁPIDO
+% =====================================================================
+\etapa{0}
+\separador{Acuerdo 3 \textperiodcentered{} el aporte de la tesis}{verdeL}{El lazo rápido}
+
+% =====================================================================
+%  13 — LAS TRES PREGUNTAS, SOBRE LA RED
+% =====================================================================
+\etapa{5}
+\begin{frame}{Qué se mide, dónde y sobre qué actúa}
+  \vspace{-0.2cm}
+  \centering
+  \resizebox{12.2cm}{!}{\input{comun/diag_mapa.tex}}\\[6pt]
+  \etiq{grisM}{¿Qué mide?}{$v_h$ e $i_h$ de cada fase $\to P_\phi$}\hfill
+  \etiq{usachT}{¿Dónde?}{en la cabecera de la S/E}\hfill
+  \etiq{azulP}{¿Sobre qué actúa?}{la consigna $\Pref{k}$ de cada uno de los $N_\phi$ IC}
+\end{frame}
+
+% =====================================================================
+%  14 — DIAGRAMA DE BLOQUES DEL LAZO CERRADO
+% =====================================================================
+\etapa{5}
+\begin{frame}{El lazo completo de la fase $\phi$, en seis pasos}
+  \vspace{-0.15cm}
+  \centering
+  \resizebox{12.2cm}{!}{\input{comun/diag_lazo.tex}}
+  \idea{El color dice \emph{dónde} vive cada bloque. El lazo se cierra a través de la red, no por comunicación.}
+\end{frame}
+
+% =====================================================================
+%  15 — LA LEY DE CONTROL DEL LAZO RÁPIDO (con sus ecuaciones)
+% =====================================================================
+\etapa{5}
+\begin{frame}{La ley de control del lazo rápido, fase $\phi$}
+  \vspace{-0.1cm}
+  \centering
+  \resizebox{12.2cm}{!}{\input{comun/diag_ley_lazo.tex}}\\[4pt]
+  \begin{tikzpicture}\node[draw=usachT!45,fill=usachT!5,line width=.6pt,rounded corners=3pt,text width=12.0cm,inner sep=5pt,font=\footnotesize]{%
+    \begin{minipage}[t]{5.85cm}
+      \textcolor{usachR}{\textbf{(1)}}\ \ $P_\phi=\dfrac1N\displaystyle\sum_{m=0}^{N-1}v_h\,i_h$ \quad {\color{grisM}(1 ciclo)}\\[3pt]
+      \textcolor{usachR}{\textbf{(2)}}\ \ $e_\phi=P_\phi-\bar P$, \ \ $\bar P=\tfrac13\sum_\phi P_\phi$\\[3pt]
+      \textcolor{usachR}{\textbf{(3)}}\ \ $\Delta P_\phi=\mathrm{sat}_{\Pm{\phi}}\!\big(K_pe_\phi+x_\phi\big)$
+    \end{minipage}\hfill
+    \begin{minipage}[t]{5.95cm}
+      \textcolor{usachR}{\textbf{(4)}}\ \ $\dP{k}=\pm\min\!\big(b_k,\ \lambda_\phi b_k/w_k\big)$,\\ \hspace*{2.1em}$\textstyle\sum_{k=1}^{N_\phi}\dP{k}=\Delta P_\phi$\\[3pt]
+      \textcolor{usachR}{\textbf{(5)}}\ \ $\Pref{k}=\Pz{k}+\dP{k}$
+    \end{minipage}};\end{tikzpicture}
+\end{frame}
+
+% =====================================================================
+%  16 — PI POR FASE: (a) CONTROLADOR, (b) ACCIÓN
+% =====================================================================
+\etapa{5}
+\begin{frame}{Ecuación (3): cuánto corrige cada fase}
+  \vspace{0.1cm}
+  \centering
+  \resizebox{12.2cm}{!}{\input{comun/diag_accion_pi.tex}}
+  \idea{Las tres fases llegan al promedio en unos $3\tau\approx1$ s, sin error en régimen, mientras haya capacidad libre.}
+\end{frame}
+
+% =====================================================================
+%  17 — REPARTO: (a) CONTROLADOR, (b) ACCIÓN CON 4 IC
+% =====================================================================
+\etapa{5}
+\begin{frame}{Ecuación (4): quién aporta, entre los $N_\phi$ IC de la fase}
+  \vspace{-0.05cm}
+  \centering
+  \resizebox{!}{6.25cm}{\input{comun/diag_accion_reparto.tex}}
+\end{frame}
+
+% =====================================================================
+%  18 — LO QUE INFORMA CADA IC: (a) CÁLCULO, (b) ACCIÓN VOLT-WATT
+% =====================================================================
+\etapa{5}
+\begin{frame}{Lo que sube: la capacidad libre de cada IC}
+  \vspace{0.2cm}
+  \centering
+  \resizebox{12.2cm}{!}{\input{comun/diag_accion_firme.tex}}
+  \idea{El lazo no necesita saber de la BESS ni de la red local: si un IC no puede, informa un número más chico.}
+\end{frame}
+
+% =====================================================================
+%  19 — EL ESQUEMA COMPLETO DEL LAZO RÁPIDO
+% =====================================================================
+\etapa{5}
+\begin{frame}{El esquema completo del lazo rápido}
+  \vspace{-0.05cm}
+  \centering
+  \resizebox{12.3cm}{!}{\input{comun/diag_lazo_completo.tex}}
+  \idea{Un error por fase respecto del promedio, un PI y un reparto por fase, y $N_a$, $N_b$, $N_c$ IC que actúan; la red cierra el lazo.}
+\end{frame}
+
+% =====================================================================
+%  21 — ESCALAS DE TIEMPO
+% =====================================================================
+\etapa{5}
+\begin{frame}{Escalas de tiempo: cada nivel, más lento que el de abajo}
+  \vspace{0.2cm}
+  \centering
+  \resizebox{12.2cm}{!}{%
+  \begin{tikzpicture}[x=1.45cm,y=1cm,
+      ev/.style={circle,fill=#1,inner sep=0pt,minimum size=5pt},
+      et/.style={font=\scriptsize,align=center,text=#1}]
+    \draw[gray!60,line width=.8pt,-{Latex[length=2mm]}] (0,0) -- (8.4,0) node[right,font=\scriptsize]{$t$ [s]};
+    \foreach \d/\t in {0/$10^{-5}$,1/$10^{-4}$,2/$10^{-3}$,3/$10^{-2}$,4/$10^{-1}$,5/$1$,6/$10$,7/$10^{2}$,8/$10^{3}$}{
+      \draw[gray!60] (\d,0) -- (\d,-0.1) node[below,font=\scriptsize,text=grisM]{\t};}
+    \fill[azulP!14]  (0.6,0.3) rectangle (2.6,0.6);
+    \fill[usachT!18] (3.6,0.3) rectangle (4.1,0.6);
+    \fill[verdeL!16] (4.3,0.3) rectangle (5.2,0.6);
+    \fill[usachO!16] (7.6,0.3) rectangle (8.1,0.6);
+    \node[font=\scriptsize\bfseries,text=azulP,anchor=south] at (1.6,0.65) {primarios (IC y DER)};
+    \node[font=\scriptsize\bfseries,text=usachTd,anchor=south] at (3.7,0.65) {secundario MR};
+    \node[font=\scriptsize\bfseries,text=verdeL,anchor=south] at (5.0,0.65) {lazo rápido};
+    \node[font=\scriptsize\bfseries,text=usachO!85!black,anchor=south] at (7.85,0.65) {terciario};
+    \node[ev=azulP] at (0.82,0) {};  \node[et=azulP]   at (0.75,-1.0) {67 $\mu$s\\ muestreo IC};
+    \node[ev=azulP] at (2.48,0) {};  \node[et=azulP]   at (2.3,-2.0) {2--4 ms\\ droop de la BESS};
+    \node[ev=grisM] at (3.30,0) {};  \node[et=grisM]   at (3.0,-1.0) {20 ms\\ medición};
+    \node[ev=usachT] at (3.78,0) {}; \node[et=usachTd] at (3.9,-2.0) {60 ms\\ secundario};
+    \node[ev=verdeL] at (4.48,0) {}; \node[et=verdeL]  at (4.6,-1.0) {0,3 s\\ $\tau$ del lazo};
+    \node[ev=usachO] at (7.95,0) {}; \node[et=usachO!85!black] at (7.8,-1.0) {15 min\\ plan $\Pz{k}$};
+  \end{tikzpicture}}
+  \idea{Por esta separación, para el lazo rápido el IC es una ganancia unitaria y la Micro-red ya restauró su bus.}
+\end{frame}
+
+% =====================================================================
+%  22 — DECISIONES
+% =====================================================================
+\etapa{6}
+\begin{frame}{Lo que necesito validar hoy}
+  \vspace{0.15cm}
+  \centering
+  \begin{tikzpicture}[x=1cm,y=1cm,
+      dq/.style={draw=#1,line width=1pt,fill=#1!4,rounded corners=3pt,text width=5.45cm,minimum height=1.35cm,align=left,inner sep=5pt,font=\footnotesize,anchor=north west},
+      nm/.style={circle,fill=#1,text=white,font=\footnotesize\bfseries,minimum size=0.55cm,inner sep=0pt}]
+    \node[dq=usachT] (d1) at (0,0)     {\textbf{Índice}\\ ¿7 capítulos, con el terciario como capítulo 5?};
+    \node[dq=usachT] (d2) at (6.3,0)   {\textbf{Cantidad de IC}\\ ¿probar con $N_a,N_b,N_c=4,6,8$ y ver cuánto balance se logra?};
+    \node[dq=verdeL] (d3) at (0,-1.65) {\textbf{Dónde se mide}\\ solo en la cabecera; los IC informan $\Pm{k}$};
+    \node[dq=verdeL] (d4) at (6.3,-1.65) {\textbf{Período del lazo}\\ 1 ms en PLECS; si en terreno es $\sim$1 s, hay que bajar $K_i$};
+    \node[dq=usachO] (d5) at (0,-3.3)  {\textbf{Protección local}\\ volt-watt y $V_{dc,k}$ recortan $\Pm{k}$};
+    \node[dq=usachO] (d6) at (6.3,-3.3) {\textbf{Modo común}\\ ¿$\sum_\phi\Delta P_\phi=0$, o libre?};
+    \foreach \n/\c in {1/usachT,2/usachT,3/verdeL,4/verdeL,5/usachO,6/usachO}{\node[nm=\c] at (d\n.north west) {\n};}
+  \end{tikzpicture}
+  \idea{Próximo paso: red 3F con un IC por fase y lazo cerrado; después, 4, 6 y 8 IC por fase.}
+\end{frame}
+
+% =====================================================================
+%  ANEXO
+% =====================================================================
+\etapa{0}
+\begin{frame}
+  \vfill
+  \centering
+  {\Huge\color{usachT} Anexo}\\[10pt]
+  {\large\color{grisM} A. Un recorrido completo con los números del ensayo}\\[4pt]
+  {\large\color{grisM} B. Las señales del lazo}\\[4pt]
+  {\large\color{grisM} C. El lazo en pseudocódigo}
+  \vfill
+\end{frame}
+
+\begin{frame}{A \; Un recorrido completo con los números del ensayo}
+  \vspace{0.1cm}
+  \centering
+  \resizebox{12.2cm}{!}{%
+  \begin{tikzpicture}[x=1cm,y=1cm,
+      st/.style={draw=#1,line width=1pt,fill=#1!4,rounded corners=3pt,text width=2.55cm,minimum height=2.7cm,align=left,font=\scriptsize,inner sep=4pt},
+      ar/.style={-{Latex[length=2.2mm]},line width=1.2pt,gray!60!black}]
+    \node[st=grisM]  (a) at (0,0)    {\textbf{1. Mide}\\[3pt] $P_a=2{,}98$ kW\\ $P_b=1{,}50$ kW\\ $P_c=0{,}80$ kW};
+    \node[st=verdeL] (b) at (3.05,0) {\textbf{2. Compara}\\[3pt] $\bar P=1{,}76$ kW\\ $e_a=+1{,}22$ kW};
+    \node[st=verdeL] (c) at (6.1,0)  {\textbf{3. PI}\\[3pt] fase $a$: un IC de 5 kW\\ con plan nulo\\[2pt] $b$ y $c$: sin IC};
+    \node[st=azulP]  (d) at (9.15,0) {\textbf{4--5. Reparte y actúa}\\[3pt] un solo IC: todo el aporte va a él};
+    \node[st=usachT] (e) at (12.2,0) {\textbf{6. Régimen}\\[3pt] $\dP{1}\approx1{,}85$ kW\\ $P_a\approx\bar P$\\ $I_n$: 8,4 $\to$ 2,6 A};
+    \draw[ar] (a) -- (b); \draw[ar] (b) -- (c); \draw[ar] (c) -- (d); \draw[ar] (d) -- (e);
+    \draw[ar,dashed] (e.south) -- ++(0,-0.5) -| node[pos=0.25,below,font=\scriptsize,text=grisM]{la red cambia $P_a$ y el lazo vuelve a medir} (a.south);
+  \end{tikzpicture}}
+  \idea{A mano: $2{,}98-\Delta P=\tfrac13(2{,}98-\Delta P+1{,}50+0{,}80)\Rightarrow\Delta P=1{,}83$ kW; con pérdidas, 1,85 kW.}
+\end{frame}
+
+\begin{frame}{B \; Las señales del lazo}
+  \vspace{0.05cm}
+  \centering
+  {\footnotesize
+  \renewcommand{\arraystretch}{1.25}\setlength{\tabcolsep}{5pt}%
+  \begin{tabular}{@{}>{\centering}p{1.4cm}>{\raggedright}p{3.4cm}>{\raggedright}p{3.2cm}>{\raggedright\arraybackslash}p{2.6cm}@{}}
+    \textcolor{usachTd}{\textbf{Señal}} & \textcolor{usachTd}{\textbf{Qué es}} & \textcolor{usachTd}{\textbf{De dónde a dónde}} & \textcolor{usachTd}{\textbf{Cada cuánto}}\tabularnewline\hline
+    $v_h,\ i_h$ & tensión y corriente de fase & TT y TC $\to$ controlador & 1 ms\tabularnewline
+    $P_\phi,\ e_\phi$ & potencia y error de la fase & dentro del controlador & cada $T_{s,lr}$\tabularnewline
+    $\Pm{k},\ w_k$ & capacidad libre y peso & IC$_k$ $\to$ controlador & cada $T_{s,lr}$\tabularnewline
+    $\dP{k}$ & aporte pedido & controlador $\to$ IC$_k$ & cada $T_{s,lr}$\tabularnewline
+    $\Pz{k}$ & plan del IC & terciario $\to$ IC$_k$ & 15 min\tabularnewline
+    $\Pref{k}$ & consigna del primario & dentro del IC$_k$ & 67 $\mu$s\tabularnewline
+  \end{tabular}}
+  \idea{$T_{s,lr}$: período del lazo rápido; en PLECS, 1 ms. Con $N_\phi$ IC, el controlador recibe $N_\phi$ valores de $\Pm{k}$ y envía $N_\phi$ aportes.}
+\end{frame}
+
+\begin{frame}{C \; El lazo en pseudocódigo (cada $T_{s,lr}$, en la S/E)}
+  \vspace{0.05cm}
+  \begin{tikzpicture}\node[draw=usachT,line width=.9pt,fill=usachT!4,rounded corners=3pt,text width=12.0cm,inner sep=6pt,font=\small,align=left]{%
+    Para cada fase $\phi\in\{a,b,c\}$, con sus IC $k=1,\dots,N_\phi$:\\[3pt]
+    \textbf{1.} $P_\phi\leftarrow$ promedio de las últimas 20 muestras de $v_h\,i_h$\\
+    \textbf{2.} $\bar P\leftarrow(P_a+P_b+P_c)/3$; \ $e_\phi\leftarrow P_\phi-\bar P$\\
+    \textbf{3.} $\Delta P_\phi\leftarrow\mathrm{sat}(K_pe_\phi+x_\phi)$, \ con la banda $\Pu{\phi}=\sum_k\Pu{k}$, $\Pd{\phi}=\sum_k\Pd{k}$\\
+    \textbf{4.} bisección: $\lambda_\phi$ tal que $\sum_k\min(b_k,\lambda b_k/w_k)=|\Delta P_\phi|$\\
+    \textbf{5.} $\dP{k}\leftarrow\pm\min(b_k,\lambda_\phi b_k/w_k)$ y se envía a cada IC$_k$\\
+    \textbf{6.} $x_\phi\leftarrow\mathrm{sat}(x_\phi+K_iT_s\,e_\phi)$ \quad {\color{grisM}(el integrador se actualiza al final)}};\end{tikzpicture}
+  \idea{Parámetros en PLECS: $K_p=0{,}5$, $K_i=5$ s$^{-1}$, $T_{s,lr}=1$ ms; $\tau\approx(1+K_p)/K_i=0{,}3$ s.}
+\end{frame}
+
+\end{document}

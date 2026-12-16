@@ -1,0 +1,51 @@
+% =====================================================================
+%  diag_primario_der.tex — Primario de la Micro-red DC: droop de la BESS
+%  (igual a "Primario DER (droop)" de MicroRed_DC_Validacion.plecs)
+%  i*_bat = sat[(V0 + dV - V_dc)/R_d,b ; I_b,lo , I_b,hi],  R_d,b = 0,8 Ohm
+% =====================================================================
+\begin{tikzpicture}[x=1cm,y=1cm]
+  \node[sl,align=right,anchor=east] (v0) at (0,2.0) {$V_0+\delta V$\\ {\color{grisM}del secundario}};
+  \node[sumc] (s1) at (0.8,2.0) {};
+  \node[blk=usachT,minimum width=1.2cm] (rd) at (2.25,2.0) {$\dfrac{1}{R_{d,b}}$};
+  \node[blk=usachR,minimum width=1.15cm] (sat) at (3.95,2.0) {};
+  \draw[line width=.8pt,usachR] ($(sat.center)+(-0.38,-0.22)$) -- ++(0.22,0) -- ++(0.32,0.44) -- ++(0.22,0);
+  \node[sumc] (s2) at (5.5,2.0) {};
+  \node[blk=usachT,minimum width=1.5cm] (pi) at (6.95,2.0) {PI de\\ corriente};
+  \node[blk=grisM,minimum width=1.6cm] (cv) at (8.75,2.0) {DC-DC\\ de la BESS};
+  \node[blk=usachT,text width=2.0cm,minimum height=1.25cm] (bus) at (11.7,2.0) {\textbf{bus DC}\\ $C_{bus}$};
+
+  \draw[sg] (v0.east) -- (s1);
+  \draw[sg] (s1) -- (rd);
+  \draw[sg] (rd) -- (sat);
+  \draw[sg] (sat) -- node[above,sl]{$i^*_{bat}$} (s2);
+  \draw[sg] (s2) -- (pi);
+  \draw[sg] (pi) -- (cv);
+  \draw[pot,-{Latex[length=3mm]}] (cv) -- node[above=3pt,sl,text=usachTd]{$i_{bat}$} (bus);
+  \node[sgn] at ($(s1.west)+(-0.14,0.22)$) {$+$};
+  \node[sgn] at ($(s1.south)+(-0.22,-0.14)$) {$-$};
+  \node[sgn] at ($(s2.west)+(-0.14,-0.24)$) {$+$};
+  \node[sgn] at ($(s2.south)+(0.22,-0.14)$) {$-$};
+  % realimentaciones
+  \node[jn=grisM] at (8.75,0.9) {};
+  \draw[sg] (cv.south) -- (8.75,0.9) -- node[below,sl]{$i_{bat}$ medida} (5.5,0.9) -- (s2.south);
+  \draw[sg] (bus.south) -- (11.7,0.0) -- node[below,sl]{$V_{dc}$ medida} (0.8,0.0) -- (s1.south);
+  % límites por SoC
+  \draw[sg,draw=usachR] (3.95,3.3) node[above,sl,text=usachR!80!black]{$I_{b,lo},\ I_{b,hi}$ \ (según SoC, del secundario)} -- (sat.north);
+  % los demás recursos del bus
+  \draw[sg] (11.7,3.45) node[above,sl]{FV, EV y carga siguen potencia: $i=P/V_{dc}$} -- (bus.north);
+  \draw[pot,-{Latex[length=3mm]}] (bus.south east) ++(0,0.25) -- ++(1.1,0) node[right,sl,text=usachTd]{al IC};
+
+  % característica droop
+  \begin{scope}[shift={(1.0,-3.2)},x=1.2cm,y=0.85cm,font=\scriptsize]
+    \node[font=\scriptsize\bfseries,anchor=west] at (-0.4,2.85) {Droop: la BESS es una fuente detrás de $R_{d,b}$};
+    \draw[gray!60,-{Latex[length=1.3mm]}] (0,0) -- (3.6,0) node[right]{$i_{bat}$ (descarga)};
+    \draw[gray!60,-{Latex[length=1.3mm]}] (0,0) -- (0,2.1) node[above]{$V_{dc}$};
+    \draw[usachT,line width=1.4pt] (0,1.7) -- (3.2,0.5);
+    \draw[usachT!50,line width=1.1pt,dashed] (0,1.95) -- (3.2,0.75);
+    \node[left] at (0,1.7) {$V_0$};
+    \node[left,text=usachT!70] at (0,2.0) {$V_0+\delta V$};
+    \node[usachT,anchor=west] at (3.25,0.5) {pendiente $-R_{d,b}$};
+    \node[usachT!70,anchor=west] at (3.25,0.95) {el secundario la sube};
+  \end{scope}
+  \node[sl,text=grisM,anchor=west,align=left] at (9.0,-1.9) {$R_{d,b}=\Delta V_{max}/I_{max}=10\text{ V}/12{,}5\text{ A}=0{,}8\,\Omega$\\[2pt] sin integrador: reparto único entre BESS y EV\\[2pt] precio: error permanente de $V_{dc}$ (lo corrige el secundario)};
+\end{tikzpicture}

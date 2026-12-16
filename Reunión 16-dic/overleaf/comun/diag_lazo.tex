@@ -1,0 +1,74 @@
+% =====================================================================
+%  diag_lazo.tex — Diagrama de bloques del lazo rápido de la fase phi
+%  (lazo cerrado completo). Acuerdo 3 de la reunión del 9-dic.
+%  Bandas de color = DÓNDE vive cada bloque.
+% =====================================================================
+\begin{tikzpicture}[x=1cm,y=1cm]
+  % ---------------- bandas: dónde está cada bloque ----------------
+  \begin{scope}[on background layer]
+    \fill[verdeL!8]  (-0.55,1.15) rectangle (9.0,3.0);
+    \fill[azulP!8]   (9.1,1.15)  rectangle (13.45,3.0);
+    \fill[gray!12]   (5.55,-0.8) rectangle (9.0,0.8);
+    \fill[usachT!10] (9.1,-0.8)  rectangle (13.45,0.8);
+  \end{scope}
+  \node[bandlbl,text=verdeL,anchor=north west] at (-0.5,2.97) {CONTROLADOR DEL LAZO\\ uno por fase, en la S/E};
+  \node[bandlbl,text=azulP,anchor=north west]  at (9.15,2.97) {EN CADA IC$_k$\\ nivel primario};
+  \node[bandlbl,text=grisM,anchor=south west]  at (5.6,-0.77) {CABECERA DE LA S/E};
+  \node[bandlbl,text=usachTd,anchor=south west] at (9.15,-0.77) {RED FÍSICA};
+
+  % ---------------- bloques ----------------
+  \node[blk=verdeL,minimum width=0.95cm] (avg) at (0.15,2) {$\frac{1}{3}\sum\limits_{\phi}$};
+  \node[sumc] (se) at (1.55,2) {};
+  \node[blk=verdeL,minimum width=1.75cm] (pi) at (3.1,2) {PI con\\ anti-windup};
+  \node[blk=verdeL,minimum width=1.15cm,minimum height=0.95cm] (sat) at (5.0,2) {};
+  \draw[line width=.8pt,verdeL] ($(sat.center)+(-0.38,-0.22)$) -- ++(0.22,0) -- ++(0.32,0.44) -- ++(0.22,0);
+  \draw[gray!60,line width=.4pt] ($(sat.center)+(-0.4,0)$) -- ++(0.8,0);
+  \draw[gray!60,line width=.4pt] ($(sat.center)+(0,-0.3)$) -- ++(0,0.6);
+  \node[blk=verdeL,minimum width=2.1cm] (rep) at (7.45,2) {Reparto\\ $w_k\,u_k=\lambda_\phi$};
+  \node[sumc] (sp) at (9.75,2) {};
+  \node[blk=azulP,minimum width=2.0cm] (ic) at (12.0,2) {IC$_k$, $k=1\dots N_\phi$\\ PLL + PR, $Q=0$};
+  \node[blk=usachT,minimum width=2.6cm] (red) at (11.2,0) {Red BT, fase $\phi$\\ $P_\phi=D_\phi-\sum_k\Pic{k}$};
+  \node[blk=grisM,minimum width=2.6cm] (med) at (7.3,0) {Medición de $v_h\,i_h$\\ promedio de 1 ciclo};
+
+  % ---------------- señales del camino directo ----------------
+  \draw[sg] (avg) -- node[above,sl,pos=.42]{$\bar P$} (se);
+  \node[sgn] at ($(se.west)+(-0.12,-0.2)$) {$-$};
+  \draw[sg] (se) -- node[above,sl]{$e_\phi$} (pi);
+  \draw[sg] (pi) -- (sat);
+  \draw[sg] (sat) -- node[above,sl]{$\Delta P_\phi$} (rep);
+  \draw[vec=verdeL] (rep) -- node[above,sl,pos=.4]{$\dP{k}$} (sp);
+  \node[sgn] at ($(sp.west)+(-0.14,-0.22)$) {$+$};
+  \draw[vec=azulP] (sp) -- node[above,sl,pos=.5]{$\Pref{k}$} (ic);
+  \draw[vec=azulP] (ic.east) -- (13.25,2) -- node[left,sl,pos=.5]{$\Pic{k}$} (13.25,0) -- (red.east);
+  % plan del terciario
+  \draw[sg,draw=usachO] (9.75,1.42) node[below,sl,text=usachO!80!black]{$\Pz{k}$ del terciario} -- (sp.south);
+  \node[sgn] at ($(sp.south)+(0.2,-0.12)$) {$+$};
+  % perturbación
+  \draw[sg] (11.2,-1.3) node[below,sl]{$D_\phi$: cargas no gestionadas y FV} -- (red.south);
+
+  % ---------------- realimentación ----------------
+  \draw[sg] (red.west) -- node[above,sl]{$v_h,\ i_h$} (med.east);
+  \draw[sg] (med.west) -- (1.55,0) -- node[right,sl,pos=.55]{$P_\phi$} (se.south);
+  \node[sgn] at ($(se.south)+(-0.2,-0.12)$) {$+$};
+  \node[jn=grisM] at (1.55,0) {};
+  \draw[sg] (1.55,0) -- (0.15,0) -- node[left,sl,pos=.5,align=right]{$P_a,P_b,$\\$P_c$} (avg.south);
+
+  % ---------------- lo que informa cada IC (hacia arriba) ----------------
+  \draw[inf=azulP] (ic.north) -- (12.0,3.55) -- (3.1,3.55) -- (pi.north);
+  \draw[inf=azulP] (5.0,3.55) -- (sat.north);
+  \draw[inf=azulP] (7.45,3.55) -- (rep.north);
+  \node[jn=azulP] at (5.0,3.55) {};
+  \node[jn=azulP] at (7.45,3.55) {};
+  \node[sl,text=azulP,above] at (9.6,3.55) {$\Pm{k}$ y $w_k$: los informa cada IC$_k$};
+  \node[sl,text=azulP,right] at (5.0,3.2) {$\Pm{\phi}=\sum_k\Pm{k}$};
+  \node[sl,text=azulP,right] at (3.1,3.2) {cota de $x_\phi$};
+
+  % ---------------- pasos de una corrección ----------------
+  \node[mk=usachR] at ($(med.north west)+(0.05,0.05)$) {1};
+  \node[mk=usachR] at (2.1,1.45) {2};
+  \node[mk=usachR] at ($(pi.south west)+(0.05,-0.05)$) {3};
+  \node[mk=usachR] at ($(rep.south west)+(0.05,-0.05)$) {4};
+  \node[mk=usachR] at ($(ic.north east)+(-0.05,0.05)$) {5};
+  \node[mk=usachR] at ($(red.north west)+(0.05,0.05)$) {6};
+  \node[font=\scriptsize,text=grisM,anchor=west] at (-0.55,-2.15) {\textcolor{usachR}{\textbf{1}} mide \quad \textcolor{usachR}{\textbf{2}} compara con el promedio \quad \textcolor{usachR}{\textbf{3}} decide cuánto \quad \textcolor{usachR}{\textbf{4}} decide quién \quad \textcolor{usachR}{\textbf{5}} actúa \quad \textcolor{usachR}{\textbf{6}} la red responde};
+\end{tikzpicture}

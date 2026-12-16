@@ -1,0 +1,38 @@
+% =====================================================================
+%  diag_ic_esperado.tex — Lo que debe mostrar la simulación del IC
+%  fase-neutro, en dos paneles (a) / (b), como en la tesis de Espina.
+%  (b) usa los puntos de operación teóricos (Millman + Thévenin):
+%      P_IC = 0 / 1,85 / -3 / 5 kW  ->  V_dc = 400,0 / 396,3 / 405,9 / 389,6 V
+% =====================================================================
+\begin{tikzpicture}[x=1cm,y=1cm,font=\scriptsize]
+  % ---------------- (a) potencia del IC frente a su consigna ----------------
+  \begin{scope}[x=2.55cm,y=0.36cm]
+    \draw[gray!60,-{Latex[length=1.3mm]}] (0,0) -- (2.15,0) node[right]{$t$ [s]};
+    \draw[gray!60,-{Latex[length=1.3mm]}] (0,-3.6) -- (0,6.0) node[above]{$P$ [kW]};
+    \foreach \v/\t in {-3/$-3$,1.85/$1{,}85$,5/$5$}{\draw[gray!15] (0,\v) -- (2.05,\v); \node[left] at (0,\v) {\t};}
+    \foreach \x/\t in {0.4/0{,}4,0.9/0{,}9,1.4/1{,}4,2/2}{\draw[gray!40] (\x,-3.6) -- (\x,-3.8); \node[below] at (\x,-3.8) {\t};}
+    \draw[gray!60] (0,-3.6) -- (2.05,-3.6);
+    \draw[azulP,line width=1.6pt,rounded corners=2pt] (0,0) -- (0.41,0) -- (0.43,1.85) -- (0.91,1.85) -- (0.93,-3) -- (1.41,-3) -- (1.43,5) -- (2.0,5);
+    \draw[usachR,line width=1.1pt,dashed] (0,0) -- (0.4,0) -- (0.4,1.85) -- (0.9,1.85) -- (0.9,-3) -- (1.4,-3) -- (1.4,5) -- (2.0,5);
+    \draw[usachR,line width=1.1pt,dashed] (0.1,-5.8) -- ++(0.15,0) node[right,text=black]{consigna $\Pref{1}$};
+    \draw[azulP,line width=1.6pt] (1.0,-5.8) -- ++(0.15,0) node[right,text=black]{$\Pic{1}$ medida};
+    \node[font=\small] at (1.0,-7.0) {(a) Potencia del IC frente a su consigna};
+  \end{scope}
+
+  % ---------------- (b) acción sobre el bus DC: la recta de droop ----------------
+  \begin{scope}[shift={(9.6,0)},x=0.62cm,y=0.19cm]
+    % ejes: P_IC en [-4, 6] kW ; V_dc en [386, 409] V  (y = V - 386)
+    \draw[gray!60,-{Latex[length=1.3mm]}] (-4,0) -- (6.4,0) node[right]{$\Pic{1}$ [kW]};
+    \draw[gray!60,-{Latex[length=1.3mm]}] (0,0) -- (0,24) node[above]{$V_{dc}$ [V]};
+    \foreach \v in {390,400,405}{\pgfmathsetmacro{\yy}{\v-386}\draw[gray!15] (-4,\yy) -- (6,\yy); \node[left] at (-4,\yy) {\v};}
+    \foreach \p in {-3,0,5}{\node[below] at (\p,0) {$\p$};}
+    \draw[usachT,line width=1.5pt] (-4,22) -- (6,2);
+    \node[usachT,anchor=south west,font=\scriptsize] at (3.0,12.2) {pendiente $\approx -R_{th}/V_{dc}$};
+    \foreach \p/\v/\t in {0/400.0/{400,0}, 1.85/396.3/{396,3}, -3/405.9/{405,9}, 5/389.6/{389,6}}{
+      \pgfmathsetmacro{\yy}{\v-386}
+      \node[circle,fill=usachR,inner sep=0pt,minimum size=5pt] at (\p,\yy) {};
+      \node[anchor=south west,font=\tiny] at (\p+0.1,\yy+0.3) {\t};}
+    \node[font=\tiny,text=grisM,anchor=north west,align=left] at (-3.9,7.5) {entrega ($P>0$): $V_{dc}$ baja\\ toma ($P<0$): $V_{dc}$ sube};
+    \node[font=\small] at (1.0,-13.26) {(b) Acción en el bus DC: recta de droop};
+  \end{scope}
+\end{tikzpicture}

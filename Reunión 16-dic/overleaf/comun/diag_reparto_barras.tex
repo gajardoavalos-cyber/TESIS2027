@@ -1,0 +1,46 @@
+% =====================================================================
+%  diag_reparto_barras.tex — El reparto con N_a = 4 IC, en barras.
+%  Ejemplo: P+ = 2,5 / 1,5 / 1,0 / 0,5 kW, w_k = 1, Delta P_a = 2,75 kW
+%  => lambda_a = 2,75 / 5,5 = 0,5 y cada IC usa la mitad de su margen:
+%     Delta P_IC = 1,25 / 0,75 / 0,50 / 0,25 kW (suman 2,75 kW).
+% =====================================================================
+\begin{tikzpicture}[x=1cm,y=1cm]
+  % ---------------- panel izquierdo: en kW ----------------
+  \begin{scope}[y=1.3cm]
+    \node[font=\small\bfseries,anchor=west] at (-0.5,3.55) {En kW: cada IC aporta distinto};
+    \draw[gray!60] (-0.2,0) -- (5.6,0);
+    \foreach \v in {1,2}{\draw[gray!15] (-0.2,\v) -- (5.6,\v); \node[left,font=\scriptsize] at (-0.2,\v) {\v};}
+    \node[left,font=\scriptsize] at (-0.2,0) {0};
+    \foreach \i/\c/\a/\tc/\ta in {1/2.5/1.25/{2,5}/{1,25}, 2/1.5/0.75/{1,5}/{0,75}, 3/1.0/0.50/{1,0}/{0,50}, 4/0.5/0.25/{0,5}/{0,25}}{
+      \pgfmathsetmacro{\xx}{0.15+(\i-1)*1.4}
+      \fill[verdeL!55] (\xx,0) rectangle (\xx+0.9,\a);
+      \draw[azulP,line width=1.1pt,rounded corners=1pt] (\xx,0) rectangle (\xx+0.9,\c);
+      \node[font=\scriptsize\bfseries,text=verdeL!70!black] at (\xx+0.45,\a/2) {\ta};
+      \node[font=\scriptsize,text=azulP,above] at (\xx+0.45,\c) {\tc};
+      \node[font=\scriptsize,below] at (\xx+0.45,0) {IC$_{a,\i}$};
+    }
+    \node[font=\scriptsize,text=grisM,anchor=west] at (-0.5,-0.75) {suman $1{,}25+0{,}75+0{,}50+0{,}25=2{,}75$ kW $=\Delta P_a$};
+  \end{scope}
+
+  % ---------------- flecha ----------------
+  \draw[-{Latex[length=3mm]},line width=1.6pt,gray!60] (6.1,2.0) -- node[above,font=\scriptsize,text=grisM,align=center]{dividir por\\ su margen} (7.5,2.0);
+
+  % ---------------- panel derecho: en fracción del margen ----------------
+  \begin{scope}[shift={(8.3,0)},y=3.0cm]
+    \node[font=\small\bfseries,anchor=west] at (-0.5,1.54) {En fracción: todos usan lo mismo};
+    \draw[gray!60] (-0.2,0) -- (5.6,0);
+    \draw[gray!15] (-0.2,1) -- (5.6,1); \node[left,font=\scriptsize] at (-0.2,1) {1}; \node[left,font=\scriptsize] at (-0.2,0) {0};
+    \foreach \i in {1,...,4}{
+      \pgfmathsetmacro{\xx}{0.15+(\i-1)*1.4}
+      \fill[verdeL!55] (\xx,0) rectangle (\xx+0.9,0.5);
+      \draw[azulP,line width=1.1pt,rounded corners=1pt] (\xx,0) rectangle (\xx+0.9,1);
+      \node[font=\scriptsize,below] at (\xx+0.45,0) {IC$_{a,\i}$};
+    }
+    \draw[usachR,line width=1.4pt,dashed] (-0.2,0.5) -- (5.6,0.5) node[right,text=usachR,font=\small]{$\lambda_a=0{,}5$};
+    \node[font=\scriptsize,text=grisM,anchor=west] at (-0.5,-0.325) {$u_k=\dP{k}/\Pu{k}=\lambda_a$ para todo $k$};
+  \end{scope}
+
+  % ---------------- leyenda ----------------
+  \draw[azulP,line width=1.1pt] (0.2,-1.55) rectangle ++(0.45,0.25); \node[font=\scriptsize,anchor=west] at (0.75,-1.43) {margen que informa cada IC, $\Pu{k}$};
+  \fill[verdeL!55] (6.3,-1.55) rectangle ++(0.45,0.25); \node[font=\scriptsize,anchor=west] at (6.85,-1.43) {aporte que le pide el lazo, $\dP{k}$};
+\end{tikzpicture}

@@ -1,0 +1,48 @@
+% =====================================================================
+%  diag_niveles.tex — Los tres niveles de control que trabaja la tesis
+%  (primario, secundario y lazo rápido) y cómo se conectan.
+%  Idea central: el lazo rápido solo habla con los IC; la Micro-red se
+%  entera de los cambios del IC solo por su bus DC (V_dc).
+% =====================================================================
+\begin{tikzpicture}[x=1cm,y=1cm]
+  % ---------------- terciario (contexto, capítulo 5) ----------------
+  \node[draw=usachO,dashed,line width=.9pt,rounded corners=4pt,fill=usachO!4,minimum width=14.6cm,minimum height=0.6cm,font=\scriptsize,text=usachO!85!black] (ter) at (5.6,7.15) {\textbf{Terciario} (capítulo 5): fija el plan $\Pz{k}$ de cada IC \textperiodcentered{} cada 15 min};
+
+  % ---------------- lazo rápido ----------------
+  \node[blk=verdeL,minimum width=14.6cm,minimum height=1.25cm,font=\small] (lr) at (5.6,5.75) {};
+  \node[font=\small\bfseries,text=verdeL,anchor=west] at (-1.6,6.0) {Lazo rápido de balance por fase};
+  \node[font=\scriptsize,text=grisM,anchor=west] at (-1.6,5.5) {en la S/E \textperiodcentered{} mide $P_\phi$ en la cabecera \textperiodcentered{} reparte $\Delta P_\phi$ entre los $N_\phi$ IC de la fase};
+  \node[chip=verdeL,anchor=east] at (12.75,6.0) {APORTE \textperiodcentered{} $\tau\approx0{,}3$ s};
+
+  % ---------------- red ----------------
+  \node[blk=usachT,text width=2.0cm] (red) at (-0.55,1.55) {\textbf{Red BT}\\ fase $\phi$\\[1pt] {\color{grisM}$+$ clientes sin gestión}};
+
+  % ---------------- IC ----------------
+  \node[grp=azulP,minimum width=3.9cm,minimum height=3.75cm] (gic) at (3.55,2.35) {};
+  \node[grpt=azulP,anchor=south west] at (gic.south west) {IC$_k$ (fase--neutro)};
+  \node[blk=azulP,text width=3.1cm] (pic) at (3.55,3.15) {\textbf{Primario del IC}\\ PLL + PR, $Q=0$\\ sigue $\Pref{k}$};
+  \node[blk=grisM,text width=3.1cm,minimum height=0.8cm] (hb) at (3.55,1.25) {puente H + filtro $L_f$};
+  \node[chip=azulP,anchor=south east] at ([xshift=-2pt,yshift=2pt]gic.south east) {$\sim$ms \textperiodcentered{} 15 kHz};
+
+  % ---------------- Micro-red ----------------
+  \node[grp=usachT,minimum width=5.6cm,minimum height=3.75cm] (gmr) at (9.55,2.35) {};
+  \node[grpt=usachTd] at (gmr.north west) {Micro-red DC $k$};
+  \node[blk=usachT,text width=4.6cm] (sec) at (9.55,3.15) {\textbf{Secundario de la Micro-red}\\ restaura $V_{dc}$ y cuida el SoC};
+  \node[blk=usachT,text width=4.6cm,minimum height=0.8cm] (pder) at (9.55,1.25) {\textbf{Primario de los DER}\\ droop $V_{dc}$--$P$ (BESS, EV); FV y carga};
+  \node[chip=usachT,anchor=south east] at ([xshift=-2pt,yshift=2pt]gmr.south east) {secundario $\approx$60 ms};
+
+  % ---------------- conexiones ----------------
+  \draw[ord] (3.25,5.12) -- node[left,sl,text=verdeL]{$\dP{k}$} ($(pic.north)+(-0.3,0)$);
+  \draw[inf=azulP,line width=1pt] ($(pic.north)+(0.3,0)$) -- node[right,sl,text=azulP]{$\Pm{k}$} (3.85,5.12);
+  \draw[sg] (pic) -- node[right,sl]{$v^*_{inv}$} (hb);
+  \draw[sg] (sec) -- node[right,sl]{$\delta V$, límites} (pder);
+  % potencia: red -- IC -- bus DC
+  \draw[pot] (red.east |- hb) -- (hb.west);
+  \draw[pot] (hb.east) -- node[above,sl,text=usachTd,font=\scriptsize\bfseries]{bus DC} node[below,sl,text=usachTd]{$V_{dc,k}$} (pder.west);
+  % medición en la cabecera
+  \draw[med] (red.north) -- node[left,sl,align=right]{$v_h,\,i_h$\\ cabecera} (red.north |- lr.south);
+  % sin comunicación entre el lazo y la Micro-red
+  \draw[gray!60,line width=1pt,dashed] (9.55,5.12) -- (sec.north);
+  \node[circle,draw=usachR,fill=white,line width=1pt,inner sep=0pt,minimum size=0.42cm,font=\footnotesize\bfseries,text=usachR] at (9.55,4.45) {$\times$};
+  \node[sl,text=usachR!85!black,anchor=west] at (9.85,4.45) {sin comunicación};
+\end{tikzpicture}

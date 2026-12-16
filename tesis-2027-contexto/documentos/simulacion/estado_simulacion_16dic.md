@@ -34,6 +34,39 @@
 
 Verificado en el archivo (16-dic): cada From tiene su Goto con el mismo tag y alcance. **Falta correrlo en PLECS** después de la corrección v3 de las ranuras.
 
+### Estado del modelo con varios IC (16-dic, 14:41)
+Felipe agregó dos unidades más, y el archivo quedó con 4. Hay tres detalles por corregir:
+- las unidades 3 y 4 se llaman "IC 2 + MR 3" e "IC 2 + MR 4" (deberían ser "IC 3 + MR 3" e "IC 4 + MR 4");
+- las dos usan la consigna `P_IC3`, así que el perfil `P_IC4` (−2000 W, fase c) no se aplica;
+- `P_IC5` a `P_IC7` quedaron comentadas en la inicialización.
+
+## 2bis. Alimentador con 1 IC (`Alimentador_BT4H_IC_fase_1.plecs`), corrido el 16-dic
+
+Es el mismo alimentador con una sola unidad, "IC 1 + MR 1", en la fase a, y los scopes Cabecera, Tensiones al final, Corrientes, Simulado vs calculado e IC 1 (fase a).
+
+**Resultado:** la simulación coincide con el cálculo fasorial (Millman + Thévenin).
+
+| P_IC [W] | P_a [W] | I_a [A] | I_n [A] | V_n [V] | V_dc medio [V] | Rizado de V_dc (100 Hz) |
+|---:|---:|---:|---:|---:|---:|---:|
+| 0 | 2982 | 13,0 | 8,4 | 0,55 | 400,0 | — |
+| 1850 | 1142 | 5,0 | 2,6 | 0,17 | 396,3 | ±1,5 V |
+| −3000 | 6001 | 26,1 | 21,2 | 1,40 | 405,9 | ±2,3 V |
+| 5000 | −1953 | 8,5 | 13,7 | 0,90 | 389,6 | ±3,9 V |
+
+**Cómo leer los scopes:**
+- **P_IC medida va 20 ms detrás de la consigna.** Es la medición, un promedio de 1 ciclo que se actualiza una vez por ciclo; el IC no es lento. Las rampas de 20 ms en los valores RMS y en las potencias son la ventana de 1 ciclo que se va llenando.
+- **Con 1850 W, P_a queda en 1142 W**, igual al promedio de las tres fases. I_n no llega a cero porque P_b ≠ P_c.
+- **P_DC oscila entre 0 y 2P** porque es la potencia instantánea monofásica, p(t) = P(1 − cos 2ωt).
+- **El rizado de V_dc es físico:** la corriente de 100 Hz, de amplitud P/V_dc, pasa por R_th ∥ C_bus, que vale 0,31 Ω a 100 Hz. A 5 kW eso da ±3,9 V.
+- **Q_ac ≈ 0 en régimen** (< 25 var). Los picos aparecen solo en los escalones: el PLL se reacomoda, y la medición por retardo T/4 no es válida durante ese ciclo.
+
+**Qué falta en este modelo, comparado con las láminas:**
+- el lazo rápido (aquí la consigna es un perfil fijo);
+- el secundario de la MR;
+- los DER por separado (la MR es su Thévenin).
+
+El primario del IC sí coincide bloque a bloque con la lámina 11. El P_DC del scope es instantáneo; conviene agregar su promedio de 1 ciclo.
+
 ## 3. Pendientes
 
 1. **Correr el alimentador en PLECS.** Revisar que P_ac siga a P_ref en ambas unidades, y que V_dc e I_n coincidan con los valores teóricos.
