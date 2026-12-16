@@ -1,0 +1,61 @@
+% =====================================================================
+%  diag_arquitectura.tex — El índice dibujado sobre la arquitectura:
+%  cada nivel de control y cada parte del sistema con su capítulo y su
+%  estado al 16-dic-2026.
+% =====================================================================
+\begin{tikzpicture}[x=1cm,y=1cm,
+    lvl/.style={draw=#1,line width=1pt,fill=#1!7,rounded corners=3pt,minimum height=1.05cm,anchor=west,inner sep=4pt},
+    cap/.style={fill=#1,text=white,font=\scriptsize\bfseries,rounded corners=2pt,inner sep=2.5pt},
+    sub/.style={draw=#1,line width=.8pt,fill=white,rounded corners=2pt,font=\scriptsize,align=center,inner sep=2.5pt,minimum height=0.62cm},
+    est/.style={font=\tiny\bfseries,text=#1,anchor=east,inner sep=1pt},
+    tt/.style={font=\scriptsize\bfseries,anchor=west,inner sep=0pt}]
+
+  % ---------------- niveles (de arriba hacia abajo) ----------------
+  \node[lvl=usachO,minimum width=10.2cm] (t) at (0,4.6) {};
+  \node[tt,text=usachO!85!black] at (0.2,4.85) {Gestión de energía (terciario)};
+  \node[font=\scriptsize,anchor=west,text=grisM] at (0.2,4.4) {plan $\Pz{k}$, reserva y margen de error \textperiodcentered{} cada 15 min};
+  \node[cap=usachO,anchor=east] at (10.05,4.85) {Cap. 5};
+  \node[est=usachO!85!black] at (9.0,4.85) {formulado (16--23 nov)};
+
+  \node[lvl=verdeL,minimum width=10.2cm] (l) at (0,3.35) {};
+  \node[tt,text=verdeL] at (0.2,3.6) {Lazo rápido de balance por fase};
+  \node[font=\scriptsize,anchor=west,text=grisM] at (0.2,3.15) {un PI por fase, reparto $w_k\,u_k=\lambda_\phi$ entre los $N_\phi$ IC \textperiodcentered{} límites físicos};
+  \node[cap=verdeL,anchor=east] at (10.05,3.6) {Cap. 4};
+  \node[est=verdeL] at (9.0,3.6) {diagrama: hoy \textperiodcentered{} corre en PLECS};
+
+  \node[lvl=azulP,minimum width=10.2cm,minimum height=1.45cm] (c) at (0,1.9) {};
+  \node[tt,text=azulP] at (0.2,2.35) {Control local};
+  \node[sub=azulP] at (1.65,1.68) {primario del IC\\[-1pt]{\tiny PLL + PR}};
+  \node[sub=usachT] at (4.05,1.68) {secundario de la MR\\[-1pt]{\tiny $V_{dc}$ y reparto entre DER}};
+  \node[sub=usachT] at (6.65,1.68) {primario de los DER\\[-1pt]{\tiny droop $V_{dc}$--$P$}};
+  \node[cap=azulP,anchor=east] at (10.05,2.35) {Cap. 3};
+  \node[est=verdeL] at (9.0,2.35) {MR validada (16-nov) \textperiodcentered{} {\color{usachO!85!black}IC: en validación}};
+
+  \node[lvl=usachT,minimum width=10.2cm] (p) at (0,0.45) {};
+  \node[tt,text=usachTd] at (0.2,0.7) {Sistema físico};
+  \node[font=\scriptsize,anchor=west,text=grisM] at (0.2,0.25) {alimentador BT 3F-4H con $N_a$, $N_b$, $N_c$ IC fase-neutro, cada uno con su Micro-red DC};
+  \node[cap=usachT,anchor=east] at (10.05,0.7) {Cap. 3};
+  \node[est=verdeL] at (9.0,0.7) {modelado en PLECS};
+
+  % flechas entre niveles: qué baja y qué sube
+  \foreach \y in {4.07,2.82,1.17}{
+    \draw[-{Latex[length=1.6mm]},line width=.8pt,grisM] (8.0,\y+0.12) -- (8.0,\y-0.2);
+    \draw[-{Latex[length=1.6mm]},line width=.8pt,grisM] (8.45,\y-0.2) -- (8.45,\y+0.12);
+  }
+
+  % ---------------- columnas laterales ----------------
+  \node[draw=grisM,line width=.9pt,fill=gray!6,rounded corners=3pt,minimum width=1.5cm,minimum height=5.55cm,anchor=south east,align=center,font=\scriptsize] (izq) at (-0.2,-0.08) {};
+  \node[font=\scriptsize\bfseries,text=grisM,align=center] at (-0.95,3.6) {Cap. 1};
+  \node[font=\scriptsize,text=grisM,align=center] at (-0.95,3.15) {problema\\ e hipótesis};
+  \node[font=\scriptsize\bfseries,text=grisM,align=center] at (-0.95,1.95) {Cap. 2};
+  \node[font=\scriptsize,text=grisM,align=center] at (-0.95,1.5) {estado\\ del arte};
+
+  \node[draw=cP,line width=.9pt,fill=cP!6,rounded corners=3pt,minimum width=1.75cm,minimum height=5.55cm,anchor=south west] (der) at (10.4,-0.08) {};
+  \node[cap=cP] at (11.27,4.95) {Cap. 6};
+  \node[font=\scriptsize\bfseries,text=cP,align=center] at (11.27,4.35) {Validación};
+  \node[font=\scriptsize,text=grisM,align=center] at (11.27,2.4) {PLECS,\\ de menos\\ a más IC:\\[2pt] MR DC\\ 1 IC\\ 1 por fase\\ 4 / 6 / 8 IC\\ saturación\\[3pt] tiempo real};
+  \node[est=grisM,anchor=center,align=center] at (11.27,0.35) {tiempo real:\\ por hacer};
+
+  % ---------------- cierre ----------------
+  \node[draw=grisM,line width=.9pt,fill=gray!6,rounded corners=3pt,minimum width=13.85cm,minimum height=0.55cm,anchor=north west,font=\scriptsize,text=grisM] at (-1.7,-0.25) {\textbf{Cap. 7} \ Conclusiones y trabajo futuro: consenso distribuido entre IC, potencia reactiva en BT, validación experimental};
+\end{tikzpicture}

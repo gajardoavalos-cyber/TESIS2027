@@ -1,0 +1,39 @@
+% =====================================================================
+%  diag_accion_pi.tex — PI de la fase, en dos paneles (a)/(b) como en la
+%  tesis de Espina: (a) el controlador, (b) su acción sobre P_a, P_b, P_c.
+%  (b) es ilustrativo: fases con IC suficientes, tau = (1+Kp)/Ki = 0,3 s,
+%  partiendo de 2,98 / 1,50 / 0,80 kW (el caso del ensayo) hacia 1,76 kW.
+% =====================================================================
+\begin{tikzpicture}[x=1cm,y=1cm]
+  % ---------------- (a) controlador ----------------
+  \node[sl] (e) at (0,0) {$e_\phi$};
+  \node[blk=verdeL,text width=2.1cm] (pi) at (2.0,0) {$K_p+\dfrac{K_iT_s}{z-1}$};
+  \node[blk=usachR,minimum width=1.15cm] (sat) at (4.15,0) {};
+  \draw[line width=.8pt,usachR] ($(sat.center)+(-0.38,-0.22)$) -- ++(0.22,0) -- ++(0.32,0.44) -- ++(0.22,0);
+  \node[sl,anchor=west] (o) at (5.3,0) {$\Delta P_\phi$};
+  \draw[sg] (e) -- (pi);
+  \draw[sg] (pi) -- (sat);
+  \draw[sg] (sat) -- (o);
+  \draw[inf=azulP] (4.15,1.3) node[above,sl,text=azulP,align=center]{$[-\Pd{\phi},\,\Pu{\phi}]$\\ $\Pm{\phi}=\sum_{k=1}^{N_\phi}\Pm{k}$} -- (sat.north);
+  \draw[usachR!80!black,-{Latex[length=1.6mm]},dashed] ($(sat.south)+(0,-0.05)$) -- ++(0,-0.4) -| node[pos=0.25,below,sl,text=usachR!80!black]{anti-windup: el integrador se recorta igual} ($(pi.south)+(0.3,-0.05)$);
+  \node[sl,text=grisM,align=left,anchor=north west] at (-0.2,-1.45) {$K_p=0{,}5$, \ $K_i=5$ s$^{-1}$, \ $T_s=1$ ms\\[1pt] $\tau\approx(1+K_p)/K_i=0{,}3$ s};
+  \node[font=\small] at (2.6,-2.75) {(a) PI por fase con anti-windup};
+
+  % ---------------- (b) acción: las tres fases van al promedio ----------------
+  \begin{scope}[shift={(8.0,-1.9)},x=3.4cm,y=1.25cm]
+    \draw[gray!60,-{Latex[length=1.3mm]}] (0,0) -- (1.6,0) node[right,font=\scriptsize]{$t$ [s]};
+    \draw[gray!60,-{Latex[length=1.3mm]}] (0,0) -- (0,3.35) node[above,font=\scriptsize]{$P_\phi$ [kW]};
+    \foreach \v in {1,2,3}{\draw[gray!15] (0,\v) -- (1.5,\v); \node[left,font=\scriptsize] at (0,\v) {\v};}
+    \foreach \x/\t in {0.2/0{,}2,0.5/0{,}5,1.0/1{,}0,1.5/1{,}5}{\node[below,font=\scriptsize] at (\x,0) {\t};}
+    \draw[gray!50,dashed] (0.2,0) -- (0.2,3.2);
+    \node[font=\tiny,text=grisM,anchor=south west] at (0.21,0.05) {lazo ON};
+    \draw[usachR,dashed,line width=1pt] (0,1.76) -- (1.5,1.76) node[right,font=\scriptsize,text=usachR]{$\bar P$};
+    \foreach \p/\c/\fa in {2.98/usachT/a,1.50/azulP/b,0.80/usachO/c}{
+      \draw[draw=\c,line width=1.5pt] (0,\p) -- (0.2,\p);
+      \draw[draw=\c,line width=1.5pt,domain=0.2:1.5,samples=40] plot (\x,{1.76+(\p-1.76)*exp(-(\x-0.2)/0.3)});
+      \node[text=\c,font=\scriptsize\bfseries,anchor=south] at (0.1,\p) {$P_\fa$};}
+    \draw[gray!50,densely dotted] (0.5,0) -- (0.5,2.21);
+    \node[font=\scriptsize,text=grisM,anchor=west] at (0.52,2.45) {$t=\tau$};
+    \node[font=\small] at (0.75,-0.68) {(b) Acción: las tres fases llegan al promedio};
+  \end{scope}
+\end{tikzpicture}

@@ -1,0 +1,73 @@
+% =====================================================================
+%  diag_fases_N.tex — El sistema de la tesis: alimentador BT de 4 hilos
+%  (a, b, c y neutro n) con N_a, N_b, N_c IC fase-neutro.
+%  Ejemplo dibujado: N_a = 4, N_b = 6, N_c = 8. Cada IC se conecta entre
+%  su fase y el neutro, y tiene detrás su propia Micro-red DC.
+%  Arriba del alimentador: IC de las fases a y b. Abajo: fases b y c.
+% =====================================================================
+\begin{tikzpicture}[x=1cm,y=1cm,
+    icn/.style={draw=#1,line width=.9pt,fill=#1!10,rounded corners=1.5pt,minimum width=0.56cm,minimum height=0.36cm,inner sep=0pt,font=\fontsize{5.2}{6}\selectfont\bfseries,text=#1!80!black},
+    mrn/.style={draw=usachT,line width=.8pt,fill=usachT!22,rounded corners=1.5pt,minimum width=0.56cm,minimum height=0.26cm,inner sep=0pt,font=\fontsize{4.8}{5.4}\selectfont,text=usachTd},
+    nb/.style={fill=#1,text=white,font=\footnotesize\bfseries,rounded corners=3pt,inner sep=4pt,
+               drop shadow={opacity=0.18,shadow xshift=0.6pt,shadow yshift=-0.8pt}},
+    dt/.style={circle,fill=#1,inner sep=0pt,minimum size=3.2pt}]
+
+  % ---------------- conductores (4 hilos) ----------------
+  \def\ya{4.1}\def\yb{3.75}\def\yc{3.4}\def\yn{3.05}
+  \draw[line width=1.6pt,usachT]       (1.3,\ya) -- (14.3,\ya) node[right,font=\small\bfseries]{$a$};
+  \draw[line width=1.6pt,azulP]        (1.3,\yb) -- (14.3,\yb) node[right,font=\small\bfseries,text=azulP]{$b$};
+  \draw[line width=1.6pt,usachO]       (1.3,\yc) -- (14.3,\yc) node[right,font=\small\bfseries,text=usachO]{$c$};
+  \draw[line width=1.6pt,gray!60,dashed] (1.3,\yn) -- (14.3,\yn) node[right,font=\small\bfseries,text=grisM]{$n$};
+
+  % ---------------- S/E: estrella con neutro a tierra ----------------
+  \draw[line width=1pt] (0.25,3.6) circle (0.38);
+  \draw[line width=1pt] (0.66,3.6) circle (0.38);
+  \node[font=\scriptsize,text=grisM] at (0.45,4.3) {MT/BT};
+  \draw[line width=2.2pt] (1.3,2.95) -- (1.3,4.2);
+  \draw[gray!70,line width=1pt] (1.3,\yn) -- (1.05,\yn) -- (1.05,2.55);
+  \draw[gray!70,line width=1pt] (0.85,2.55) -- (1.25,2.55) (0.92,2.45) -- (1.18,2.45) (0.99,2.35) -- (1.11,2.35);
+  \node[font=\scriptsize,text=grisM,align=center] at (0.45,1.85) {neutro\\ a tierra};
+  % medición en cabecera (también la corriente de neutro)
+  \foreach \y in {\ya,\yb,\yc,\yn}{\draw[grisM,line width=.8pt,fill=white] (1.85,\y) circle (0.1);}
+
+  % ---------------- un IC fase-neutro, con su Micro-red ----------------
+  % \icarriba{x}{y fase}{color}{fase}  /  \icabajo{x}{y fase}{color}{fase}
+  \def\icarriba#1#2#3#4{%
+    \node[icn=#3] at (#1,4.95) {IC};
+    \node[mrn] at (#1,5.45) {MR};
+    \draw[usachT,line width=1.1pt] (#1,5.13) -- (#1,5.32);
+    \draw[line width=.8pt,draw=#3] (#1-0.13,4.77) -- (#1-0.13,#2); \node[dt=#3] at (#1-0.13,#2) {};
+    \draw[line width=.8pt,draw=gray!70,densely dashed] (#1+0.13,4.77) -- (#1+0.13,\yn); \node[dt=grisM] at (#1+0.13,\yn) {};}
+  \def\icabajo#1#2#3#4{%
+    \node[icn=#3] at (#1,2.2) {IC};
+    \node[mrn] at (#1,1.7) {MR};
+    \draw[usachT,line width=1.1pt] (#1,2.02) -- (#1,1.83);
+    \draw[line width=.8pt,draw=#3] (#1-0.13,2.38) -- (#1-0.13,#2); \node[dt=#3] at (#1-0.13,#2) {};
+    \draw[line width=.8pt,draw=gray!70,densely dashed] (#1+0.13,2.38) -- (#1+0.13,\yn); \node[dt=grisM] at (#1+0.13,\yn) {};}
+
+  % arriba: 4 IC de la fase a y 3 de la fase b, intercalados
+  \foreach \i/\f in {1/a,2/b,3/a,4/b,5/a,6/b,7/a}{
+    \pgfmathsetmacro{\xx}{2.6+(\i-0.5)*11.4/7}
+    \if\f a \icarriba{\xx}{\ya}{usachT}{a}\else \icarriba{\xx}{\yb}{azulP}{b}\fi}
+  % abajo: 8 IC de la fase c y 3 de la fase b, intercalados
+  \foreach \i/\f in {1/c,2/c,3/b,4/c,5/c,6/b,7/c,8/c,9/b,10/c,11/c}{
+    \pgfmathsetmacro{\xx}{2.6+(\i-0.5)*11.4/11}
+    \if\f c \icabajo{\xx}{\yc}{usachO}{c}\else \icabajo{\xx}{\yb}{azulP}{b}\fi}
+
+  % ---------------- cantidades por fase ----------------
+  \node[nb=usachT,anchor=west] at (14.75,4.75) {$N_a=4$};
+  \node[nb=azulP,anchor=west]  at (14.75,3.58) {$N_b=6$};
+  \node[nb=usachO,anchor=west] at (14.75,2.4)  {$N_c=8$};
+
+  % ---------------- controlador del lazo y comunicación ----------------
+  \node[blk=verdeL,text width=4.2cm,anchor=south west] (ctl) at (1.6,6.0) {\textbf{Controlador del lazo rápido} (S/E)\\ un PI por fase + reparto entre sus $N_\phi$ IC};
+  \draw[-{Latex[length=2mm]},grisM,line width=1pt] (1.85,4.25) -- (1.85,6.0);
+  \draw[verdeL,line width=1pt,dashed] (ctl.east) -- (14.3,6.45);
+  \node[font=\scriptsize,text=verdeL,anchor=south] at (9.0,6.47) {$\downarrow\ \dP{k}$ a cada IC};
+  \node[font=\scriptsize,text=azulP,anchor=south] at (12.4,6.47) {$\uparrow\ \Pm{k}$ de cada IC};
+
+  % ---------------- leyenda ----------------
+  \draw[line width=.8pt,usachT] (2.6,0.95) -- ++(0.45,0); \node[font=\scriptsize,anchor=west] at (3.1,0.95) {borne L del IC a su fase};
+  \draw[line width=.8pt,gray!70,densely dashed] (6.6,0.95) -- ++(0.45,0); \node[font=\scriptsize,anchor=west] at (7.1,0.95) {borne N del IC al neutro};
+  \node[font=\scriptsize,text=grisM,anchor=west] at (10.4,0.95) {$+$ clientes monofásicos sin gestión};
+\end{tikzpicture}

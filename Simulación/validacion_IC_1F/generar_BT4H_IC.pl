@@ -58,16 +58,18 @@ sub goto_ { my ($nm, $tag, $x, $y) = @_;
   nuevo('G_ic_vcmd', name => $nm, x => $x, y => $y, show => 'off', p => { Tag => $tag }) }
 sub from_ { my ($nm, $tag, $x, $y) = @_;
   nuevo('F_idc_cmd', name => $nm, x => $x, y => $y, show => 'off', p => { Tag => $tag }) }
-# Etiquetas locales (Visibility 1): solo se ven dentro del mismo subsistema. Se usan dentro de la
-# unidad IC + MR para que al copiarla y pegarla no se repitan etiquetas globales.
-sub goto_l { my $g = goto_(@_); set_param($g, 'Visibility', '1'); $g }
-sub from_l { my $f = from_(@_); set_param($f, 'Visibility', '1') if defined param($f, 'Visibility'); $f }
+# Etiquetas locales: en PLECS 5 el parámetro "Visibility" de Goto/From es el Scope
+# (1 = Global, 2 = Schematic, 3 = Masked Subsystem). Se usa 2 (Schematic): la etiqueta solo se ve
+# en su propio esquemático, así que al copiar y pegar la unidad IC + MR las copias no chocan.
+# (Hasta el 15-dic se usaba 1 por error, que es Global; ver corregir_scope.pl.)
+sub goto_l { my $g = goto_(@_); set_param($g, 'Visibility', '2'); $g }
+sub from_l { my $f = from_(@_); set_param($f, 'Visibility', '2') if defined param($f, 'Visibility'); $f }
 sub localizar_tags {
   my $s = schematic(shift) or return;
   for my $c (@{ $s->{c} }) {
     next unless $c->{c} && $c->{k} eq 'Component';
     my $t = attr($c, 'Type');
-    set_param($c, 'Visibility', '1') if $t =~ /^(Goto|From)$/ && defined param($c, 'Visibility');
+    set_param($c, 'Visibility', '2') if $t =~ /^(Goto|From)$/ && defined param($c, 'Visibility');
     localizar_tags($c) if $t eq 'Subsystem';
   }
 }

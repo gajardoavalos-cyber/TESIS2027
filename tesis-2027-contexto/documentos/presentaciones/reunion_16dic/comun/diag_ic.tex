@@ -1,38 +1,57 @@
 % =====================================================================
-%  diag_ic.tex — Primario del IC_k (grid-following, Q = 0)
-%  (igual a "Primario IC (g-f)" de MicroRed_ACDC_IC.plecs)
-%  Convención de la lámina: i_ac > 0 sale del IC hacia la red.
+%  diag_ic.tex — Primario del IC_k (grid-following, Q = 0).
+%  Arriba: el circuito, en unilineal (red - PCC - filtro - puente H - MR).
+%  Abajo: el control, de izquierda a derecha:
+%    PLL -> referencia de corriente -> lazo PR -> prealimentación -> PWM.
+%  Igual a "Primario IC (g-f)" de PLECS (15 kHz, PR a 50 Hz).
 % =====================================================================
-\begin{tikzpicture}[x=1cm,y=1cm]
-  \node[sl] (pin) at (-0.2,1.5) {$\Pref{k}$};
-  \node[blk=azulP,minimum width=2.1cm] (ist) at (1.9,1.5) {$i^{*}_{ac}=\dfrac{2\,\Pref{k}}{\hat V}\sin\theta$};
-  \node[sumc] (si) at (3.75,1.5) {};
-  \node[blk=azulP,minimum width=1.3cm] (pr) at (5.1,1.5) {PR\\ 50 Hz};
-  \node[sumc] (sv) at (6.5,1.5) {};
-  \node[blk=grisM,minimum width=1.6cm] (inv) at (8.0,1.5) {puente H\\ (promedio)};
-  \node[blk=grisM,minimum width=1.3cm] (lf) at (9.85,1.5) {$R_f,\ L_f$};
-  \node[circle,fill=black,inner sep=0pt,minimum size=4pt,label={[sl,align=left]right:PCC\\ fase--neutro}] (pcc) at (11.4,1.5) {};
-  \node[blk=azulP,minimum width=1.6cm] (pll) at (3.75,3.1) {SOGI-PLL};
+\begin{tikzpicture}[x=1cm,y=1cm,
+    br/.style={decorate,decoration={brace,amplitude=4pt,mirror},line width=.8pt,draw=#1},
+    pw/.style={line width=2.2pt,draw=gray!70!black}]
 
-  \draw[sg] (pin) -- (ist);
-  \draw[sg] (ist) -- node[above,sl]{} (si);
+  % ======================= CIRCUITO (unilineal) =======================
+  \node[blk=usachT,text width=1.75cm] (red) at (0.6,3.2) {\textbf{Red BT}\\ fase $\phi$ -- $n$};
+  \node[circle,fill=black,inner sep=0pt,minimum size=5pt] (pcc) at (2.6,3.2) {};
+  \node[font=\scriptsize\bfseries,anchor=south] at (2.6,3.3) {PCC};
+  \draw[grisM,line width=.9pt,fill=white] (5.9,3.2) circle (0.14);
+  \node[blk=grisM,text width=1.3cm] (lf) at (7.3,3.2) {filtro\\ $L_f,\ R_f$};
+  \node[blk=grisM,text width=1.5cm] (hb) at (9.6,3.2) {\textbf{puente H}\\ DC/AC};
+  \node[blk=usachT,text width=1.75cm] (mr) at (12.2,3.2) {\textbf{Micro-red}\\ bus DC, $V_{dc,k}$};
+  \draw[pw] (red) -- (pcc) -- (5.76,3.2);
+  \draw[pw] (6.04,3.2) -- (lf);
+  \draw[pw] (lf) -- (hb);
+  \draw[pw] (hb) -- (mr);
+  \node[font=\scriptsize,anchor=south] at (5.9,3.36) {$i_{ac}$};
+
+  % ======================= CONTROL =======================
+  \node[blk=azulP,text width=1.45cm] (pll) at (2.6,0) {SOGI-PLL};
+  \node[blk=azulP,text width=2.3cm] (ist) at (4.55,0) {$i^{*}_{ac}=\dfrac{2\,\Pref{k}}{\hat V}\sin\theta$};
+  \node[sumc] (si) at (5.9,0) {};
+  \node[blk=verdeL,text width=1.2cm] (pr) at (7.3,0) {\textbf{PR}\\ 50 Hz};
+  \node[sumc] (sv) at (8.6,0) {};
+  \node[blk=grisM,text width=1.0cm] (pwm) at (9.6,0) {PWM};
+
+  % señales del control
+  \draw[sg] (pll) -- node[above,sl]{$\theta,\hat V$} (ist);
+  \draw[sg] (ist) -- (si);
   \draw[sg] (si) -- (pr);
   \draw[sg] (pr) -- (sv);
-  \draw[sg] (sv) -- node[above,sl]{$v^{*}_{inv}$} (inv);
-  \draw[sg] (inv) -- node[above,sl]{$v_{inv}$} (lf);
-  \draw[sg] (lf) -- node[above,sl,pos=.4]{$i_{ac}$} (pcc);
-  \node[sgn] at ($(si.west)+(-0.12,0.2)$) {$+$};
-  \node[sgn] at ($(si.south)+(-0.2,-0.12)$) {$-$};
-  \node[sgn] at ($(sv.west)+(-0.12,0.2)$) {$+$};
-  \node[sgn] at ($(sv.north)+(0.2,0.12)$) {$+$};
-  % medición de corriente
-  \node[jn=grisM] at (10.75,1.5) {};
-  \draw[sg] (10.75,1.5) -- (10.75,0.1) -- node[below,sl]{$i_{ac}$ medida} (3.75,0.1) -- (si.south);
-  % tensión del PCC: PLL y prealimentación
-  \draw[sg] (pcc) -- (11.4,3.1) -- node[above,sl,pos=.25]{$v_{PCC}$ medida} (pll.east);
-  \node[jn=grisM] at (6.5,3.1) {};
-  \draw[sg] (6.5,3.1) -- node[right,sl]{prealim.} (sv.north);
-  \draw[sg] (pll.west) -- (1.9,3.1) -- node[left,sl]{$\theta,\ \hat V$} (ist.north);
-  % bus DC
-  \draw[sg,draw=usachT] (8.0,0.55) node[below,sl,text=usachTd]{$V_{dc,k}$ (Micro-red)} -- (inv.south);
+  \draw[sg] (sv) -- (pwm);
+  \draw[sg] (pwm) -- node[right,sl]{$v^{*}_{inv}$} (hb);
+  % medidas que bajan del circuito
+  \draw[sg] (pcc) -- node[left,sl]{$v_{PCC}$} (pll);
+  \node[jn=grisM] at (2.6,1.8) {};
+  \draw[sg] (2.6,1.8) -- (8.6,1.8) -- node[right,sl,pos=0.5]{prealim.} (sv.north);
+  \draw[sg] (5.9,3.06) -- node[pos=0.72,right,sl]{$i_{ac}$ medida} (si.north);
+  \node[sgn] at ($(si.west)+(-0.14,-0.22)$) {$+$};
+  \node[sgn] at ($(si.north)+(-0.22,0.14)$) {$-$};
+  \node[sgn] at ($(sv.west)+(-0.14,-0.22)$) {$+$};
+  \node[sgn] at ($(sv.north)+(-0.22,0.14)$) {$+$};
+  % consigna que llega del lazo rápido
+  \draw[ord] (4.55,-1.65) node[below,sl,text=verdeL,font=\scriptsize\bfseries]{$\Pref{k}=\Pz{k}+\dP{k}$ \ (del lazo rápido)} -- (ist.south);
+
+  % qué hace cada parte (llaves abajo)
+  \draw[br=azulP] (1.8,-0.65) -- (3.4,-0.65) node[midway,below=5pt,font=\scriptsize\bfseries,text=azulP]{sincronismo};
+  \draw[br=verdeL] (5.65,-0.65) -- (9.0,-0.65) node[midway,below=5pt,font=\scriptsize\bfseries,text=verdeL]{lazo de corriente PR};
+  \node[font=\scriptsize,text=grisM,anchor=west] at (10.4,0) {15 kHz};
 \end{tikzpicture}

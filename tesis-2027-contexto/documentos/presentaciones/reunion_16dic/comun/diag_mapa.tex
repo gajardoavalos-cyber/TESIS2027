@@ -5,8 +5,8 @@
 % =====================================================================
 \begin{tikzpicture}[x=1cm,y=1cm,
     ln/.style={line width=1.4pt},
-    icb/.style={draw=azulP,line width=1pt,fill=white,rounded corners=2pt,minimum width=1.25cm,minimum height=0.75cm,font=\footnotesize,align=center,inner sep=2pt},
-    mrb/.style={draw=usachT,line width=1pt,fill=usachT!6,rounded corners=2pt,text width=1.75cm,minimum height=0.75cm,font=\scriptsize,align=center},
+    icb/.style={draw=azulP,line width=1pt,fill=white,rounded corners=2pt,minimum width=1.25cm,minimum height=0.8cm,font=\footnotesize,align=center,inner sep=2pt},
+    mrb/.style={draw=usachT,line width=1pt,fill=usachT!6,rounded corners=2pt,text width=1.9cm,minimum height=0.8cm,font=\scriptsize,align=center},
     bx/.style={draw=#1,line width=1pt,fill=white,rounded corners=2pt,align=center,font=\scriptsize,inner sep=3pt},
     lb/.style={font=\scriptsize,anchor=west,inner sep=1pt}]
 
@@ -15,55 +15,55 @@
   \draw[line width=1pt] (1.0,2.3) circle (0.42);
   \node[font=\scriptsize,text=grisM] at (0.78,1.55) {MT/BT};
   \draw[line width=2pt] (1.45,1.3) -- (1.45,3.35);
-  \draw[ln,usachT]           (1.45,3.2) -- (15.2,3.2) node[right,font=\small] {$a$};
-  \draw[ln,azulP!70]         (1.45,2.6) -- (15.2,2.6) node[right,font=\small,text=azulP] {$b$};
-  \draw[ln,gray!55]          (1.45,2.0) -- (15.2,2.0) node[right,font=\small,text=grisM] {$c$};
-  \draw[ln,gray!55,dashed]   (1.45,1.4) -- (15.2,1.4) node[right,font=\small,text=grisM] {$n$};
+  \draw[ln,usachT]           (1.45,3.2) -- (15.4,3.2) node[right,font=\small] {$a$};
+  \draw[ln,azulP!70]         (1.45,2.6) -- (15.4,2.6) node[right,font=\small,text=azulP] {$b$};
+  \draw[ln,gray!55]          (1.45,2.0) -- (15.4,2.0) node[right,font=\small,text=grisM] {$c$};
+  \draw[ln,gray!55,dashed]   (1.45,1.4) -- (15.4,1.4) node[right,font=\small,text=grisM] {$n$};
 
   % medición en cabecera (TC en cada fase)
   \foreach \y in {3.2,2.6,2.0}{\draw[grisM,line width=.9pt] (2.3,\y) circle (0.13);}
   \node[font=\scriptsize,text=grisM,anchor=north] at (2.3,1.3) {TT y TC};
 
   % controlador del lazo en la S/E
-  \node[bx=verdeL,text width=3.1cm] (ctl) at (3.55,5.0) {\textbf{Controlador del lazo}\\ 3 PI (uno por fase)\\ + reparto por igual $\lambda_\phi$};
-  \draw[-{Latex[length=2mm]},grisM,line width=1pt] (2.3,3.35) -- (2.3,4.45);
+  \node[bx=verdeL,text width=3.1cm] (ctl) at (3.55,5.6) {\textbf{Controlador del lazo}\\ 3 PI (uno por fase)\\ + reparto por igual $\lambda_\phi$};
+  \draw[-{Latex[length=2mm]},grisM,line width=1pt] (2.3,3.35) -- (2.3,5.0);
 
   % Micro-redes: dos en la fase a (cerca y al final), una en la fase b
-  \node[icb] (ic1) at (6.4,4.3)  {IC$_1$\\[-2pt]{\tiny $a$--$n$}};
-  \node[mrb] (mr1) at (8.25,4.3) {\textbf{MR 1}\\ BESS · FV · carga};
-  \node[icb] (ic2) at (12.9,4.3) {IC$_2$\\[-2pt]{\tiny $a$--$n$}};
-  \node[mrb] (mr2) at (14.75,4.3) {\textbf{MR 2}\\ BESS · FV · carga};
-  \node[icb] (ic3) at (10.0,4.3) {IC$_3$\\[-2pt]{\tiny $b$--$n$}};
+  \node[icb] (ic1) at (6.4,4.55)  {IC$_{a,1}$\\[-2pt]{\tiny $a$--$n$}};
+  \node[mrb] (mr1) at (8.3,4.55) {\textbf{MR $a,1$}\\ FV · BESS · EV};
+  \node[icb] (ic3) at (10.4,4.55) {IC$_{b,1}$\\[-2pt]{\tiny $b$--$n$}};
+  \node[icb] (ic2) at (12.9,4.55) {IC$_{a,N_a}$\\[-2pt]{\tiny $a$--$n$}};
+  \node[mrb] (mr2) at (14.8,4.55) {\textbf{MR $a,N_a$}\\ FV · BESS · EV};
   \draw[usachT,line width=1pt] (ic1.south) -- (6.4,3.2);  \fill[usachT] (6.4,3.2) circle (2pt);
   \draw[usachT,line width=1pt] (ic2.south) -- (12.9,3.2); \fill[usachT] (12.9,3.2) circle (2pt);
-  \draw[azulP,line width=1pt]  (ic3.south) -- (10.0,2.6); \fill[azulP] (10.0,2.6) circle (2pt);
+  \draw[azulP,line width=1pt]  (ic3.south) -- (10.4,2.6); \fill[azulP] (10.4,2.6) circle (2pt);
   \draw[usachT,line width=1.8pt] (ic1.east) -- (mr1.west);
   \draw[usachT,line width=1.8pt] (ic2.east) -- (mr2.west);
   \node[font=\scriptsize,text=grisM,anchor=north] at (5.9,3.15) {cerca};
   \node[font=\scriptsize,text=grisM,anchor=north] at (12.4,3.15) {al final};
-  % neutro de cada IC (solo indicado)
-  \foreach \x in {6.55,13.05,10.15}{\draw[gray!55,line width=.6pt,dashed] (\x,3.9) -- (\x,3.75);}
+  \node[font=\small\bfseries,text=usachT] at (11.6,3.45) {$\cdots$};
+  \node[font=\scriptsize,text=grisM,anchor=north] at (8.8,1.25) {en la tesis: $N_a$ IC en la fase $a$, $N_b$ en la $b$ y $N_c$ en la $c$ (por ejemplo 4, 6 y 8)};
 
   % comunicación
-  \draw[verdeL,line width=1pt,dashed] (ctl.east) -- (12.9,5.0);
-  \foreach \x/\n in {6.4/ic1,10.0/ic3,12.9/ic2}{
-    \draw[verdeL,-{Latex[length=2mm]},line width=1pt,dashed] (\x-0.12,5.0) -- (\x-0.12,4.69);
-    \draw[azulP,-{Latex[length=2mm]},line width=1pt,dashed] (\x+0.12,4.69) -- (\x+0.12,5.0);
+  \draw[verdeL,line width=1pt,dashed] (ctl.east) -- (12.9,5.6);
+  \foreach \x in {6.4,10.4,12.9}{
+    \draw[verdeL,-{Latex[length=2mm]},line width=1pt,dashed] (\x-0.12,5.6) -- (\x-0.12,4.96);
+    \draw[azulP,-{Latex[length=2mm]},line width=1pt,dashed] (\x+0.12,4.96) -- (\x+0.12,5.6);
   }
-  \node[font=\scriptsize,text=verdeL,above] at (8.2,5.05) {$\downarrow\ \dP{k}$};
-  \node[font=\scriptsize,text=azulP,above] at (11.45,5.05) {$\uparrow\ \Pm{k},\ w_k$};
+  \node[font=\scriptsize,text=verdeL,above] at (8.3,5.65) {$\downarrow\ \dP{k}$};
+  \node[font=\scriptsize,text=azulP,above] at (11.65,5.65) {$\uparrow\ \Pm{k},\ w_k$};
 
   % recorrido numerado
-  \node[mk=usachR] at (1.85,3.85) {1};
-  \node[lb,text=usachR!80!black,anchor=east] at (1.6,3.85) {mide $v_h,i_h$};
-  \node[mk=usachR] at (11.45,5.75) {2};
-  \node[lb,text=usachR!80!black] at (11.75,5.75) {recibe lo que informa cada IC};
-  \node[mk=usachR] at (1.6,5.0) {3};
-  \node[lb,text=usachR!80!black,anchor=east] at (1.35,5.0) {calcula};
-  \node[mk=usachR] at (8.2,5.75) {4};
-  \node[lb,text=usachR!80!black] at (8.5,5.75) {envía $\dP{k}$};
-  \node[mk=usachR] at (7.3,3.75) {5};
-  \node[lb,text=usachR!80!black] at (7.55,3.7) {$\Pref{k}=\Pz{k}+\dP{k}$};
-  \node[mk=usachR] at (4.6,2.3) {6};
-  \node[lb,text=usachR!80!black] at (4.85,2.3) {cambia $P_\phi$ en la cabecera};
+  \node[mk=usachR] at (1.95,4.2) {1};
+  \node[lb,text=usachR!80!black,anchor=east] at (1.7,4.2) {mide $v_h,i_h$};
+  \node[mk=usachR] at (11.65,6.35) {2};
+  \node[lb,text=usachR!80!black] at (11.95,6.35) {recibe lo que informa cada IC};
+  \node[mk=usachR] at (1.6,5.6) {3};
+  \node[lb,text=usachR!80!black,anchor=east] at (1.35,5.6) {calcula};
+  \node[mk=usachR] at (8.3,6.35) {4};
+  \node[lb,text=usachR!80!black] at (8.6,6.35) {envía $\dP{k}$};
+  \node[mk=usachR] at (7.1,3.75) {5};
+  \node[lb,text=usachR!80!black] at (7.35,3.75) {$\Pref{k}=\Pz{k}+\dP{k}$};
+  \node[mk=usachR] at (4.0,2.3) {6};
+  \node[lb,text=usachR!80!black] at (4.25,2.3) {cambia $P_\phi$ en la cabecera};
 \end{tikzpicture}

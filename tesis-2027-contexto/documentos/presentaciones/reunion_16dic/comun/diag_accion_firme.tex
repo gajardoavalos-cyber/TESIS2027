@@ -1,0 +1,43 @@
+% =====================================================================
+%  diag_accion_firme.tex — Lo que informa cada IC, en dos paneles (a)/(b):
+%  (a) P+ = min(S - P0, P+prot), P- = min(S + P0, P-prot)  (acuerdo 2-dic)
+%  (b) acción de la protección volt-watt: un IC al final del alimentador
+%      (tensión alta) informa menos margen que uno cerca de la S/E.
+%      Puntos por defecto IEEE 1547-2018: 1,06 y 1,10 p.u. (por confirmar).
+% =====================================================================
+\begin{tikzpicture}[x=1cm,y=1cm]
+  % ---------------- (a) cálculo en cada IC ----------------
+  \node[sl,align=right,anchor=east] (s)  at (0,1.0) {$S_{\ICs,k}$ {\color{grisM}(nominal)}};
+  \node[sl,align=right,anchor=east] (p0) at (0,0.4) {$\Pz{k}$ {\color{grisM}(plan)}};
+  \node[blk=azulP,text width=2.2cm] (lib) at (1.75,0.7) {capacidad libre\\ $S_{\ICs,k}\mp\Pz{k}$};
+  \node[sl,align=right,anchor=east] (vp) at (0,-0.75) {$V_{PCC}$, $V_{dc,k}$ {\color{grisM}(bornes)}};
+  \node[blk=usachR,text width=2.2cm] (prot) at (1.75,-0.75) {protección local\\ $P^{\pm}_{\mathrm{prot},k}$};
+  \node[blk=azulP,minimum width=0.95cm] (mn) at (4.05,0) {$\min$};
+  \draw[sg] (s.east) -- (s.east -| lib.west);
+  \draw[sg] (p0.east) -- (p0.east -| lib.west);
+  \draw[sg] (vp) -- (prot);
+  \draw[sg] (lib.east) -| (mn.north);
+  \draw[sg] (prot.east) -| (mn.south);
+  \draw[inf=azulP,line width=1.3pt] (mn.east) -- ++(1.0,0) node[right,sl,text=azulP,align=left]{$\Pm{k}$\\ al lazo};
+  \begin{scope}[on background layer]
+    \node[grp=azulP,fit=(lib)(prot)(mn),inner sep=7pt] (g) {};
+  \end{scope}
+  \node[grpt=azulP,anchor=south west] at (g.north west) {en cada IC$_k$};
+  \node[font=\small] at (2.6,-2.2) {(a) Lo que calcula e informa cada IC};
+
+  % ---------------- (b) acción: volt-watt ----------------
+  \begin{scope}[shift={(7.6,-1.6)},x=36cm,y=2.6cm]
+    % eje x: V_PCC en p.u., de 0,98 a 1,13 (x = V - 0,98)
+    \draw[gray!60,-{Latex[length=1.3mm]}] (0,0) -- (0.155,0) node[right,font=\scriptsize]{$V_{PCC}$ [p.u.]};
+    \draw[gray!60,-{Latex[length=1.3mm]}] (0,0) -- (0,1.22) node[above,font=\scriptsize]{$\Pu{k}/S_{\ICs,k}$};
+    \node[left,font=\scriptsize] at (0,1) {1}; \node[left,font=\scriptsize] at (0,0.5) {0,5}; \node[left,font=\scriptsize] at (0,0) {0};
+    \foreach \v/\t in {0.02/1{,}00,0.08/1{,}06,0.12/1{,}10}{\node[below,font=\scriptsize] at (\v,0) {\t};}
+    \draw[usachR,line width=1.5pt] (0,1) -- (0.08,1) -- (0.12,0) -- (0.15,0);
+    \draw[gray!40,dashed] (0.08,0) -- (0.08,1);
+    \node[circle,fill=azulP,inner sep=0pt,minimum size=6pt] (c1) at (0.04,1) {};
+    \node[font=\scriptsize,text=azulP,anchor=south,align=center] at (0.04,1.03) {IC cerca\\ de la S/E};
+    \node[circle,fill=usachO,inner sep=0pt,minimum size=6pt] (c2) at (0.10,0.5) {};
+    \node[font=\scriptsize,text=usachO!85!black,anchor=west,align=left] at (0.105,0.62) {IC al final:\\ informa la mitad};
+    \node[font=\small] at (0.075,-0.23) {(b) Acción de la protección volt-watt};
+  \end{scope}
+\end{tikzpicture}

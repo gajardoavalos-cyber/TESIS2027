@@ -2,7 +2,7 @@
 %  estilo.tex — colores, notación y estilos TikZ comunes
 %  Lo usan main.tex (láminas) y guia_estudio_lazo_rapido.tex (guía).
 %  Requiere cargado: xcolor, amsmath, tikz con arrows.meta, positioning,
-%  calc, backgrounds.
+%  calc, backgrounds y shadows.
 % =====================================================================
 
 % ------------------------------- Colores USACH -----------------------
@@ -30,8 +30,17 @@
 
 % --------------------- Estilos de los diagramas de bloques -----------
 \tikzset{
-  blk/.style={draw=#1,line width=.9pt,fill=white,rounded corners=2pt,align=center,
-              inner sep=3pt,minimum height=0.95cm,font=\scriptsize},
+  blk/.style={draw=#1,line width=1pt,fill=#1!7,rounded corners=3pt,align=center,
+              inner sep=3.5pt,minimum height=0.95cm,font=\scriptsize,
+              drop shadow={opacity=0.18,shadow xshift=0.6pt,shadow yshift=-0.8pt}},
+  % caja grande con título (para agrupar bloques)
+  grp/.style={draw=#1,line width=1pt,fill=#1!4,rounded corners=5pt},
+  grpt/.style={font=\scriptsize\bfseries,text=#1,anchor=north west,inner sep=3pt},
+  % flechas por tipo de señal
+  med/.style={-{Latex[length=2mm]},line width=1pt,draw=grisM},
+  ord/.style={-{Latex[length=2.4mm]},line width=1.4pt,draw=verdeL},
+  pot/.style={line width=2.6pt,draw=usachT!70},
+  chip/.style={fill=#1,text=white,font=\tiny\bfseries,rounded corners=2pt,inner sep=2pt},
   sumc/.style={circle,draw=grisM,line width=.9pt,fill=white,minimum size=0.42cm,inner sep=0pt},
   sg/.style={-{Latex[length=2mm]},line width=.9pt,draw=grisM!80!black},
   vec/.style={-{Latex[length=2.6mm]},line width=2pt,draw=#1},

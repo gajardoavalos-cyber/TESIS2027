@@ -1,0 +1,29 @@
+% =====================================================================
+%  diag_firme.tex — Bloque 6: la potencia firme que informa cada IC
+%  P+ = min(S - P0, P+prot),  P- = min(S + P0, P-prot)   (acuerdo del 2-dic)
+% =====================================================================
+\begin{tikzpicture}[x=1cm,y=1cm]
+  \node[sl,align=right,anchor=east] (s)  at (0,2.9) {$S_{\ICs,k}$\\ {\color{grisM}nominal del IC}};
+  \node[sl,align=right,anchor=east] (p0) at (0,1.7) {$\Pz{k}$\\ {\color{grisM}plan del terciario}};
+  \node[blk=azulP,text width=2.9cm] (lib) at (2.6,2.3) {\textbf{capacidad libre}\\[2pt] entregar: $S_{\ICs,k}-\Pz{k}$\\ tomar: $S_{\ICs,k}+\Pz{k}$};
+  \node[blk=azulP,minimum width=1.2cm,minimum height=1.2cm] (mn) at (6.0,1.3) {$\min$};
+  \node[blk=usachR,text width=3.0cm,minimum height=2.0cm] (prot) at (2.6,-0.35) {};
+  \node[sl,anchor=north,text=usachR!80!black,font=\scriptsize\bfseries] at (prot.north) {protección local};
+  % curva volt-watt dentro del bloque
+  \begin{scope}[shift={(1.45,-1.15)},x=0.75cm,y=0.9cm,font=\tiny]
+    \draw[gray!60,-{Latex[length=1mm]}] (0,0) -- (3.0,0) node[below left=-1pt]{$V_{PCC}$};
+    \draw[gray!60,-{Latex[length=1mm]}] (0,0) -- (0,1.15);
+    \draw[usachR,line width=1.1pt] (0,0.95) -- (1.4,0.95) -- (2.2,0) -- (2.8,0);
+    \node[below] at (1.4,0) {1,06}; \node[below] at (2.25,0) {1,10};
+  \end{scope}
+  \node[sl,align=right,anchor=east] (vp) at (0,-0.1) {$V_{PCC}$\\ {\color{grisM}en bornes}};
+  \node[sl,align=right,anchor=east] (vd) at (0,-1.0) {$V_{dc,k}$\\ {\color{grisM}bus DC}};
+
+  \draw[sg] (s.east) -- ([yshift=6mm]lib.west);
+  \draw[sg] (p0.east) -- ([yshift=-6mm]lib.west);
+  \draw[sg] (vp.east) -- ([yshift=2.5mm]prot.west);
+  \draw[sg] (vd.east) -- ([yshift=-6.5mm]prot.west);
+  \draw[sg] (lib.east) -| (mn.north);
+  \draw[sg] (prot.east) -| node[pos=.25,below,sl]{$P^{\pm}_{\mathrm{prot},k}$} (mn.south);
+  \draw[inf=azulP,line width=1.4pt] (mn.east) -- ++(1.4,0) node[right,sl,text=azulP,align=left]{$\Pm{k}$\\ al controlador del lazo};
+\end{tikzpicture}

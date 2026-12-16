@@ -26,7 +26,7 @@
   \draw[gray!60,line width=.4pt] ($(sat.center)+(0,-0.3)$) -- ++(0,0.6);
   \node[blk=verdeL,minimum width=2.1cm] (rep) at (7.45,2) {Reparto\\ $w_k\,u_k=\lambda_\phi$};
   \node[sumc] (sp) at (9.75,2) {};
-  \node[blk=azulP,minimum width=2.0cm] (ic) at (12.0,2) {IC$_k$: PLL + PR\\ grid-following};
+  \node[blk=azulP,minimum width=2.0cm] (ic) at (12.0,2) {IC$_k$, $k=1\dots N_\phi$\\ PLL + PR, $Q=0$};
   \node[blk=usachT,minimum width=2.6cm] (red) at (11.2,0) {Red BT, fase $\phi$\\ $P_\phi=D_\phi-\sum_k\Pic{k}$};
   \node[blk=grisM,minimum width=2.6cm] (med) at (7.3,0) {Medición de $v_h\,i_h$\\ promedio de 1 ciclo};
 
@@ -36,8 +36,8 @@
   \draw[sg] (se) -- node[above,sl]{$e_\phi$} (pi);
   \draw[sg] (pi) -- (sat);
   \draw[sg] (sat) -- node[above,sl]{$\Delta P_\phi$} (rep);
-  \draw[vec=verdeL] (rep) -- node[above,sl,pos=.45]{$\dP{k}$} (sp);
-  \node[sgn] at ($(sp.west)+(-0.12,0.2)$) {$+$};
+  \draw[vec=verdeL] (rep) -- node[above,sl,pos=.4]{$\dP{k}$} (sp);
+  \node[sgn] at ($(sp.west)+(-0.14,-0.22)$) {$+$};
   \draw[vec=azulP] (sp) -- node[above,sl,pos=.5]{$\Pref{k}$} (ic);
   \draw[vec=azulP] (ic.east) -- (13.25,2) -- node[left,sl,pos=.5]{$\Pic{k}$} (13.25,0) -- (red.east);
   % plan del terciario
@@ -62,4 +62,13 @@
   \node[sl,text=azulP,above] at (9.6,3.55) {$\Pm{k}$ y $w_k$: los informa cada IC$_k$};
   \node[sl,text=azulP,right] at (5.0,3.2) {$\Pm{\phi}=\sum_k\Pm{k}$};
   \node[sl,text=azulP,right] at (3.1,3.2) {cota de $x_\phi$};
+
+  % ---------------- pasos de una corrección ----------------
+  \node[mk=usachR] at ($(med.north west)+(0.05,0.05)$) {1};
+  \node[mk=usachR] at (2.1,1.45) {2};
+  \node[mk=usachR] at ($(pi.south west)+(0.05,-0.05)$) {3};
+  \node[mk=usachR] at ($(rep.south west)+(0.05,-0.05)$) {4};
+  \node[mk=usachR] at ($(ic.north east)+(-0.05,0.05)$) {5};
+  \node[mk=usachR] at ($(red.north west)+(0.05,0.05)$) {6};
+  \node[font=\scriptsize,text=grisM,anchor=west] at (-0.55,-2.15) {\textcolor{usachR}{\textbf{1}} mide \quad \textcolor{usachR}{\textbf{2}} compara con el promedio \quad \textcolor{usachR}{\textbf{3}} decide cuánto \quad \textcolor{usachR}{\textbf{4}} decide quién \quad \textcolor{usachR}{\textbf{5}} actúa \quad \textcolor{usachR}{\textbf{6}} la red responde};
 \end{tikzpicture}
