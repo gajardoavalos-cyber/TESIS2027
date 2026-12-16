@@ -246,7 +246,7 @@
 \begin{frame}{Lo que debe mostrar la simulación}
   \vspace{0.2cm}
   \centering
-  \resizebox{12.2cm}{!}{\input{comun/diag_ic_esperado.tex}}
+  \resizebox{!}{5.3cm}{\input{comun/diag_ic_esperado.tex}}
   \idea{Valores de (b) calculados con fasores y el Thévenin; la simulación en PLECS debe caer sobre esa recta.}
 \end{frame}
 
@@ -335,10 +335,10 @@
     \begin{minipage}[t]{5.85cm}
       \textcolor{usachR}{\textbf{(1)}}\ \ $P_\phi=\dfrac1N\displaystyle\sum_{m=0}^{N-1}v_h\,i_h$ \quad {\color{grisM}(1 ciclo)}\\[3pt]
       \textcolor{usachR}{\textbf{(2)}}\ \ $e_\phi=P_\phi-\bar P$, \ \ $\bar P=\tfrac13\sum_\phi P_\phi$\\[3pt]
-      \textcolor{usachR}{\textbf{(3)}}\ \ $\Delta P_\phi=\mathrm{sat}_{\Pm{\phi}}\!\big(K_pe_\phi+x_\phi\big)$
+      \textcolor{usachR}{\textbf{(3)}}\ \ $\Delta P_\phi=\mathrm{sat}\big(K_pe_\phi+x_\phi\big)$\\ \hspace*{2.1em}{\color{grisM}acotado a $[-\Pd{\phi},\,\Pu{\phi}]$}
     \end{minipage}\hfill
     \begin{minipage}[t]{5.95cm}
-      \textcolor{usachR}{\textbf{(4)}}\ \ $\dP{k}=\pm\min\!\big(b_k,\ \lambda_\phi b_k/w_k\big)$,\\ \hspace*{2.1em}$\textstyle\sum_{k=1}^{N_\phi}\dP{k}=\Delta P_\phi$\\[3pt]
+      \textcolor{usachR}{\textbf{(4)}}\ \ $\dP{k}=\pm\min\!\big(b_k,\ \lambda_\phi b_k/w_k\big)$\\ \hspace*{2.1em}$\textstyle\sum_{k}\dP{k}=\Delta P_\phi$\\ \hspace*{2.1em}{\color{grisM}$b_k=\Pu{k}$ si $\Delta P_\phi>0$; si no, $\Pd{k}$}\\[3pt]
       \textcolor{usachR}{\textbf{(5)}}\ \ $\Pref{k}=\Pz{k}+\dP{k}$
     \end{minipage}};\end{tikzpicture}
 \end{frame}

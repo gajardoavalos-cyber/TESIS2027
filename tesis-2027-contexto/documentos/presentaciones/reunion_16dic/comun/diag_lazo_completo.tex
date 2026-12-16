@@ -7,34 +7,34 @@
 % =====================================================================
 \begin{tikzpicture}[x=1cm,y=1cm,
     eq/.style={fill=usachR,text=white,font=\scriptsize\bfseries,rounded corners=2pt,inner sep=1.8pt},
-    card/.style={draw=azulP,line width=.8pt,fill=white,rounded corners=2pt,minimum width=2.0cm,minimum height=0.82cm},
+    card/.style={draw=azulP,line width=.8pt,fill=white,rounded corners=2pt,minimum width=2.75cm,minimum height=0.82cm},
     fas/.style={font=\scriptsize\bfseries,text=#1}]
 
   % ---------------- bandas: dónde vive cada parte ----------------
   \begin{scope}[on background layer]
     \fill[gray!10,rounded corners=4pt]     (-0.35,-0.75) rectangle (1.55,4.4);
-    \fill[verdeL!8,rounded corners=4pt]    (1.75,-0.75) rectangle (8.05,4.4);
-    \fill[azulP!8,rounded corners=4pt]     (8.25,-0.75) rectangle (11.05,4.4);
-    \fill[usachT!10,rounded corners=4pt]   (11.25,-0.75) rectangle (13.65,4.4);
+    \fill[verdeL!8,rounded corners=4pt]    (1.75,-0.75) rectangle (7.8,4.4);
+    \fill[azulP!8,rounded corners=4pt]     (8.0,-0.75) rectangle (11.55,4.4);
+    \fill[usachT!10,rounded corners=4pt]   (11.75,-0.75) rectangle (14.15,4.4);
   \end{scope}
   \node[bandlbl,text=grisM,anchor=south west]    at (-0.35,4.45) {CABECERA\\ medición};
   \node[bandlbl,text=verdeL,anchor=south west]   at (1.75,4.45) {CONTROLADOR DEL LAZO RÁPIDO, en la S/E\\ uno por fase \textperiodcentered{} cada $T_{s,lr}$};
-  \node[bandlbl,text=azulP,anchor=south west]    at (8.25,4.45) {EN CADA IC\\ primario \textperiodcentered{} 15 kHz};
-  \node[bandlbl,text=usachTd,anchor=south west]  at (11.25,4.45) {RED FÍSICA\\ 4 hilos};
+  \node[bandlbl,text=azulP,anchor=south west]    at (8.0,4.45) {EN CADA IC\\ primario \textperiodcentered{} 15 kHz};
+  \node[bandlbl,text=usachTd,anchor=south west]  at (11.75,4.45) {RED FÍSICA\\ 4 hilos};
 
   % ---------------- bloques comunes a las tres fases ----------------
   \node[blk=grisM,text width=1.4cm,minimum height=4.3cm] (med) at (0.6,1.75) {\textbf{Medición}\\[3pt] $P_\phi$:\\ promedio\\ de 1 ciclo\\ de $v_h\,i_h$};
   \node[blk=verdeL,text width=1.45cm,minimum height=4.3cm] (err) at (2.65,1.75) {\textbf{Error}\\[3pt] $e_\phi=$\\ $P_\phi-\bar P$\\[3pt] $\bar P=$\\ $\tfrac13\sum_\phi P_\phi$};
-  \node[blk=usachT,text width=1.75cm,minimum height=4.3cm] (red) at (12.45,1.75) {\textbf{Alimentador BT}\\[3pt] fases $a,b,c$\\ y neutro $n$\\[3pt] {\color{grisM}$+$ clientes sin gestión}};
+  \node[blk=usachT,text width=1.75cm,minimum height=4.3cm] (red) at (12.95,1.75) {\textbf{Alimentador BT}\\[3pt] fases $a,b,c$\\ y neutro $n$\\[3pt] {\color{grisM}$+$ clientes sin gestión}};
 
   % ---------------- una fila por fase ----------------
   \foreach \y/\f/\c/\N in {3.5/a/usachT/4, 1.75/b/azulP/6, 0/c/usachO/8}{
     \node[blk=verdeL,text width=1.35cm] (kp\f) at (4.55,\y) {PI$_\f$\\ anti-windup};
-    \node[blk=verdeL,text width=1.45cm] (rp\f) at (6.75,\y) {reparto\\ $\lambda_\f$};
+    \node[blk=verdeL,text width=1.45cm] (rp\f) at (6.6,\y) {reparto\\ $\lambda_\f$};
     % pila de N IC
-    \node[card] at (9.85,\y+0.16) {};
-    \node[card] at (9.75,\y+0.08) {};
-    \node[card,fill=azulP!6,align=center,font=\scriptsize] (ic\f) at (9.65,\y) {$N_\f=\N$ IC\\ $\Pref{k}=\Pz{k}+\dP{k}$};
+    \node[card] at (9.95,\y+0.16) {};
+    \node[card] at (9.85,\y+0.08) {};
+    \node[card,fill=azulP!6,align=center,font=\scriptsize] (ic\f) at (9.75,\y) {$N_\f=\N$ IC\\ $\Pref{k}=\Pz{k}+\dP{k}$};
     % señales de la fila
     \draw[sg,draw=\c,line width=1.1pt] (med.east |- 0,\y) -- node[above,fas=\c]{$P_\f$} (err.west |- 0,\y);
     \draw[sg] (err.east |- 0,\y) -- node[above,sl]{$e_\f$} (kp\f);
@@ -47,20 +47,20 @@
     \node[jn=azulP] at ($(rp\f.north)+(0,0.3)$) {};
   }
   % rótulos que se dicen una sola vez (fila a)
-  \node[sl,text=verdeL,anchor=south] at (8.05,3.52) {$\dP{k}$};
-  \node[sl,text=azulP,anchor=east] at (9.0,4.05) {$\Pm{k}$, $w_k$};
-  \node[sl,text=usachT,anchor=south] at (11.15,3.52) {$\Pic{k}$};
+  \node[sl,text=verdeL,anchor=south] at (7.9,3.55) {$\dP{k}$};
+  \node[sl,text=usachT,anchor=south] at (11.65,3.55) {$\Pic{k}$};
 
   % ---------------- entradas externas y realimentación ----------------
-  \draw[sg,draw=usachO] (9.65,-1.45) node[below,sl,text=usachO!85!black]{$\Pz{k}$ del terciario} -- ($(icc.south)+(0,-0.02)$);
-  \draw[sg] (14.35,1.75) node[above,sl,align=center]{$D_a,D_b,D_c$} -- (red.east);
-  \draw[sg,line width=1.1pt] (red.south) -- (12.45,-1.15) -- (0.6,-1.15) -- node[left,sl,pos=0.6]{} (med.south);
+  \draw[sg,draw=usachO] (9.75,-1.45) node[below,sl,text=usachO!85!black]{$\Pz{k}$ del terciario} -- ($(icc.south)+(0,-0.02)$);
+  \draw[sg] (14.85,1.75) node[above,sl,align=center]{$D_a,D_b,D_c$} -- (red.east);
+  \draw[sg,line width=1.1pt] (red.south) -- (12.95,-1.15) -- (0.6,-1.15) -- node[left,sl,pos=0.6]{} (med.south);
   \node[sl,anchor=north] at (4.6,-1.2) {$v_h,\ i_h$ medidos en la cabecera (la red cierra el lazo)};
+  \draw[inf=azulP] (0.0,-1.9) -- ++(0.6,0) node[right,sl,text=azulP]{$\Pm{k}$, $w_k$: lo que informa cada IC};
 
   % ---------------- número de cada ecuación ----------------
   \node[eq] at ($(med.north)+(0,0.02)$) {(1)};
   \node[eq] at ($(err.north)+(0,0.02)$) {(2)};
-  \node[eq,anchor=south] at ($(kpa.north west)+(0.2,0.05)$) {(3)};
-  \node[eq,anchor=south] at ($(rpa.north east)+(-0.2,0.05)$) {(4)};
-  \node[eq,anchor=south east] at ($(ica.north east)+(0.25,0.2)$) {(5)};
+  \node[eq,anchor=north] at ($(kpa.south)+(0,-0.04)$) {(3)};
+  \node[eq,anchor=north] at ($(rpa.south)+(0,-0.04)$) {(4)};
+  \node[eq,anchor=north] at ($(ica.south)+(0,-0.04)$) {(5)};
 \end{tikzpicture}
