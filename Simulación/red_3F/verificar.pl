@@ -12,9 +12,22 @@ my (@err, @avi);
 my (%goto, %from);
 
 # terminales por tipo: [numero de terminales, terminales de entrada de senal]
+# numero de entradas de bloques con salida en el terminal 1 (Sum, Product, MinMax, Math)
+sub nin {
+  my ($c) = @_;
+  my $t = attr($c, 'Type');
+  if ($t =~ /^(Sum|Product)$/) { my $i = param($c, 'Inputs'); return $i =~ /^\d+$/ ? $i : scalar(() = $i =~ /[-+*\/]/g) }
+  return param($c, 'Inputs') if $t eq 'MinMax';
+  return (param($c, 'Operator') >= 5 ? 2 : 1) if $t eq 'Math';
+  return undef;
+}
 sub nterm {
   my ($c) = @_;
   my $t = attr($c, 'Type');
+  my $nin = nin($c);
+  return $nin + 1 if defined $nin;
+  return 2 if $t =~ /^(Abs|Trigonometry|DiscreteIntegrator)$/;
+  return scalar grep { $_->{c} && $_->{k} eq 'Terminal' } @{ $c->{c} } if $t eq 'Reference';
   my %fijo = (Resistor => 2, Inductor => 2, Capacitor => 2, Ammeter => 3, Voltmeter => 3, VoltageSource => 3,
               CurrentSource => 3, ACVoltageSource => 2, Ground => 1, Goto => 1, From => 1, Port => 1, Input => 1,
               Output => 1, Clock => 1, Function => 2, PeriodicAverage => 2, Lookup1D => 2, Sum => 3, Saturation => 2,
@@ -28,7 +41,11 @@ sub nterm {
 sub entradas {             # terminales que reciben senal (no pueden tener dos fuentes)
   my ($c) = @_;
   my $t = attr($c, 'Type');
-  my %e = (Goto => [1], Output => [1], Function => [1], PeriodicAverage => [1], Lookup1D => [1], Sum => [2, 3],
+  my $nin = nin($c);
+  return 2 .. $nin + 1 if defined $nin;
+  return 1 if $t =~ /^(Abs|Trigonometry|DiscreteIntegrator|Gain)$/;
+  if ($t eq 'Reference') { my @T = grep { $_->{c} && $_->{k} eq 'Terminal' } @{ $c->{c} }; return grep { attr($T[$_ - 1], 'Type') eq 'Input' } 1 .. @T }
+  my %e = (Goto => [1], Output => [1], Function => [1], PeriodicAverage => [2], Lookup1D => [1], Sum => [2, 3],
            Saturation => [1], DiscreteTransferFunction => [1], CScript => [1], VoltageSource => [3], CurrentSource => [3]);
   return @{ $e{$t} } if $e{$t};
   return 2 .. param($c, 'Width') + 1 if $t eq 'SignalMux';
@@ -81,8 +98,13 @@ sub revisar {
       revisar($s, "$ruta/$n");
     }
   }
+  my %salida;   # PLECS no acepta dos conexiones de senal que parten del mismo terminal (deben ser ramas)
   for my $x (grep { $_->{c} && $_->{k} eq 'Connection' } @{ $sch->{c} }) {
     my $tipo = attr($x, 'Type');
+    if (($tipo // '') eq 'Signal') {
+      my $k = attr($x, 'SrcComponent') . '#' . attr($x, 'SrcTerminal');
+      push @err, "$ruta: dos conexiones salen de '" . attr($x, 'SrcComponent') . "' terminal " . attr($x, 'SrcTerminal') . " (usar ramas)" if $salida{$k}++;
+    }
     my @ext = ([attr($x, 'SrcComponent'), attr($x, 'SrcTerminal')], destinos($x));
     for my $e (@ext) {
       my ($nm, $tr) = @$e;
@@ -105,7 +127,8 @@ sub revisar {
     my $n = attr($comp, 'Name');
     for my $i (entradas($comp)) {
       my $k = $usado{"$n#$i"} // 0;
-      push @err, "$ruta: entrada $i de '$n' sin conectar" if $k == 0;
+      # en bloques de libreria (Reference) las entradas opcionales quedan ocultas por la mascara
+      push @err, "$ruta: entrada $i de '$n' sin conectar" if $k == 0 && !(attr($comp, 'Type') eq 'Reference' && $i > 1);
       push @err, "$ruta: entrada $i de '$n' con $k fuentes" if $k > 1;
     }
   }
