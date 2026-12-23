@@ -21,6 +21,7 @@ sub nin {
   return (param($c, 'Operator') >= 5 ? 2 : 1) if $t eq 'Math';
   return undef;
 }
+sub ancho { my $w = param($_[0], "Width") // 1; return $w =~ /\[/ ? scalar(() = $w =~ /\d+/g) : $w }   # Width puede ser vector: [2 2]
 sub nterm {
   my ($c) = @_;
   my $t = attr($c, 'Type');
@@ -33,7 +34,7 @@ sub nterm {
               Output => 1, Clock => 1, Function => 2, PeriodicAverage => 2, Lookup1D => 2, Sum => 3, Saturation => 2,
               DiscreteTransferFunction => 2, Integrator => 2, Delay => 2, CScript => 2, Gain => 2, Constant => 1);
   return $fijo{$t} if $fijo{$t};
-  return param($c, 'Width') + 1 if $t eq 'SignalMux' || $t eq 'SignalDemux';
+  return ancho($c) + 1 if $t eq 'SignalMux' || $t eq 'SignalDemux';
   return attr($c, 'Axes') if $t eq 'Scope';
   return scalar grep { $_->{c} && $_->{k} eq 'Terminal' } @{ $c->{c} } if $t eq 'Subsystem';
   return undef;
@@ -48,7 +49,7 @@ sub entradas {             # terminales que reciben senal (no pueden tener dos f
   my %e = (Goto => [1], Output => [1], Function => [1], PeriodicAverage => [2], Lookup1D => [1], Sum => [2, 3],
            Saturation => [1], DiscreteTransferFunction => [1], CScript => [1], VoltageSource => [3], CurrentSource => [3]);
   return @{ $e{$t} } if $e{$t};
-  return 2 .. param($c, 'Width') + 1 if $t eq 'SignalMux';
+  return 2 .. ancho($c) + 1 if $t eq 'SignalMux';
   return 1 if $t eq 'SignalDemux';
   return 1 .. attr($c, 'Axes') if $t eq 'Scope';
   if ($t eq 'Subsystem') {
