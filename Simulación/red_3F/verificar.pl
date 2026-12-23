@@ -79,6 +79,11 @@ sub revisar {
       my $w = param($comp, 'Width') // '';
       push @err, "$ruta/$n: Mux/Demux de una sola senal (Width = $w)" if $w =~ /^\s*\[?\s*1\s*\]?\s*$/;
     }
+    if (attr($comp, 'Type') eq 'Scope') {                  # PLECS descarta el scope si Axes va sin comillas
+      push @err, "$ruta/$n: Axes debe ir entre comillas" if grep { !$_->{c} && $_->{k} eq 'Axes' && !defined $_->{s} } @{ $comp->{c} };
+    }
+    push @err, "$ruta/$n: Demux en espejo (usar Flipped on)"
+      if attr($comp, 'Type') eq 'SignalDemux' && attr($comp, 'Direction') eq 'right' && (attr($comp, 'Flipped') // '') ne 'on';
     $c{$n} = $comp;
     my $t = attr($comp, 'Type');
     if ($t eq 'Goto') { push @{ $goto{ param($comp, 'Tag') } }, "$ruta/$n" }

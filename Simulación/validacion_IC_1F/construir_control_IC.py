@@ -30,6 +30,9 @@ def bloque(tipo, nombre, x, y, show=True, lab='south', frame=None, dir=None, **p
     for k, v in p.items(): setparam(c, k, str(v))
     return c
 
+# medidas reales de PLECS: posicion de los terminales de Mux y Demux segun el numero de senales
+OFF = {2: (-15, 15), 3: (-30, 0, 30), 4: (-30, -10, 10, 30)}; ALTO = {2: 20, 3: 35, 4: 35}
+
 class Hoja:
     def __init__(s): s.c = []; s.w = []; s.a = []
     def b(s, tipo, nombre, x, y, **k): s.c.append(bloque(tipo, nombre, x, y, **k)); return nombre
@@ -51,10 +54,12 @@ class Hoja:
                    aw_method=2 if kbc else 1, kbc=kbc or 1)
     def go(s, tag, x, y, pre='G_'): return s.b('Goto', pre + tag, x, y, show=False, dir='right', Tag=tag, Visibility=2)
     def fr(s, tag, x, y, pre='F_'): return s.b('From', pre + tag, x, y, show=False, dir='right', Tag=tag, Visibility=2)
-    def mux(s, n, x, y, k, w=None): return s.b('SignalMux', n, x, y, show=False, dir='right', frame=f'[-2, -{10*k}; 7, {10*k}]', Width=w or k)
-    def demux(s, n, x, y, k): return s.b('SignalDemux', n, x, y, show=False, dir='right', frame=f'[-2, -{10*k}; 7, {10*k}]', Width=k)
-    def ent(s, n, x, y, i, **k): return s.b('Input', n, x, y, dir='right', Index=i, **k)
-    def sal(s, n, x, y, i, **k): return s.b('Output', n, x, y, dir='right', Index=i, **k)
+    def mux(s, n, x, y, k, w=None): return s.b('SignalMux', n, x, y, show=False, dir='right', frame=f'[-2, -{ALTO[k]}; 7, {ALTO[k]}]', Width=w or k)
+    def demux(s, n, x, y, k):       # Flipped = on: entrada a la izquierda, salidas a la derecha
+        s.b('SignalDemux', n, x, y, show=False, dir='right', frame=f'[-7, -{ALTO[k]}; 2, {ALTO[k]}]', Width=k); setattr_(s.c[-1], 'Flipped', 'on')
+    # el nombre del puerto se oculta (PLECS lo dibujaria encima del icono) y se escribe como nota en la hoja
+    def ent(s, n, x, y, i, **k): s.nota(x, y - 22, None, '', n); return s.b('Input', n, x, y, show=False, dir='right', Index=i, **k)
+    def sal(s, n, x, y, i, **k): s.nota(x, y - 22, None, '', n); return s.b('Output', n, x, y, show=False, dir='right', Index=i, **k)
     def cable(s, src, *arb, t=1, tipo='Signal'):
         """arb: puntos (x,y) y al final ('bloque', terminal) o una lista de ramas."""
         def rama(a):
@@ -73,7 +78,7 @@ class Hoja:
     def scope(s, n, x, y, ejes):
         c = clon(TPL['Scope']); k = len(ejes); h = 5 * k + 10
         setattr_(c, 'Name', n, True); setattr_(c, 'Position', f'[{x}, {y}]'); setattr_(c, 'Show', 'on')
-        setattr_(c, 'Frame', f'[-15, -{h}; 15, {h}]'); setattr_(c, 'Axes', str(k))
+        setattr_(c, 'Frame', f'[-15, -{h}; 15, {h}]'); setattr_(c, 'Axes', str(k), True)
         lst = lambda q: '{' + ', '.join(f'"{z}"' for z in q) + '}'
         base = lambda: [N('AutoScale', v='1'), N('MinValue', v='0'), N('MaxValue', v='1')]
         fin = lambda: [N('Untangle', v='0'), N('KeepBaseline', v='off'), N('BaselineValue', v='0')]
@@ -144,20 +149,20 @@ setattr_(P, 'Name', os.path.splitext(os.path.basename(OUT))[0], True)
 h = Hoja()
 # --- mediciones y APF
 h.ent('v_g, i_ac', 40, 240, 2); h.demux('Demux_med', 90, 240, 2)
-h.gain('i_o = -i_ac', 200, 250, -1); h.dtf('APF', 220, 660, 'num_APF', 'den_APF')
+h.gain('i_o = -i_ac', 200, 255, -1); h.dtf('APF', 220, 660, 'num_APF', 'den_APF')
 h.cable('v_g, i_ac', ('Demux_med', 1))
 # v_g: a p, al bus de prealimentacion, al PLL y al APF
 h.go('v_g', 190, 110)
-h.cable('Demux_med', (130, 230), [
+h.cable('Demux_med', (130, 225), [
     [(130, 155), [[('p = v_g i_o', 2)], [(130, 110), ('G_v_g', 1)]]],
     [(130, 430), [[(1868, 430), (1868, 250), ('v_L + v_g', 3)],
                   [(130, 500), [[(380, 500), [[('v_a div V^', 2)], [(380, 550), ('v_a^2', 2)]]],
                                 [(130, 660), ('APF', 1)]]]]]], t=2)
 h.cable('Demux_med', ('i_o = -i_ac', 1), t=3)
 h.go('i_o', 300, 205)
-h.cable('i_o = -i_ac', (250, 250), [
+h.cable('i_o = -i_ac', (250, 255), [
     [(250, 205), ('G_i_o', 1)],
-    [(340, 250), [[(340, 165), ('p = v_g i_o', 3)], [(340, 315), ('q = v_b i_o', 2)]]],
+    [(340, 255), [[(340, 165), ('p = v_g i_o', 3)], [(340, 315), ('q = v_b i_o', 2)]]],
     [(250, 400), (1710, 400), (1710, 245), ('e_i', 3)]], t=2)
 h.go('v_b', 350, 720)
 h.cable('APF', (310, 660), [
@@ -168,7 +173,7 @@ h.cable('APF', (310, 660), [
 for c, nom, y, pin, idx, sal, lim in (('P', 'p = v_g i_o', 160, 'P*', 1, 'Id', 'Id_max'), ('Q', 'q = v_b i_o', 320, 'Q*', 4, 'Iq', 'Iq_max')):
     h.prod(nom, 400, y); h.dtf(f'LPF {c}', 500, y, 'num_LPF', 'den_LPF'); h.dtf(f'Notch {c}', 620, y, 'num_N', 'den_N')
     h.cable(nom, (f'LPF {c}', 1)); h.cable(f'LPF {c}', (f'Notch {c}', 1), t=2)
-    h.sum(f'e_{c}', 780, y - 5, '+-'); h.ent(pin, 700, y - 50, idx, lab='north'); h.go(c, 735, y + 40)
+    h.sum(f'e_{c}', 780, y - 5, '+-'); h.ent(pin, 700, y - 50, idx); h.go(c, 735, y + 40)
     h.cable(f'Notch {c}', (690, y), [[(f'e_{c}', 3)], [(690, y + 40), (f'G_{c}', 1)]], t=2)
     h.cable(pin, (740, y - 50), (740, y - 10), (f'e_{c}', 2))
     h.pi(f'PI de {c}', 890, y - 5, 'Kp_P', 'Ki_P', lim, 'Kbc_P'); h.cable(f'e_{c}', (f'PI de {c}', 1))
@@ -210,7 +215,7 @@ h.cable('e_i', ('Resonante', 1))
 h.sum('v_L + v_g', 1900, 245, '++'); h.sat('+-V_lim', 1980, 245, '-V_lim', 'V_lim'); h.sal('v_inv*', 2060, 245, 3)
 h.cable('Resonante', ('v_L + v_g', 2), t=2); h.cable('v_L + v_g', ('+-V_lim', 1)); h.cable('+-V_lim', ('v_inv*', 1), t=2)
 # --- salida de medicion y scope (unicas senales por etiqueta)
-h.fr('P', 1880, 95, 'F_med_'); h.fr('Q', 1880, 115, 'F_med_'); h.mux('Mux_med', 1940, 105, 2); h.sal('P, Q medidas', 2060, 105, 5)
+h.fr('P', 1880, 90, 'F_med_'); h.fr('Q', 1880, 120, 'F_med_'); h.mux('Mux_med', 1940, 105, 2); h.sal('P, Q medidas', 2060, 105, 5)
 h.cable('F_med_P', ('Mux_med', 2)); h.cable('F_med_Q', ('Mux_med', 3)); h.cable('Mux_med', ('P, Q medidas', 1))
 SX, SY = 1980, 640
 ejes = [('v_g, v_b, V^ [V]', ['v_g', 'v_b', 'V^'], ['v_g', 'v_b', 'Vpk']), ('xi', ['xi'], ['xi']), ('w [rad/s]', ['w'], ['w']),
@@ -223,7 +228,7 @@ for j, (y, (_, _, tg)) in enumerate(zip((510, 580, 640, 700, 760), ejes)):
     else:
         src = h.mux(f'Mux_sc{j+1}', 1890, y, len(tg))
         for i, q in enumerate(tg):
-            h.fr(q, 1830, y - 10 * len(tg) + 10 + 20 * i, 'F_sc_'); h.cable(f'F_sc_{q}', (src, i + 2))
+            h.fr(q, 1830, y + OFF[len(tg)][i], 'F_sc_'); h.cable(f'F_sc_{q}', (src, i + 2))
     h.cable(src, *pts, ('Scope del control', j + 1))
 C = dict(apf='#6A1B9A', pq='#E77500', pi='#2E7D32', pll='#1F5FAF', ref='#00838F', res='#C62828')
 h.nota(220, 615, '1 &middot; APF', C['apf'])
@@ -257,16 +262,16 @@ g.cable('v_inv*', (150, 440), [[(150, 400), ('G_icp_v', 1)], [(260, 440), (260, 
 g.cable('F_icp_iac', ('i_dc = v_inv i_ac div V_dc', 3)); g.cable('F_icp_Vdc', ('V_dc min', 1))
 g.cable('V_dc min', (260, 520), (260, 490), ('i_dc = v_inv i_ac div V_dc', 4), t=2); g.cable('i_dc = v_inv i_ac div V_dc', ('G_icp_idc_cmd', 1))
 # (b) senales al control
-g.fr('icp_vg', 620, 430); g.fr('icp_iac', 620, 450, 'F_c_'); g.mux('Mux_c', 690, 440, 2); g.sal('v_g, i_ac (al control)', 800, 440, 4)
+g.fr('icp_vg', 620, 425); g.fr('icp_iac', 620, 455, 'F_c_'); g.mux('Mux_c', 690, 440, 2); g.sal('v_g, i_ac (al control)', 800, 440, 4)
 g.cable('F_icp_vg', ('Mux_c', 2)); g.cable('F_c_icp_iac', ('Mux_c', 3)); g.cable('Mux_c', ('v_g, i_ac (al control)', 1))
 # (c) medicion del lado DC
 g.fr('icp_Vdc', 620, 520, 'F_m_'); g.fr('icp_idc', 620, 590, 'F_m_'); g.prod('V_dc i_dc', 730, 580)
 g.gain('P_DC > 0 entrega', 810, 580, -1); g.dtf('LPF P_DC', 910, 580, 'num_LPF', 'den_LPF'); g.dtf('Notch P_DC', 1030, 580, 'num_N', 'den_N')
 g.mux('Mux_m', 1130, 550, 2); g.sal('V_dc, P_DC (medidas)', 1230, 550, 5)
-g.cable('F_m_icp_Vdc', (670, 520), [[(1100, 520), (1100, 540), ('Mux_m', 2)], [(670, 575), ('V_dc i_dc', 2)]])
+g.cable('F_m_icp_Vdc', (670, 520), [[(1100, 520), (1100, 535), ('Mux_m', 2)], [(670, 575), ('V_dc i_dc', 2)]])
 g.cable('F_m_icp_idc', (690, 590), (690, 585), ('V_dc i_dc', 3)) ; g.cable('V_dc i_dc', ('P_DC > 0 entrega', 1))
 g.cable('P_DC > 0 entrega', ('LPF P_DC', 1), t=2); g.cable('LPF P_DC', ('Notch P_DC', 1), t=2)
-g.cable('Notch P_DC', (1100, 580), (1100, 560), ('Mux_m', 3), t=2); g.cable('Mux_m', ('V_dc, P_DC (medidas)', 1))
+g.cable('Notch P_DC', (1100, 580), (1100, 565), ('Mux_m', 3), t=2); g.cable('Mux_m', ('V_dc, P_DC (medidas)', 1))
 g.nota(260, 350, 'Balance de potencia del puente (sin p&eacute;rdidas)', '#455A64')
 g.nota(700, 395, 'Se&ntilde;ales al control', '#455A64'); g.nota(900, 480, 'Medici&oacute;n del lado DC', '#455A64')
 g.nota(170, 5, 'Lado DC (hacia la Micro-red)', '#455A64'); g.nota(820, 60, 'Lado AC (hacia la fase y el neutro)', '#455A64')
@@ -278,23 +283,23 @@ setattr_(IC, 'MaskDisplay', attr(IC, 'MaskDisplay').replace("Icon:text(76, 20, '
 s = sch(UNI)
 fijos = {'IC', CN, 'Micro-red', 'P_IC*', 'L', 'N', 'med', 'Reloj Q', 'Perfil Q_IC(t)'}
 s.c = [n for n in s.c if (n.c is None) or (n.k == 'Component' and attr(n, 'Name') in fijos) or (n.k == 'Connection' and attr(n, 'Type') == 'Wire')]
-g = Hoja(); g.go('u_Pref', 170, 40); g.go('u_Qref', 268, 190)
+g = Hoja(); g.go('u_Pref', 170, 40); g.go('u_Qref', 250, 190)
 g.cable('P_IC*', (100, 80), [[(370, 80), (CN, 1)], [(100, 40), ('G_u_Pref', 1)]])
 g.cable('Reloj Q', ('Perfil Q_IC(t)', 1))
 g.cable('Perfil Q_IC(t)', (230, 150), [[(230, 100), (330, 100), (CN, 4)], [(230, 190), ('G_u_Qref', 1)]], t=2)
 g.cable(CN, ('IC', 3), t=3); g.cable('IC', (CN, 2), t=4)
 g.mux('Mux_u', 580, 300, 2, '[2 2]')
-g.cable(CN, (530, 190), (530, 290), ('Mux_u', 2), t=5); g.cable('IC', (460, 310), ('Mux_u', 3), t=5)
+g.cable(CN, (530, 190), (530, 285), ('Mux_u', 2), t=5); g.cable('IC', (460, 315), ('Mux_u', 3), t=5)
 g.demux('Demux_u', 760, 200, 4)
 g.cable('Mux_u', (690, 300), [[('med', 1)], [(690, 200), ('Demux_u', 1)]])
-g.fr('u_Pref', 830, 110); g.fr('u_Qref', 830, 250)
-g.mux('Mux_P', 900, 120, 2); g.mux('Mux_Q', 900, 240 - 40, 2)
-g.scope('Scope IC + MR', 1020, 200, [('P_IC [W] (> 0 entrega)', ['consigna', 'medida']), ('Q_IC [var] (> 0 entrega)', ['consigna', 'medida']), ('V_dc [V]', ['V_dc'])])
-g.cable('F_u_Pref', ('Mux_P', 2)); g.cable('Demux_u', (800, 170), (800, 130), ('Mux_P', 3), t=2)
+g.fr('u_Pref', 830, 105); g.fr('u_Qref', 830, 250)
+g.mux('Mux_P', 900, 120, 2); g.mux('Mux_Q', 900, 205, 2)
+g.scope('Scope IC + MR', 1020, 205, [('P_IC [W] (> 0 entrega)', ['consigna', 'medida']), ('Q_IC [var] (> 0 entrega)', ['consigna', 'medida']), ('V_dc [V]', ['V_dc'])])
+g.cable('F_u_Pref', ('Mux_P', 2)); g.cable('Demux_u', (800, 170), (800, 135), ('Mux_P', 3), t=2)
 g.cable('Demux_u', ('Mux_Q', 2), t=3)
-g.cable('F_u_Qref', (870, 250), (870, 210), ('Mux_Q', 3))
-g.cable('Demux_u', (790, 210), (790, 290), (970, 290), (970, 210), ('Scope IC + MR', 3), t=4)
-g.cable('Mux_P', (970, 120), (970, 190), ('Scope IC + MR', 1)); g.cable('Mux_Q', ('Scope IC + MR', 2))
+g.cable('F_u_Qref', (870, 250), (870, 220), ('Mux_Q', 3))
+g.cable('Demux_u', (790, 210), (790, 290), (970, 290), (970, 215), ('Scope IC + MR', 3), t=4)
+g.cable('Mux_P', (970, 120), (970, 195), ('Scope IC + MR', 1)); g.cable('Mux_Q', ('Scope IC + MR', 2))
 g.nota(400, 540, None, '', 'med = [P_IC, Q_IC, V_dc, P_DC] &middot; P, Q &gt; 0: el IC entrega a la fase &middot; P_DC &gt; 0: la Micro-red entrega al IC')
 s.c += g.c + g.w + g.a
 setattr_(get(s, 'med'), 'Position', '[760, 300]')
@@ -308,6 +313,7 @@ s.c = [n for n in s.c if not (n.k == 'Connection' and n.c is not None and attr(n
 g = Hoja()
 for i, q in enumerate(('G_Pic', 'G_Qac1', 'G_Vdc1', 'G_PDC1')):
     y = 905 + 20 * i; c = get(s, q); x = nums(attr(c, 'Position'))[0]; setattr_(c, 'Position', f'[{x:g}, {y}]'); g.cable('Demux IC 1', (q, 1), t=i + 2)
+setattr_(get(s, 'Demux IC 1'), 'Flipped', 'on')
 s.c += g.w
 ref = nums(attr(get(s, 'F_Ia_x'), 'Position')); med = nums(attr(get(s, 'Ia^2'), 'Position')); b2 = nums(attr(get(s, 'Ib^2'), 'Position'))
 setattr_(get(s, 'F_Ib_x'), 'Position', f'[{ref[0]:g}, {b2[1] + ref[1] - med[1]:g}]')

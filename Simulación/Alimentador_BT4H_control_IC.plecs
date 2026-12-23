@@ -1222,7 +1222,7 @@ Plecs {
             Component {
               Type          Input
               Name          "v_inv*"
-              Show          on
+              Show          off
               Position      [80, 440]
               Direction     right
               Flipped       off
@@ -1430,7 +1430,7 @@ Plecs {
               Type          From
               Name          "F_icp_vg"
               Show          off
-              Position      [620, 430]
+              Position      [620, 425]
               Direction     right
               Flipped       off
               LabelPosition south
@@ -1465,7 +1465,7 @@ Plecs {
               Type          From
               Name          "F_c_icp_iac"
               Show          off
-              Position      [620, 450]
+              Position      [620, 455]
               Direction     right
               Flipped       off
               LabelPosition south
@@ -1514,7 +1514,7 @@ Plecs {
             Component {
               Type          Output
               Name          "v_g, i_ac (al control)"
-              Show          on
+              Show          off
               Position      [800, 440]
               Direction     right
               Flipped       off
@@ -1741,7 +1741,7 @@ Plecs {
             Component {
               Type          Output
               Name          "V_dc, P_DC (medidas)"
-              Show          on
+              Show          off
               Position      [1230, 550]
               Direction     right
               Flipped       off
@@ -1961,7 +1961,7 @@ Plecs {
               SrcTerminal   1
               Points        [670, 520]
               Branch {
-                Points        [1100, 520; 1100, 540]
+                Points        [1100, 520; 1100, 535]
                 DstComponent  "Mux_m"
                 DstTerminal   2
               }
@@ -2004,7 +2004,7 @@ Plecs {
               Type          Signal
               SrcComponent  "Notch P_DC"
               SrcTerminal   2
-              Points        [1100, 580; 1100, 560]
+              Points        [1100, 580; 1100, 565]
               DstComponent  "Mux_m"
               DstTerminal   3
             }
@@ -2014,6 +2014,21 @@ Plecs {
               SrcTerminal   1
               DstComponent  "V_dc, P_DC (medidas)"
               DstTerminal   1
+            }
+            Annotation {
+              Name          "<html><body><p><span style=\" font-size:8pt; color:#37474F;\">v_inv*</sp"
+"an></p></body></html>"
+              Position      [80, 418]
+            }
+            Annotation {
+              Name          "<html><body><p><span style=\" font-size:8pt; color:#37474F;\">v_g, i_ac "
+"(al control)</span></p></body></html>"
+              Position      [800, 418]
+            }
+            Annotation {
+              Name          "<html><body><p><span style=\" font-size:8pt; color:#37474F;\">V_dc, P_DC"
+" (medidas)</span></p></body></html>"
+              Position      [1230, 528]
             }
             Annotation {
               Name          "<html><body><p><span style=\" font-size:10pt; font-weight:600; color:#45"
@@ -2102,7 +2117,7 @@ Plecs {
             Component {
               Type          Input
               Name          "v_g, i_ac"
-              Show          on
+              Show          off
               Position      [40, 240]
               Direction     right
               Flipped       off
@@ -2124,9 +2139,9 @@ Plecs {
               Show          off
               Position      [90, 240]
               Direction     right
-              Flipped       off
+              Flipped       on
               LabelPosition south
-              Frame         [-2, -20; 7, 20]
+              Frame         [-7, -20; 2, 20]
               Parameter {
                 Variable      "Width"
                 Value         "2"
@@ -2137,7 +2152,7 @@ Plecs {
               Type          Gain
               Name          "i_o = -i_ac"
               Show          on
-              Position      [200, 250]
+              Position      [200, 255]
               Direction     right
               Flipped       off
               LabelPosition south
@@ -2423,11 +2438,11 @@ Plecs {
             Component {
               Type          Input
               Name          "P*"
-              Show          on
+              Show          off
               Position      [700, 110]
               Direction     right
               Flipped       off
-              LabelPosition north
+              LabelPosition south
               Parameter {
                 Variable      "Index"
                 Value         "1"
@@ -2786,11 +2801,11 @@ Plecs {
             Component {
               Type          Input
               Name          "Q*"
-              Show          on
+              Show          off
               Position      [700, 270]
               Direction     right
               Flipped       off
-              LabelPosition north
+              LabelPosition south
               Parameter {
                 Variable      "Index"
                 Value         "4"
@@ -3935,7 +3950,7 @@ Plecs {
             Component {
               Type          Output
               Name          "v_inv*"
-              Show          on
+              Show          off
               Position      [2060, 245]
               Direction     right
               Flipped       off
@@ -3955,7 +3970,7 @@ Plecs {
               Type          From
               Name          "F_med_P"
               Show          off
-              Position      [1880, 95]
+              Position      [1880, 90]
               Direction     right
               Flipped       off
               LabelPosition south
@@ -3990,7 +4005,7 @@ Plecs {
               Type          From
               Name          "F_med_Q"
               Show          off
-              Position      [1880, 115]
+              Position      [1880, 120]
               Direction     right
               Flipped       off
               LabelPosition south
@@ -4039,7 +4054,7 @@ Plecs {
             Component {
               Type          Output
               Name          "P, Q medidas"
-              Show          on
+              Show          off
               Position      [2060, 105]
               Direction     right
               Flipped       off
@@ -4065,7 +4080,7 @@ Plecs {
               LabelPosition south
               Frame         [-15, -35; 15, 35]
               Location      [0, 71; 1710, 1036]
-              Axes          5
+              Axes          "5"
               TimeRange     "0"
               ScrollingMode "1"
               SingleTimeAxis "1"
@@ -4195,7 +4210,7 @@ Plecs {
               Direction     right
               Flipped       off
               LabelPosition south
-              Frame         [-2, -30; 7, 30]
+              Frame         [-2, -35; 7, 35]
               Parameter {
                 Variable      "Width"
                 Value         "3"
@@ -4206,7 +4221,7 @@ Plecs {
               Type          From
               Name          "F_sc_v_g"
               Show          off
-              Position      [1830, 490]
+              Position      [1830, 480]
               Direction     right
               Flipped       off
               LabelPosition south
@@ -4276,7 +4291,7 @@ Plecs {
               Type          From
               Name          "F_sc_Vpk"
               Show          off
-              Position      [1830, 530]
+              Position      [1830, 540]
               Direction     right
               Flipped       off
               LabelPosition south
@@ -4396,7 +4411,7 @@ Plecs {
               Type          From
               Name          "F_sc_Id"
               Show          off
-              Position      [1830, 690]
+              Position      [1830, 685]
               Direction     right
               Flipped       off
               LabelPosition south
@@ -4431,7 +4446,7 @@ Plecs {
               Type          From
               Name          "F_sc_Iq"
               Show          off
-              Position      [1830, 710]
+              Position      [1830, 715]
               Direction     right
               Flipped       off
               LabelPosition south
@@ -4481,7 +4496,7 @@ Plecs {
               Type          From
               Name          "F_sc_iref"
               Show          off
-              Position      [1830, 750]
+              Position      [1830, 745]
               Direction     right
               Flipped       off
               LabelPosition south
@@ -4516,7 +4531,7 @@ Plecs {
               Type          From
               Name          "F_sc_i_o"
               Show          off
-              Position      [1830, 770]
+              Position      [1830, 775]
               Direction     right
               Flipped       off
               LabelPosition south
@@ -4558,7 +4573,7 @@ Plecs {
               Type          Signal
               SrcComponent  "Demux_med"
               SrcTerminal   2
-              Points        [130, 230]
+              Points        [130, 225]
               Branch {
                 Points        [130, 155]
                 Branch {
@@ -4611,14 +4626,14 @@ Plecs {
               Type          Signal
               SrcComponent  "i_o = -i_ac"
               SrcTerminal   2
-              Points        [250, 250]
+              Points        [250, 255]
               Branch {
                 Points        [250, 205]
                 DstComponent  "G_i_o"
                 DstTerminal   1
               }
               Branch {
-                Points        [340, 250]
+                Points        [340, 255]
                 Branch {
                   Points        [340, 165]
                   DstComponent  "p = v_g i_o"
@@ -5138,6 +5153,31 @@ Plecs {
               DstTerminal   5
             }
             Annotation {
+              Name          "<html><body><p><span style=\" font-size:8pt; color:#37474F;\">v_g, i_ac<"
+"/span></p></body></html>"
+              Position      [40, 218]
+            }
+            Annotation {
+              Name          "<html><body><p><span style=\" font-size:8pt; color:#37474F;\">P*</span><"
+"/p></body></html>"
+              Position      [700, 88]
+            }
+            Annotation {
+              Name          "<html><body><p><span style=\" font-size:8pt; color:#37474F;\">Q*</span><"
+"/p></body></html>"
+              Position      [700, 248]
+            }
+            Annotation {
+              Name          "<html><body><p><span style=\" font-size:8pt; color:#37474F;\">v_inv*</sp"
+"an></p></body></html>"
+              Position      [2060, 223]
+            }
+            Annotation {
+              Name          "<html><body><p><span style=\" font-size:8pt; color:#37474F;\">P, Q medid"
+"as</span></p></body></html>"
+              Position      [2060, 83]
+            }
+            Annotation {
               Name          "<html><body><p><span style=\" font-size:10pt; font-weight:600; color:#6A"
 "1B9A;\">1 &middot; APF</span></p></body></html>"
               Position      [220, 615]
@@ -5528,7 +5568,7 @@ Plecs {
           Type          Goto
           Name          "G_u_Qref"
           Show          off
-          Position      [268, 190]
+          Position      [250, 190]
           Direction     right
           Flipped       off
           LabelPosition south
@@ -5580,9 +5620,9 @@ Plecs {
           Show          off
           Position      [760, 200]
           Direction     right
-          Flipped       off
+          Flipped       on
           LabelPosition south
-          Frame         [-2, -40; 7, 40]
+          Frame         [-7, -35; 2, 35]
           Parameter {
             Variable      "Width"
             Value         "4"
@@ -5593,7 +5633,7 @@ Plecs {
           Type          From
           Name          "F_u_Pref"
           Show          off
-          Position      [830, 110]
+          Position      [830, 105]
           Direction     right
           Flipped       off
           LabelPosition south
@@ -5678,7 +5718,7 @@ Plecs {
           Type          SignalMux
           Name          "Mux_Q"
           Show          off
-          Position      [900, 200]
+          Position      [900, 205]
           Direction     right
           Flipped       off
           LabelPosition south
@@ -5693,13 +5733,13 @@ Plecs {
           Type          Scope
           Name          "Scope IC + MR"
           Show          on
-          Position      [1020, 200]
+          Position      [1020, 205]
           Direction     up
           Flipped       off
           LabelPosition south
           Frame         [-15, -25; 15, 25]
           Location      [0, 71; 1710, 1036]
-          Axes          3
+          Axes          "3"
           TimeRange     "0"
           ScrollingMode "1"
           SingleTimeAxis "1"
@@ -5864,7 +5904,7 @@ Plecs {
           Type          Signal
           SrcComponent  "Control IC"
           SrcTerminal   5
-          Points        [530, 190; 530, 290]
+          Points        [530, 190; 530, 285]
           DstComponent  "Mux_u"
           DstTerminal   2
         }
@@ -5872,7 +5912,7 @@ Plecs {
           Type          Signal
           SrcComponent  "IC"
           SrcTerminal   5
-          Points        [460, 310]
+          Points        [460, 315]
           DstComponent  "Mux_u"
           DstTerminal   3
         }
@@ -5902,7 +5942,7 @@ Plecs {
           Type          Signal
           SrcComponent  "Demux_u"
           SrcTerminal   2
-          Points        [800, 170; 800, 130]
+          Points        [800, 170; 800, 135]
           DstComponent  "Mux_P"
           DstTerminal   3
         }
@@ -5917,7 +5957,7 @@ Plecs {
           Type          Signal
           SrcComponent  "F_u_Qref"
           SrcTerminal   1
-          Points        [870, 250; 870, 210]
+          Points        [870, 250; 870, 220]
           DstComponent  "Mux_Q"
           DstTerminal   3
         }
@@ -5925,7 +5965,7 @@ Plecs {
           Type          Signal
           SrcComponent  "Demux_u"
           SrcTerminal   4
-          Points        [790, 210; 790, 290; 970, 290; 970, 210]
+          Points        [790, 210; 790, 290; 970, 290; 970, 215]
           DstComponent  "Scope IC + MR"
           DstTerminal   3
         }
@@ -5933,7 +5973,7 @@ Plecs {
           Type          Signal
           SrcComponent  "Mux_P"
           SrcTerminal   1
-          Points        [970, 120; 970, 190]
+          Points        [970, 120; 970, 195]
           DstComponent  "Scope IC + MR"
           DstTerminal   1
         }
@@ -8387,7 +8427,7 @@ Plecs {
           Show          off
           Position      [200, 935]
           Direction     right
-          Flipped       off
+          Flipped       on
           LabelPosition south
           Frame         [-7, -35; 2, 35]
           Parameter {
