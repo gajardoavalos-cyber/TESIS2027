@@ -187,7 +187,7 @@ Plecs {
   Schematic {
     Location      [0, 24; 1920, 998]
     ZoomFactor    1.07457
-    SliderPosition [173, 0]
+    SliderPosition [195, 0]
     ShowBrowser   off
     BrowserWidth  100
     Component {
@@ -864,7 +864,7 @@ Plecs {
             Component {
               Type          CurrentSource
               Name          "Fuente i_dc (balance P)"
-              Show          on
+              Show          off
               Position      [245, 245]
               Direction     down
               Flipped       on
@@ -1362,7 +1362,7 @@ Plecs {
             Component {
               Type          Product
               Name          "i_dc = v_inv i_ac div V_dc"
-              Show          on
+              Show          off
               Position      [350, 480]
               Direction     up
               Flipped       off
@@ -1427,7 +1427,7 @@ Plecs {
               Type          From
               Name          "F_icp_vg"
               Show          off
-              Position      [620, 425]
+              Position      [1370, 95]
               Direction     right
               Flipped       off
               LabelPosition south
@@ -1462,7 +1462,7 @@ Plecs {
               Type          From
               Name          "F_c_icp_iac"
               Show          off
-              Position      [620, 455]
+              Position      [1370, 125]
               Direction     right
               Flipped       off
               LabelPosition south
@@ -1497,7 +1497,7 @@ Plecs {
               Type          SignalMux
               Name          "Mux_c"
               Show          off
-              Position      [690, 440]
+              Position      [1440, 110]
               Direction     right
               Flipped       off
               LabelPosition south
@@ -1512,7 +1512,7 @@ Plecs {
               Type          Output
               Name          "v_g, i_ac (al control)"
               Show          off
-              Position      [800, 440]
+              Position      [1550, 110]
               Direction     right
               Flipped       off
               LabelPosition south
@@ -1600,7 +1600,7 @@ Plecs {
             Component {
               Type          Product
               Name          "V_dc i_dc"
-              Show          on
+              Show          off
               Position      [730, 580]
               Direction     up
               Flipped       off
@@ -1629,7 +1629,7 @@ Plecs {
             Component {
               Type          Gain
               Name          "P_DC > 0 entrega"
-              Show          on
+              Show          off
               Position      [810, 580]
               Direction     right
               Flipped       off
@@ -1663,7 +1663,7 @@ Plecs {
             Component {
               Type          TransferFunction
               Name          "LPF P_DC"
-              Show          on
+              Show          off
               Position      [895, 580]
               Direction     right
               Flipped       off
@@ -1688,7 +1688,7 @@ Plecs {
             Component {
               Type          TransferFunction
               Name          "Notch P_DC"
-              Show          on
+              Show          off
               Position      [1020, 580]
               Direction     right
               Flipped       off
@@ -2007,69 +2007,6 @@ Plecs {
 "an></p></body></html>"
               Position      [80, 418]
             }
-            Annotation {
-              Name          "<html><body><p><span style=\" font-size:8pt; color:#37474F;\">v_g, i_ac "
-"(al control)</span></p></body></html>"
-              Position      [800, 418]
-            }
-            Annotation {
-              Name          "<html><body><p><span style=\" font-size:8pt; color:#37474F;\">V_dc, P_DC"
-" (medidas)</span></p></body></html>"
-              Position      [1230, 528]
-            }
-            Annotation {
-              Name          "<html><body><p><span style=\" font-size:10pt; font-weight:600; color:#45"
-"5A64;\">B &middot; Balance de potencia del puente (sin p&eacute;rdidas)<"
-"/span></p></body></html>"
-              Position      [260, 350]
-            }
-            Annotation {
-              Name          "<html><body><p><span style=\" font-size:10pt; font-weight:600; color:#45"
-"5A64;\">D &middot; Se&ntilde;ales al control</span></p></body></html>"
-              Position      [700, 395]
-            }
-            Annotation {
-              Name          "<html><body><p><span style=\" font-size:10pt; font-weight:600; color:#45"
-"5A64;\">E &middot; Medici&oacute;n del lado DC</span></p></body></html>"
-              Position      [900, 480]
-            }
-            Annotation {
-              Name          "<html><body><p><span style=\" font-size:10pt; font-weight:600; color:#45"
-"5A64;\">C &middot; Lado DC (hacia la Micro-red)</span></p></body></html>"
-              Position      [170, 5]
-            }
-            Annotation {
-              Name          "<html><body><p><span style=\" font-size:10pt; font-weight:600; color:#45"
-"5A64;\">A &middot; Lado AC (hacia la fase y el neutro)</span></p></body>"
-"</html>"
-              Position      [820, 60]
-            }
-            Annotation {
-              Name          "<html><body><p><span style=\" font-size:8pt; color:#37474F;\">v<sub>inv<"
-"/sub>* = v<sub>g</sub> + R<sub>f</sub>i<sub>o</sub> + L<sub>f</sub> di<s"
-"ub>o</sub>/dt, con i<sub>o</sub> = &minus;i<sub>ac</sub> (&gt; 0: el IC "
-"entrega)</span></p></body></html>"
-              Position      [820, 345]
-            }
-            Annotation {
-              Name          "<html><body><p><span style=\" font-size:8pt; color:#37474F;\">V<sub>dc</"
-"sub> i<sub>dc</sub> = v<sub>inv</sub> i<sub>ac</sub>: lo que entra por A"
-"C sale por DC</span></p></body></html>"
-              Position      [260, 580]
-            }
-            Annotation {
-              Name          "<html><body><p><span style=\" font-size:8pt; color:#37474F;\">LPF(s) = &"
-"omega;<sub>c</sub>/(s + &omega;<sub>c</sub>), &omega;<sub>c</sub> = 2&pi"
-";&middot;5</span></p></body></html>"
-              Position      [950, 632]
-            }
-            Annotation {
-              Name          "<html><body><p><span style=\" font-size:8pt; color:#37474F;\">Notch(s) ="
-" (s&sup2; + &omega;<sub>N</sub>&sup2;)/(s&sup2; + N<sub>1</sub>s + &omeg"
-"a;<sub>N</sub>&sup2;), &omega;<sub>N</sub> = N<sub>1</sub> = 2&pi;&middo"
-"t;100</span></p></body></html>"
-              Position      [950, 648]
-            }
           }
         }
         Component {
@@ -2084,15 +2021,57 @@ Plecs {
           SampleTime    "-1"
           CodeGenDiscretizationMethod "2"
           CodeGenTarget "Generic"
-          MaskDisplay   "Icon:text(0, -45, 'Control del IC')\nIcon:line({-75, -35, -35, -75, -75}"
-", {-25, -25, 5, 5, -25})\nIcon:text(-55, -10, 'APF')\nIcon:line({-30, 10"
-", 10, -30, -30}, {-25, -25, 5, 5, -25})\nIcon:text(-10, -10, 'PLL')\nIco"
-"n:line({15, 75, 75, 15, 15}, {-25, -25, 5, 5, -25})\nIcon:text(45, -10, "
-"'P, Q')\nIcon:line({-40, 0, 0, -40, -40}, {15, 15, 40, 40, 15})\nIcon:te"
-"xt(-20, 28, 'PI')\nIcon:line({10, 50, 50, 10, 10}, {15, 15, 40, 40, 15})"
-"\nIcon:text(30, 28, 'Res.')\nIcon:text(-15, -56, 'P*')\nIcon:text(-55, -"
-"56, 'Q*')\nIcon:text(-45, 56, 'v*')\nIcon:text(15, 56, 'v, i')\nIcon:tex"
-"t(70, 10, 'P, Q')"
+          MaskDisplay   "Icon:color({light = {0, 121, 107}, dark = {0, 137, 123}})\nIcon:patch({8"
+"0, 79.5, 78, 76, -76, -78, -79.5, -80, -80, -79.5, -78, -76, 76, 78, 79."
+"5, 80, 80}, {-31, -29, -27.5, -27, -27, -27.5, -29, -31, -42, -44, -45.5"
+", -46, -46, -45.5, -44, -42, -31})\nIcon:text(0, -37, 'Control primario "
+"IC', 'FontSize', 10, 'Color', {light = {255, 255, 255}, dark = {255, 255"
+", 255}})\nIcon:color({light = {232, 245, 233}, dark = {27, 61, 32}})\nIc"
+"on:patch({-38, -38.5, -40, -42, -76, -78, -79.5, -80, -80, -79.5, -78, -"
+"76, -42, -40, -38.5, -38, -38}, {33, 35, 36.5, 37, 37, 36.5, 35, 33, -15"
+", -17, -18.5, -19, -19, -18.5, -17, -15, 33})\nIcon:color({light = {46, "
+"125, 50}, dark = {129, 199, 132}})\nIcon:line({-38, -38.5, -40, -42, -76"
+", -78, -79.5, -80, -80, -79.5, -78, -76, -42, -40, -38.5, -38, -38}, {33"
+", 35, 36.5, 37, 37, 36.5, 35, 33, -15, -17, -18.5, -19, -19, -18.5, -17,"
+" -15, 33})\nIcon:line({-73, -71.2, -69.5, -67.8, -66, -64.2, -62.5, -60."
+"8, -59, -57.2, -55.5, -53.8, -52, -50.2, -48.5, -46.8, -45}, {12, 12, 11"
+".3, 4.7, 0.1, -3.1, -5.2, -6.7, -7.7, -8.5, -8.9, -9.3, -9.5, -9.7, -9.8"
+", -9.8, -9.9})\nIcon:line({-73, -71.2, -69.5, -67.8, -66, -64.2, -62.5, "
+"-60.8, -59, -57.2, -55.5, -53.8, -52, -50.2, -48.5, -46.8, -45}, {12.7, "
+"12.7, 12, 5.4, 0.8, -2.4, -4.5, -6, -7, -7.8, -8.2, -8.6, -8.8, -9, -9.1"
+", -9.1, -9.2})\nIcon:text(-59, 26, 'PI', 'FontSize', 10, 'Color', {light"
+" = {46, 125, 50}, dark = {129, 199, 132}})\nIcon:color({light = {227, 23"
+"8, 250}, dark = {20, 46, 84}})\nIcon:patch({10, 9.5, 8, 6, -28, -30, -31"
+".5, -32, -32, -31.5, -30, -28, 6, 8, 9.5, 10, 10}, {33, 35, 36.5, 37, 37"
+", 36.5, 35, 33, -15, -17, -18.5, -19, -19, -18.5, -17, -15, 33})\nIcon:c"
+"olor({light = {31, 95, 175}, dark = {120, 178, 245}})\nIcon:line({10, 9."
+"5, 8, 6, -28, -30, -31.5, -32, -32, -31.5, -30, -28, 6, 8, 9.5, 10, 10},"
+" {33, 35, 36.5, 37, 37, 36.5, 35, 33, -15, -17, -18.5, -19, -19, -18.5, "
+"-17, -15, 33})\nIcon:line({-25, -15.7, -15.7, -6.4, -6.4, 3}, {12, -10, "
+"12, -10, 12, -10})\nIcon:line({-25, -15.7, -15.7, -6.4, -6.4, 3}, {12.7,"
+" -9.3, 12.7, -9.3, 12.7, -9.3})\nIcon:text(-11, 26, 'PLL', 'FontSize', 1"
+"0, 'Color', {light = {31, 95, 175}, dark = {120, 178, 245}})\nIcon:color"
+"({light = {253, 234, 234}, dark = {84, 26, 26}})\nIcon:patch({58, 57.5, "
+"56, 54, 20, 18, 16.5, 16, 16, 16.5, 18, 20, 54, 56, 57.5, 58, 58}, {33, "
+"35, 36.5, 37, 37, 36.5, 35, 33, -15, -17, -18.5, -19, -19, -18.5, -17, -"
+"15, 33})\nIcon:color({light = {198, 40, 40}, dark = {244, 143, 143}})\nI"
+"con:line({58, 57.5, 56, 54, 20, 18, 16.5, 16, 16, 16.5, 18, 20, 54, 56, "
+"57.5, 58, 58}, {33, 35, 36.5, 37, 37, 36.5, 35, 33, -15, -17, -18.5, -19"
+", -19, -18.5, -17, -15, 33})\nIcon:line({23, 24.8, 26.5, 28.2, 30, 31.8,"
+" 33.5, 35.2, 37, 38.8, 40.5, 42.2, 44, 45.8, 47.5, 49.2, 51}, {1, -3.2, "
+"-6.8, -9.2, -10, -9.2, -6.8, -3.2, 1, 5.2, 8.8, 11.2, 12, 11.2, 8.8, 5.2"
+", 1})\nIcon:line({23, 24.8, 26.5, 28.2, 30, 31.8, 33.5, 35.2, 37, 38.8, "
+"40.5, 42.2, 44, 45.8, 47.5, 49.2, 51}, {1.7, -2.5, -6.1, -8.5, -9.3, -8."
+"5, -6.1, -2.5, 1.7, 5.9, 9.5, 11.9, 12.7, 11.9, 9.5, 5.9, 1.7})\nIcon:te"
+"xt(37, 26, 'Res.', 'FontSize', 10, 'Color', {light = {198, 40, 40}, dark"
+" = {244, 143, 143}})\nIcon:text(-15, -56, 'P*', 'FontSize', 8, 'Color', "
+"{light = {55, 71, 79}, dark = {207, 216, 220}})\nIcon:text(-55, -56, 'Q*"
+"', 'FontSize', 8, 'Color', {light = {55, 71, 79}, dark = {207, 216, 220}"
+"})\nIcon:text(-45, 55, 'v*', 'FontSize', 8, 'Color', {light = {55, 71, 7"
+"9}, dark = {207, 216, 220}})\nIcon:text(15, 55, 'v, i', 'FontSize', 8, '"
+"Color', {light = {55, 71, 79}, dark = {207, 216, 220}})\nIcon:text(71, 1"
+"0, 'P, Q', 'FontSize', 8, 'Color', {light = {55, 71, 79}, dark = {207, 2"
+"16, 220}})"
           MaskDisplayLang "2"
           MaskIconFrame on
           MaskIconOpaque off
@@ -2165,7 +2144,7 @@ Plecs {
             Component {
               Type          Gain
               Name          "i_o = -i_ac"
-              Show          on
+              Show          off
               Position      [200, 255]
               Direction     right
               Flipped       off
@@ -2225,10 +2204,10 @@ Plecs {
               Type          Goto
               Name          "G_v_g"
               Show          off
-              Position      [190, 110]
-              Direction     right
+              Position      [130, 125]
+              Direction     up
               Flipped       off
-              LabelPosition south
+              LabelPosition east
               Parameter {
                 Variable      "Tag"
                 Value         "v_g"
@@ -2260,10 +2239,10 @@ Plecs {
               Type          Goto
               Name          "G_i_o"
               Show          off
-              Position      [300, 205]
-              Direction     right
+              Position      [250, 220]
+              Direction     up
               Flipped       off
-              LabelPosition south
+              LabelPosition east
               Parameter {
                 Variable      "Tag"
                 Value         "i_o"
@@ -2295,7 +2274,7 @@ Plecs {
               Type          Goto
               Name          "G_v_b"
               Show          off
-              Position      [350, 570]
+              Position      [340, 520]
               Direction     right
               Flipped       off
               LabelPosition south
@@ -2408,7 +2387,7 @@ Plecs {
             Component {
               Type          Sum
               Name          "e_P"
-              Show          on
+              Show          off
               Position      [780, 155]
               Direction     up
               Flipped       off
@@ -2761,7 +2740,7 @@ Plecs {
             Component {
               Type          Sum
               Name          "e_Q"
-              Show          on
+              Show          off
               Position      [780, 315]
               Direction     up
               Flipped       off
@@ -3037,7 +3016,7 @@ Plecs {
               SrcComponent  "Components/Control/Continuous/Single-Phase PLL"
               Name          "PLL"
               Show          on
-              Position      [1130, 640]
+              Position      [575, 800]
               Direction     up
               Flipped       off
               LabelPosition south
@@ -3127,7 +3106,7 @@ Plecs {
               Type          Goto
               Name          "G_th"
               Show          off
-              Position      [1270, 570]
+              Position      [715, 760]
               Direction     right
               Flipped       off
               LabelPosition south
@@ -3162,7 +3141,7 @@ Plecs {
               Type          Goto
               Name          "G_Vpk"
               Show          off
-              Position      [1270, 640]
+              Position      [715, 800]
               Direction     right
               Flipped       off
               LabelPosition south
@@ -3197,7 +3176,7 @@ Plecs {
               Type          Goto
               Name          "G_w"
               Show          off
-              Position      [1270, 690]
+              Position      [715, 835]
               Direction     right
               Flipped       off
               LabelPosition south
@@ -3232,7 +3211,7 @@ Plecs {
               Type          Trigonometry
               Name          "sin"
               Show          on
-              Position      [1480, 200]
+              Position      [1305, 200]
               Direction     right
               Flipped       off
               LabelPosition south
@@ -3251,7 +3230,7 @@ Plecs {
               Type          Trigonometry
               Name          "cos"
               Show          on
-              Position      [1480, 280]
+              Position      [1305, 280]
               Direction     right
               Flipped       off
               LabelPosition south
@@ -3270,7 +3249,7 @@ Plecs {
               Type          Product
               Name          "Id sin(th)"
               Show          on
-              Position      [1580, 160]
+              Position      [1405, 160]
               Direction     up
               Flipped       off
               LabelPosition south
@@ -3299,7 +3278,7 @@ Plecs {
               Type          Product
               Name          "Iq cos(th)"
               Show          on
-              Position      [1580, 310]
+              Position      [1405, 310]
               Direction     up
               Flipped       off
               LabelPosition south
@@ -3328,7 +3307,7 @@ Plecs {
               Type          Sum
               Name          "i*"
               Show          on
-              Position      [1660, 235]
+              Position      [1485, 235]
               Direction     up
               Flipped       off
               LabelPosition south
@@ -3386,7 +3365,7 @@ Plecs {
               Type          Goto
               Name          "G_iref"
               Show          off
-              Position      [1727, 145]
+              Position      [1632, 145]
               Direction     right
               Flipped       off
               LabelPosition south
@@ -3656,7 +3635,7 @@ Plecs {
               Type          Scope
               Name          "Scope del control"
               Show          on
-              Position      [2015, 640]
+              Position      [2085, 640]
               Direction     up
               Flipped       off
               LabelPosition south
@@ -4176,7 +4155,6 @@ Plecs {
                   DstTerminal   2
                 }
                 Branch {
-                  Points        [130, 110]
                   DstComponent  "G_v_g"
                   DstTerminal   1
                 }
@@ -4195,7 +4173,7 @@ Plecs {
                     DstTerminal   1
                   }
                   Branch {
-                    Points        [130, 640]
+                    Points        [130, 800]
                     DstComponent  "PLL"
                     DstTerminal   1
                   }
@@ -4215,7 +4193,6 @@ Plecs {
               SrcTerminal   2
               Points        [250, 255]
               Branch {
-                Points        [250, 205]
                 DstComponent  "G_i_o"
                 DstTerminal   1
               }
@@ -4249,7 +4226,6 @@ Plecs {
                 DstTerminal   3
               }
               Branch {
-                Points        [310, 570]
                 DstComponent  "G_v_b"
                 DstTerminal   1
               }
@@ -4376,20 +4352,19 @@ Plecs {
               Type          Signal
               SrcComponent  "PLL"
               SrcTerminal   2
-              Points        [1200, 630; 1200, 600; 1230, 600]
+              Points        [645, 790; 645, 760; 690, 760]
               Branch {
-                Points        [1230, 570]
                 DstComponent  "G_th"
                 DstTerminal   1
               }
               Branch {
-                Points        [1400, 600; 1400, 280]
+                Points        [690, 720; 1245, 720; 1245, 280]
                 Branch {
                   DstComponent  "cos"
                   DstTerminal   1
                 }
                 Branch {
-                  Points        [1400, 200]
+                  Points        [1245, 200]
                   DstComponent  "sin"
                   DstTerminal   1
                 }
@@ -4406,7 +4381,7 @@ Plecs {
               Type          Signal
               SrcComponent  "PLL"
               SrcTerminal   4
-              Points        [1200, 650; 1200, 690]
+              Points        [645, 810; 645, 835]
               DstComponent  "G_w"
               DstTerminal   1
             }
@@ -4414,7 +4389,7 @@ Plecs {
               Type          Signal
               SrcComponent  "sin"
               SrcTerminal   2
-              Points        [1535, 200; 1535, 165]
+              Points        [1360, 200; 1360, 165]
               DstComponent  "Id sin(th)"
               DstTerminal   3
             }
@@ -4422,7 +4397,7 @@ Plecs {
               Type          Signal
               SrcComponent  "cos"
               SrcTerminal   2
-              Points        [1535, 280; 1535, 305]
+              Points        [1360, 280; 1360, 305]
               DstComponent  "Iq cos(th)"
               DstTerminal   2
             }
@@ -4430,7 +4405,7 @@ Plecs {
               Type          Signal
               SrcComponent  "Id sin(th)"
               SrcTerminal   1
-              Points        [1620, 160; 1620, 230]
+              Points        [1445, 160; 1445, 230]
               DstComponent  "i*"
               DstTerminal   2
             }
@@ -4438,7 +4413,7 @@ Plecs {
               Type          Signal
               SrcComponent  "Iq cos(th)"
               SrcTerminal   1
-              Points        [1620, 310; 1620, 240]
+              Points        [1445, 310; 1445, 240]
               DstComponent  "i*"
               DstTerminal   3
             }
@@ -4446,13 +4421,13 @@ Plecs {
               Type          Signal
               SrcComponent  "i*"
               SrcTerminal   1
-              Points        [1695, 235]
+              Points        [1610, 235]
               Branch {
                 DstComponent  "e_i"
                 DstTerminal   2
               }
               Branch {
-                Points        [1695, 145]
+                Points        [1610, 145]
                 DstComponent  "G_iref"
                 DstTerminal   1
               }
@@ -4627,43 +4602,29 @@ Plecs {
               Position      [2060, 83]
             }
             Annotation {
-              Name          "<html><body><p><span style=\" font-size:10pt; font-weight:600; color:#6A"
-"1B9A;\">1 &middot; APF</span></p></body></html>"
+              Name          "<html><body>\n<p><span style=\" font-size:10pt; font-weight:600; color:#"
+"6a1b9a;\"> APF</span></p></body></html>"
               Position      [220, 475]
             }
             Annotation {
-              Name          "<html><body><p><span style=\" font-size:10pt; font-weight:600; color:#E7"
-"7500;\">2 &middot; Potencias P y Q</span></p></body></html>"
+              Name          "<html><body>\n<p><span style=\" font-size:10pt; font-weight:600; color:#"
+"8b4513;\">Potencias P y Q</span></p></body></html>"
               Position      [510, 95]
             }
             Annotation {
-              Name          "<html><body><p><span style=\" font-size:10pt; font-weight:600; color:#2E"
-"7D32;\">3 &middot; PI de potencia</span></p></body></html>"
-              Position      [890, 95]
+              Name          "<html><body>\n<p><span style=\" font-size:10pt; font-weight:600; color:#"
+"2e7d32;\"> PI de potencia</span></p></body></html>"
+              Position      [815, 90]
             }
             Annotation {
-              Name          "<html><body><p><span style=\" font-size:10pt; font-weight:600; color:#1F"
-"5FAF;\">4 &middot; PLL monof&aacute;sico</span></p></body></html>"
-              Position      [1130, 590]
+              Name          "<html><body>\n<p><span style=\" font-size:10pt; font-weight:600; color:#"
+"00838f;\"> Referencia de corriente</span></p></body></html>"
+              Position      [1380, 90]
             }
             Annotation {
-              Name          "<html><body><p><span style=\" font-size:10pt; font-weight:600; color:#00"
-"838F;\">5 &middot; Referencia de corriente</span></p></body></html>"
-              Position      [1510, 95]
-            }
-            Annotation {
-              Name          "<html><body><p><span style=\" font-size:10pt; font-weight:600; color:#C6"
-"2828;\">6 &middot; Control resonante</span></p></body></html>"
+              Name          "<html><body>\n<p><span style=\" font-size:10pt; font-weight:600; color:#"
+"c62828;\"> Control resonante</span></p></body></html>"
               Position      [1905, 180]
-            }
-            Annotation {
-              Name          "<html><body><p><span style=\" font-size:10pt; font-weight:600; color:#37"
-"474F;\">Control del IC: de P*, Q*, v_g e i_ac a v_inv*</span></p><p><spa"
-"n style=\" font-size:8pt; color:#37474F;\">Se lee de izquierda a derecha"
-": arriba, la potencia fija la amplitud de la corriente; abajo, el PLL fi"
-"ja su &aacute;ngulo; a la derecha, el resonante la impone.</span></p></b"
-"ody></html>"
-              Position      [1000, 25]
             }
             RectangleAnnotation {
               Position      [515, 230]
@@ -4688,7 +4649,7 @@ Plecs {
               BrushAlpha    0
             }
             RectangleAnnotation {
-              Position      [1530, 230]
+              Position      [1375, 225]
               Width         320
               Height        310
               CornerRadius  3
@@ -4699,41 +4660,15 @@ Plecs {
               BrushAlpha    0
             }
             RectangleAnnotation {
-              Position      [1920, 235]
-              Width         430
-              Height        150
+              Position      [1910, 255]
+              Width         450
+              Height        190
               CornerRadius  3
               Thickness     2
               PenColor      4278190080
               PenAlpha      1
               BrushColor    0
               BrushAlpha    0
-            }
-            Annotation {
-              Name          "<html><body><p><span style=\" font-size:8pt; color:#37474F;\">APF(s) = ("
-"&omega;<sub>e</sub> &minus; s)/(s + &omega;<sub>e</sub>)</span></p></bod"
-"y></html>"
-              Position      [220, 568]
-            }
-            Annotation {
-              Name          "<html><body><p><span style=\" font-size:8pt; color:#37474F;\">LPF(s) = &"
-"omega;<sub>c</sub>/(s + &omega;<sub>c</sub>), &omega;<sub>c</sub> = 2&pi"
-";&middot;5</span></p></body></html>"
-              Position      [530, 226]
-            }
-            Annotation {
-              Name          "<html><body><p><span style=\" font-size:8pt; color:#37474F;\">Notch(s) ="
-" (s&sup2; + &omega;<sub>N</sub>&sup2;)/(s&sup2; + N<sub>1</sub>s + &omeg"
-"a;<sub>N</sub>&sup2;), &omega;<sub>N</sub> = N<sub>1</sub> = 2&pi;&middo"
-"t;100</span></p></body></html>"
-              Position      [530, 244]
-            }
-            Annotation {
-              Name          "<html><body><p><span style=\" font-size:8pt; color:#37474F;\">G(z) = k<s"
-"ub>R</sub>(z&sup2; &minus; 2r<sub>R</sub>c<sub>e</sub>z + r<sub>R</sub>&"
-"sup2;)/(z&sup2; &minus; 2c<sub>e</sub>z + 1), c<sub>e</sub> = cos(&omega"
-";<sub>e</sub>T<sub>s</sub>)</span></p></body></html>"
-              Position      [1848, 298]
             }
           }
         }
@@ -5506,12 +5441,6 @@ Plecs {
           SrcTerminal   1
           DstComponent  "Scope IC + MR"
           DstTerminal   2
-        }
-        Annotation {
-          Name          "<html><body><p><span style=\" font-size:8pt; color:#37474F;\">med = [P_I"
-"C, Q_IC, V_dc, P_DC] &middot; P, Q &gt; 0: el IC entrega a la fase &midd"
-"ot; P_DC &gt; 0: la Micro-red entrega al IC</span></p></body></html>"
-          Position      [400, 540]
         }
       }
     }
