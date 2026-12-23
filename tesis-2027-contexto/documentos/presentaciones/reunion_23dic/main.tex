@@ -1,0 +1,419 @@
+% =====================================================================
+%  Reunión de tesis, miércoles 23 de diciembre de 2026
+%  El IC fase-neutro: lado AC, lado DC y su control de potencia
+%  Felipe Gajardo Ávalos · Magíster en Ciencias de la Ingeniería, USACH
+%
+%  Base gráfica: láminas del 16-dic. Archivo principal: main.tex
+%  Compilar con pdfLaTeX o XeLaTeX (Overleaf lo hace solo).
+%
+%  Lámina 14: si subes a fig/ una captura de PLECS llamada
+%  sim-control-ic.png, reemplaza sola al gráfico de resultados.
+% =====================================================================
+\PassOptionsToPackage{table}{xcolor}
+\documentclass[aspectratio=169,10pt,t]{beamer}
+
+\usefonttheme{professionalfonts}
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[utf8]{inputenc}
+  \usepackage[T1]{fontenc}
+  \usepackage{lmodern}
+  \usepackage[spanish,es-noshorthands,es-nodecimaldot]{babel}
+\else
+  \usepackage{fontspec}
+  \usepackage{polyglossia}
+  \setmainlanguage{spanish}
+\fi
+\usepackage{amsmath,amssymb,bm}
+\usepackage{exscale}
+\usepackage{graphicx}
+\usepackage{array}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc,fit,backgrounds,shapes.misc,decorations.pathreplacing,shadows}
+\graphicspath{{fig/}}
+\hyphenpenalty=10000\exhyphenpenalty=10000
+
+\input{comun/estilo.tex}
+
+% --------------------- Etapa del hilo ---------------------------------
+\def\etapaact{0}
+\newcommand{\etapa}[1]{\gdef\etapaact{#1}}
+
+\setbeamercolor{normal text}{fg=black}
+\setbeamercolor{structure}{fg=usachT}
+\setbeamercolor{frametitle}{fg=usachT}
+\setbeamertemplate{navigation symbols}{}
+\setbeamerfont{frametitle}{size=\Large}
+\setbeamersize{text margin left=2.75cm,text margin right=0.55cm}
+\usebackgroundtemplate{\includegraphics[width=\paperwidth,height=\paperheight]{fondo_usach_contenido.png}}
+\setbeamertemplate{headline}{%
+  \begin{tikzpicture}[remember picture,overlay]
+    \node[fill=usachT!55,text=white,rounded corners=1.5pt,font=\tiny,inner sep=2pt,anchor=north east]
+      at ([xshift=-0.22cm,yshift=-0.16cm]current page.north east) {\insertframenumber/\inserttotalframenumber};
+    \ifnum\etapaact>0
+      \foreach \i/\etq in {1/El ensayo,2/Lado AC y DC,3/Control,4/Ganancias,5/Resultados,6/Próximos pasos}{%
+        \ifnum\i=\etapaact \def\fc{usachT}\def\tc{white}\else \def\fc{gray!12}\def\tc{gray!75}\fi
+        \node[fill=\fc,text=\tc,font=\fontsize{5.8}{6.5}\selectfont\bfseries,rounded corners=1.5pt,
+              inner sep=2pt,minimum width=1.72cm,anchor=south west]
+          at ([xshift={2.75cm+(\i-1)*1.84cm},yshift=0.16cm]current page.south west) {\i\;\etq};}
+    \fi
+  \end{tikzpicture}}
+\setbeamertemplate{frametitle}{\vskip0.36cm\usebeamerfont{frametitle}\usebeamercolor[fg]{frametitle}\insertframetitle\par\vskip0.04cm}
+\setbeamertemplate{footline}{\vbox to 0.62cm{}}
+
+% Idea clave al pie de cada lámina (una sola línea; la explicación es oral)
+\newcommand{\idea}[1]{\par\vfill\begin{tikzpicture}\node[fill=usachT!9,draw=usachT!45,line width=.6pt,rounded corners=2pt,text width=12.05cm,inner sep=5pt,font=\small,align=left]{#1};\end{tikzpicture}\par\vspace{0.12cm}}
+% Etiqueta corta (pregunta / respuesta)
+\newcommand{\etiq}[3]{\tikz\node[draw=#1,line width=.9pt,fill=#1!5,rounded corners=3pt,text width=3.75cm,inner sep=4pt,font=\footnotesize,align=left,minimum height=1.2cm,drop shadow={opacity=0.15,shadow xshift=0.6pt,shadow yshift=-0.8pt}]{{\bfseries\color{#1}#2}\\[2pt]#3};}
+% Lámina separadora de sección
+\newcommand{\separador}[3]{\begin{frame}\vfill\centering
+  {\color{grisM}\large #1}\\[8pt]{\Huge\bfseries\color{#2}#3}\vfill\end{frame}}
+% Captura de PLECS: si el archivo está en fig/ se muestra; si no, un recuadro
+\newcommand{\captura}[2]{%
+  \IfFileExists{fig/#1}%
+    {\includegraphics[width=5.95cm,height=4.0cm,keepaspectratio]{#1}}%
+    {\tikz\node[draw=grisM,dashed,line width=.8pt,minimum width=5.95cm,minimum height=4.0cm,align=center,font=\scriptsize,text=grisM]{captura de PLECS\\[2pt] subir a \texttt{fig/}\,\texttt{#1}};}\\[1pt]
+  {\footnotesize\color{grisM}#2}}
+
+
+% Caja con título: \caja{color}{ancho}{título}{texto}
+\newcommand{\caja}[4]{\tikz\node[draw=#1,line width=.9pt,fill=#1!5,rounded corners=3pt,text width=#2,inner sep=5pt,font=\footnotesize,align=left]{{\bfseries\color{#1}#3}\\[3pt]#4};}
+\newcommand{\vinv}{v_{\mathrm{inv}}}
+\newcommand{\Vdc}{V_{\mathrm{dc}}}
+\newcommand{\idc}{i_{\mathrm{dc}}}
+\newcommand{\iac}{i_{\mathrm{ac}}}
+\definecolor{moraA}{HTML}{6A1B9A}
+
+\begin{document}
+
+% ---------------------------------------------------------------------
+%  1 PORTADA
+% ---------------------------------------------------------------------
+\etapa{0}
+\begin{frame}
+  \vfill
+  \centering
+  {\small\color{grisM} Reunión de tesis \textperiodcentered{} miércoles 23 de diciembre de 2026}\\[12pt]
+  {\LARGE\bfseries\color{usachT} El IC fase-neutro por dentro:\\[4pt] lado AC, lado DC y control de potencia}\\[8pt]
+  {\normalsize\color{grisM} cómo funciona \textperiodcentered{} de dónde salen sus ganancias \textperiodcentered{} qué muestra la simulación}\\[14pt]
+  {\small Felipe Gajardo Ávalos\\[2pt]
+  Profesor guía: Dr.~Enrique Espina González\\[2pt]
+  Magíster en Ciencias de la Ingeniería \textperiodcentered{} USACH}
+  \vfill
+\end{frame}
+
+% ---------------------------------------------------------------------
+%  2 QUE CAMBIO
+% ---------------------------------------------------------------------
+\etapa{1}
+\begin{frame}{Qué cambió desde el 16-dic}
+  \vspace{0.35cm}
+  \centering
+  \caja{azulP}{3.55cm}{Control del IC}{\textbf{Antes:} $P$ en lazo abierto\\ ($i^*=2P^*\sin\theta/\hat V$), $Q=0$\\[5pt] \textbf{Hoy:} $P$ y $Q$ medidas y en lazo cerrado, con límites de corriente}\hfill
+  \caja{usachT}{3.55cm}{Modelo en PLECS}{\textbf{Antes:} varios subsistemas\\ \phantom{x}\\[5pt] \textbf{Hoy:} un solo subsistema, cableado, con la ecuación escrita en cada bloque}\hfill
+  \caja{verdeL}{3.55cm}{Ganancias}{\textbf{Antes:} control PR a 50 Hz\\ \phantom{x}\\[5pt] \textbf{Hoy:} cada ganancia sale de una ecuación de diseño}
+  \idea{Hoy explico el IC completo: qué hay en cada lado del puente, cómo se controla y por qué cada ganancia vale lo que vale.}
+\end{frame}
+
+% ---------------------------------------------------------------------
+%  3 EL ENSAYO
+% ---------------------------------------------------------------------
+\etapa{1}
+\begin{frame}{El ensayo: un IC entre la fase $a$ y el neutro}
+  \vspace{0.1cm}
+  \centering
+  \resizebox{12.2cm}{!}{%
+  \begin{tikzpicture}[x=1cm,y=1cm,
+      ln/.style={line width=1.4pt},
+      zb/.style={draw=grisM,fill=white,line width=.8pt,minimum width=0.9cm,minimum height=0.26cm,inner sep=0pt},
+      ld/.style={draw=grisM,fill=white,line width=.8pt,minimum width=0.28cm,minimum height=0.6cm,inner sep=0pt}]
+    \draw[line width=1pt] (0.55,2.3) circle (0.42);
+    \draw[line width=1pt] (1.0,2.3) circle (0.42);
+    \node[font=\scriptsize,text=grisM,align=center] at (0.78,0.75) {S/E\\ estrella\\ a tierra};
+    \draw[line width=2pt] (1.45,1.25) -- (1.45,3.35);
+    \draw[ln,usachT]        (1.45,3.2) -- (14.3,3.2) node[right,font=\small] {$a$};
+    \draw[ln,azulP!70]      (1.45,2.6) -- (14.3,2.6) node[right,font=\small,text=azulP] {$b$};
+    \draw[ln,gray!55]       (1.45,2.0) -- (14.3,2.0) node[right,font=\small,text=grisM] {$c$};
+    \draw[ln,gray!55,dashed](1.45,1.4) -- (14.3,1.4) node[right,font=\small,text=grisM] {$n$};
+    \foreach \y in {3.2,2.6,2.0,1.4}{\draw[grisM,line width=.9pt] (2.25,\y) circle (0.12);}
+    \node[font=\scriptsize,text=grisM,anchor=north] at (2.25,1.25) {medición};
+    \foreach \y in {3.2,2.6,2.0,1.4}{\node[zb] at (4.2,\y) {}; \node[zb] at (7.6,\y) {};}
+    \node[font=\scriptsize,text=grisM] at (4.2,3.6) {tramo 1: $R,\,L$};
+    \node[font=\scriptsize,text=grisM] at (7.6,3.6) {tramo 2: $R,\,L$};
+    \node[font=\scriptsize,text=grisM,anchor=north] at (4.2,1.2) {0,1 km};
+    \node[font=\scriptsize,text=grisM,anchor=north] at (7.6,1.2) {0,1 km};
+    \foreach \x/\y/\c/\p in {11.3/3.2/usachT/3\,kW,12.4/2.6/azulP/1{,}5\,kW,13.5/2.0/grisM/0{,}8\,kW}{
+      \fill[fill=\c] (\x,\y) circle (1.8pt);
+      \draw[line width=.8pt,draw=\c] (\x,\y) -- (\x,1.95);
+      \node[ld,draw=\c] at (\x,1.75) {};
+      \draw[line width=.8pt,draw=\c] (\x,1.55) -- (\x,1.4); \fill[grisM] (\x,1.4) circle (1.8pt);
+      \node[font=\scriptsize,text=\c,anchor=north] at (\x,1.2) {\p};}
+    \node[font=\scriptsize,text=grisM,anchor=north] at (12.4,0.8) {cargas no gestionadas};
+    \node[draw=azulP,line width=1pt,fill=azulP!6,rounded corners=2pt,minimum width=1.9cm,minimum height=0.85cm,font=\scriptsize,align=center] (ic) at (9.9,4.5) {\textbf{IC}\\ sigue $P^*$ y $Q^*$};
+    \node[draw=usachT,line width=1pt,fill=usachT!6,rounded corners=2pt,text width=2.5cm,minimum height=0.85cm,font=\scriptsize,align=center] (mr) at (6.3,4.5) {\textbf{Micro-red}\\ (Thévenin: $V_{th}$, $R_{th}$, $C_{bus}$)};
+    \draw[usachT,line width=1.8pt] (mr.east) -- node[above,font=\scriptsize]{DC} (ic.west);
+    \draw[usachT,line width=1pt] (9.6,4.07) -- (9.6,3.2); \fill[usachT] (9.6,3.2) circle (2pt);
+    \draw[gray!65,line width=1pt,dashed] (10.2,4.07) -- (10.2,1.4); \fill[grisM] (10.2,1.4) circle (2pt);
+    \draw[-{Latex[length=2mm]},verdeL,line width=1.1pt] (11.0,4.5) -- (12.6,4.5);
+    \node[font=\scriptsize,text=verdeL,anchor=west] at (12.7,4.5) {$\Pic{1}>0$: entrega};
+  \end{tikzpicture}}
+  \idea{Consigna: $P^*=0 \to 1{,}85 \to -3 \to 5$ kW, y $Q^*=2$ kvar desde los 1,7 s. Positivo: el IC entrega a la fase.}
+\end{frame}
+
+% ---------------------------------------------------------------------
+%  4 IC: AC Y DC
+% ---------------------------------------------------------------------
+\etapa{2}
+\begin{frame}{El IC son dos circuitos unidos por la potencia}
+  \vspace{0.1cm}
+  \centering
+  \includegraphics[width=12.5cm]{acdc.png}
+  \idea{Hacia la red es una fuente de \textbf{tensión} que yo controlo; hacia la Micro-red, una fuente de \textbf{corriente} que resulta del balance.}
+\end{frame}
+
+% ---------------------------------------------------------------------
+%  5 LADO AC
+% ---------------------------------------------------------------------
+\etapa{2}
+\begin{frame}{Lado AC: la diferencia de tensión mueve la corriente}
+  \vspace{0.3cm}
+  \centering
+  \caja{azulP}{12.0cm}{Ecuación del filtro}{{\normalsize $\vinv = v_g + R_f\,i_o + L_f\,\dfrac{d i_o}{dt}$ \qquad $i_o=-\iac$ \ {\color{grisM}(positiva: el IC entrega)}}}\\[7pt]
+  \caja{azulP}{5.65cm}{Qué representa cada elemento}{fuente $\vinv^*$: el puente H promediado\\ $L_f=4$ mH, $R_f=0{,}1\ \Omega$: el filtro\\ amperímetro: mide $\iac$ entrando al IC\\ voltímetro: mide $v_g$, fase--neutro}\hfill
+  \caja{usachO}{5.65cm}{Con 5 kW}{red: $\hat V=313$ V \textperiodcentered{} puente: 319 V\\ $\vinv$ va $\approx 7^\circ$ adelantada\\ caída en el filtro $\approx 40$ V\\ $\to$ 32 A de amplitud, en fase con $v_g$}
+  \idea{Sin $L_f$, dos fuentes de tensión quedarían en paralelo: cualquier diferencia daría una corriente enorme.}
+\end{frame}
+
+% ---------------------------------------------------------------------
+%  6 LADO DC
+% ---------------------------------------------------------------------
+\etapa{2}
+\begin{frame}{Lado DC: el bus se entera por el balance de potencia}
+  \vspace{0.3cm}
+  \centering
+  \caja{moraA}{12.0cm}{Balance del puente, sin pérdidas}{{\normalsize $\Vdc\,\idc=\vinv\,\iac \quad\Longrightarrow\quad \idc=\dfrac{\vinv\,\iac}{\Vdc}$} \qquad {\color{grisM}el IC entrega $\Rightarrow \idc<0$: saca corriente del bus}}\\[7pt]
+  \caja{usachT}{5.65cm}{La Micro-red, vista desde el IC}{Thévenin: $V_{th}=400$ V, $R_{th}=0{,}8\ \Omega$\\ $R_{th}$ es el droop de la batería:\\ 10 V de caída a 12,5 A\\ $C_{bus}=4{,}7$ mF}\hfill
+  \caja{verdeL}{5.65cm}{En régimen: $\Vdc=V_{th}-R_{th}I_{\mathrm{MR}}$}{entrega 5 kW $\to$ 389,6 V\\ entrega 1,85 kW $\to$ 396,2 V\\ reposo $\to$ 400,0 V\\ importa 3 kW $\to$ 405,9 V}
+  \idea{El IC no controla $\Vdc$: lo sostiene la batería. El control del IC no usa ninguna medición del lado DC.}
+\end{frame}
+
+% ---------------------------------------------------------------------
+%  7 PULSACION
+% ---------------------------------------------------------------------
+\etapa{2}
+\begin{frame}{La potencia monofásica pulsa a 100 Hz, y el bus lo siente}
+  \vspace{0.05cm}
+  \centering
+  \begin{minipage}[c]{8.3cm}\includegraphics[width=8.2cm]{ondas.png}\end{minipage}\hfill
+  \begin{minipage}[c]{4.2cm}
+  \caja{moraA}{3.7cm}{Entregando 5 kW}{$p(t)$ va de 0 a 10 kW;\\ su promedio es $P$\\[4pt] la Micro-red entrega casi el promedio\\[4pt] $C_{bus}$ pone y saca el resto: $\Vdc$ oscila 8 V (2\,\%)}
+  \end{minipage}
+  \idea{Es propio de lo monofásico. Por eso la medición de $P$ necesita un filtro Notch justo en 100 Hz.}
+\end{frame}
+
+% ---------------------------------------------------------------------
+%  8 MAPA
+% ---------------------------------------------------------------------
+\etapa{3}
+\begin{frame}{El control completo, en un solo subsistema}
+  \vspace{0.25cm}
+  \centering
+  \includegraphics[width=12.6cm]{mapa.png}
+  \idea{Arriba, la potencia fija la \textbf{amplitud}; abajo, el PLL fija el \textbf{ángulo}; a la derecha, el resonante \textbf{impone} la corriente.}
+\end{frame}
+
+% ---------------------------------------------------------------------
+%  9 ZONAS 1-3
+% ---------------------------------------------------------------------
+\etapa{3}
+\begin{frame}{Zonas 1 a 3: medir la potencia y corregirla}
+  \vspace{0.0cm}
+  \centering
+  \includegraphics[height=3.75cm]{z23.png}\\[3pt]
+  \caja{moraA}{3.55cm}{1 \textperiodcentered{} APF}{$\dfrac{\omega_e-s}{s+\omega_e}$ : atrasa $90^\circ$\\[3pt] crea $v_\beta$ para medir $Q$}\hfill
+  \caja{usachO}{3.55cm}{2 \textperiodcentered{} LPF y Notch}{$\dfrac{\omega_c}{s+\omega_c}$ \ \ $\dfrac{s^2+\omega_N^2}{s^2+N_1s+\omega_N^2}$\\[3pt] 5 Hz \textperiodcentered{} cero en 100 Hz}\hfill
+  \caja{verdeL}{3.55cm}{3 \textperiodcentered{} PI}{$P^*-P \to I_d$ (máx. 34,7 A)\\[3pt] $Q^*-Q \to I_q$ (máx. 16,8 A)}
+\end{frame}
+
+% ---------------------------------------------------------------------
+%  10 ZONAS 4-6
+% ---------------------------------------------------------------------
+\etapa{3}
+\begin{frame}{Zonas 4 a 6: sincronizar e imponer la corriente}
+  \vspace{0.0cm}
+  \centering
+  \includegraphics[height=3.95cm]{z56.png}\\[3pt]
+  \caja{azulP}{3.55cm}{4 \textperiodcentered{} PLL}{bloque de PLECS (SOGI)\\[3pt] entrega $\theta$, con $v_g=\hat V\sin\theta$}\hfill
+  \caja{usachT}{3.55cm}{5 \textperiodcentered{} Referencia}{$i^*=I_d\sin\theta-I_q\cos\theta$\\[3pt] en fase: $P$; a $90^\circ$: $Q$}\hfill
+  \caja{usachR}{3.55cm}{6 \textperiodcentered{} Resonante}{ganancia infinita en 50 Hz\\[3pt] más $v_g$ prealimentada; $|\vinv^*|\le 380$ V}
+\end{frame}
+
+% ---------------------------------------------------------------------
+%  11 RESONANTE
+% ---------------------------------------------------------------------
+\etapa{3}
+\begin{frame}{Por qué un resonante y no un PI para la corriente}
+  \vspace{0.35cm}
+  \centering
+  \caja{usachR}{12.0cm}{Controlador resonante, discreto a $T_s=1/15\,000$ s}{{\normalsize $G(z)=k_R\,\dfrac{z^2-2\,r_R\,c_e\,z+r_R^2}{z^2-2\,c_e\,z+1}$ \qquad $c_e=\cos(\omega_e T_s)$, \ $r_R=0{,}996$}}\\[8pt]
+  \caja{grisM}{5.65cm}{Un PI}{ganancia infinita en 0 Hz\\[2pt] sigue sin error una referencia \textbf{constante}\\[2pt] a 50 Hz dejaría error de amplitud y fase}\hfill
+  \caja{usachR}{5.65cm}{El resonante}{ganancia infinita en 50 Hz\\[2pt] sigue sin error una \textbf{sinusoide} de 50 Hz\\[2pt] polos sobre el círculo; los ceros dan estabilidad}
+  \idea{Por eso hay PI donde la señal es constante ($P$, $Q$, error de ángulo) y resonante donde es una sinusoide ($i_o$).}
+\end{frame}
+
+% ---------------------------------------------------------------------
+%  12 GANANCIAS
+% ---------------------------------------------------------------------
+\etapa{4}
+\begin{frame}{De dónde sale cada ganancia}
+  \vspace{0.3cm}
+  \centering
+  {\footnotesize
+  \renewcommand{\arraystretch}{1.75}\setlength{\tabcolsep}{4pt}%
+  \begin{tabular}{@{}>{\raggedright}p{2.2cm}>{\raggedright}p{2.75cm}>{\raggedright}p{3.7cm}>{\raggedright\arraybackslash}p{3.0cm}@{}}
+    \textcolor{usachTd}{\textbf{Controlador}} & \textcolor{usachTd}{\textbf{Qué viene después}} & \textcolor{usachTd}{\textbf{Diseño}} & \textcolor{usachTd}{\textbf{Se lee así}}\tabularnewline\hline
+    \textcolor{verdeL}{\textbf{PI de $P$ y $Q$}} & $P=\tfrac{\hat V}{2}I_d$, y el LPF & $K_p=2/\hat V=0{,}00643$ A/W\newline $K_i=K_p\,\omega_c=0{,}202$ & faltan 1000 W:\newline pido 6,4 A más\tabularnewline
+    \textcolor{azulP}{\textbf{PLL}} & $\theta=\int\omega\,dt$ & $K_p=9{,}2/t_s=153$ s$^{-1}$\newline $K_i=K_p^2/2=11\,756$ s$^{-2}$ & 0,1 rad atrás:\newline acelero 15 rad/s\tabularnewline
+    \textcolor{usachR}{\textbf{Resonante}} & $i=\dfrac{v}{L_f\,s}$ & $k_R=L_f\cdot2\pi\cdot800$\newline $\phantom{k_R}=20{,}1$ V/A & falta 1 A:\newline pongo 20 V más\tabularnewline
+  \end{tabular}}
+  \idea{$K_i=K_p\,\omega_c$ cancela el polo del LPF: queda $L(s)=\omega_c/s$, primer orden y sin sobrepaso en la potencia medida.}
+\end{frame}
+
+% ---------------------------------------------------------------------
+%  13 EFECTO DE KP
+% ---------------------------------------------------------------------
+\etapa{4}
+\begin{frame}{Qué pasa si cambio $K_p$ en el PI de potencia}
+  \vspace{0.2cm}
+  \centering
+  \includegraphics[width=12.4cm]{kp.png}
+  \idea{Con el doble, la potencia real se pasa 50\,\%; con la mitad, parte corta y la integral se pasa después. Con $2/\hat V$: 4\,\%.}
+\end{frame}
+
+% ---------------------------------------------------------------------
+%  14 RESULTADOS (la cabecera del archivo explica como poner tu captura de PLECS)
+% ---------------------------------------------------------------------
+\etapa{5}
+\begin{frame}{La simulación: el IC sigue sus dos consignas}
+  \vspace{0.1cm}
+  \centering
+  \IfFileExists{fig/sim-control-ic.png}%
+    {\includegraphics[width=12.4cm,height=5.15cm,keepaspectratio]{sim-control-ic.png}}%
+    {\includegraphics[width=12.4cm,height=4.95cm,keepaspectratio]{res_lam.png}\\ {\scriptsize\color{grisM}Curvas calculadas fuera de PLECS, con los mismos bloques, conexiones y parámetros del modelo.}}
+  \idea{$P$ y $Q$ llegan a su consigna en $\approx$ 120--140 ms, sin error. Al pedir $Q$, $P$ se mueve como máximo 110 W (2\,\%).}
+\end{frame}
+
+% ---------------------------------------------------------------------
+%  15 NEUTRO
+% ---------------------------------------------------------------------
+\etapa{5}
+\begin{frame}{Un IC bien mandado reduce la corriente del neutro}
+  \vspace{0.3cm}
+  \centering
+  {\small
+  \renewcommand{\arraystretch}{1.45}\setlength{\tabcolsep}{7pt}%
+  \begin{tabular}{@{}lccccc@{}}
+    \textcolor{usachTd}{\textbf{Tramo}} & \textcolor{usachTd}{$P^*$ [W]} & \textcolor{usachTd}{$I_d$ [A]} & \textcolor{usachTd}{$\Vdc$ [V]} & \textcolor{usachTd}{$P_a$ en la S/E [W]} & \textcolor{usachTd}{$I_n$ [A]}\\\hline
+    0 -- 0,4 s & 0 & 0 & 400,0 & 2980 & 8,74\\
+    \textbf{0,4 -- 0,9 s} & \textbf{1850} & \textbf{11,9} & \textbf{396,2} & \textbf{1142} & \textcolor{verdeL}{\textbf{2,74}}\\
+    0,9 -- 1,4 s & $-3000$ & $-19{,}6$ & 405,9 & 6001 & \textcolor{usachR}{22,2}\\
+    1,4 -- 1,7 s & 5000 & 31,9 & 389,6 & $-1948$ & 14,3\\
+  \end{tabular}}\\[8pt]
+  \caja{verdeL}{5.65cm}{Con 1850 W: baja 69\,\%}{la fase $a$ queda en el promedio de las tres}\hfill
+  \caja{usachR}{5.65cm}{Con una mala consigna: empeora}{importar 3 kW sube $I_n$ a 22 A}
+  \idea{No llega a cero porque $b$ y $c$ siguen distintas. Elegir bien $P^*$ es justamente la tarea del lazo rápido.}
+\end{frame}
+
+% ---------------------------------------------------------------------
+%  16 REFERENCIA Y ADAPTACION
+% ---------------------------------------------------------------------
+\etapa{5}
+\begin{frame}{Qué tomé de la tesis de referencia y qué adapté}
+  \vspace{0.3cm}
+  \centering
+  \caja{azulP}{5.65cm}{Igual que en la referencia}{medición de $P$ y $Q$: APF, LPF de 5 Hz y Notch de 100 Hz (ec.~23--29)\\[3pt] ley del controlador resonante (ec.~13)\\[3pt] cada fase por separado, sin transformaciones}\hfill
+  \caja{usachO}{5.65cm}{Lo que adapté}{el IC \textbf{sigue} a la red; allá los inversores la \textbf{forman}\\[3pt] el resonante controla corriente, no tensión\\[3pt] PI de $P$ y $Q$ en lugar de curvas de droop\\[3pt] PLL de librería (SOGI) en lugar de APF}\\[8pt]
+  {\footnotesize\color{grisM}Referencia: \textit{Control droop por fase aplicado a micro-redes de 4 hilos}, U.~de Chile, 2017.}
+  \idea{La red ya impone tensión y frecuencia: el IC solo decide cuánta corriente entrega y con qué fase.}
+\end{frame}
+
+% ---------------------------------------------------------------------
+%  17 LAZO RAPIDO
+% ---------------------------------------------------------------------
+\etapa{6}
+\begin{frame}{Dónde se conecta con el lazo rápido}
+  \vspace{-0.1cm}
+  \centering
+  \resizebox{!}{5.55cm}{\input{comun/diag_niveles.tex}}
+  \idea{Hoy $P^*$ es una tabla de tiempos. En la tesis será $\Pref{k}$, la salida del lazo rápido, más lento que este control.}
+\end{frame}
+
+% ---------------------------------------------------------------------
+%  18 DECISIONES
+% ---------------------------------------------------------------------
+\etapa{6}
+\begin{frame}{Lo que necesito validar hoy}
+  \vspace{0.15cm}
+  \centering
+  \begin{tikzpicture}[x=1cm,y=1cm,
+      dq/.style={draw=#1,line width=1pt,fill=#1!4,rounded corners=3pt,text width=5.45cm,minimum height=1.35cm,align=left,inner sep=5pt,font=\footnotesize,anchor=north west},
+      nm/.style={circle,fill=#1,text=white,font=\footnotesize\bfseries,minimum size=0.55cm,inner sep=0pt}]
+    \node[dq=azulP] (d1) at (0,0)       {\textbf{Esquema del IC}\\ ¿queda este control como primario de todos los IC?};
+    \node[dq=azulP] (d2) at (6.3,0)     {\textbf{Potencia reactiva}\\ ¿se usa $Q$ en la tesis, o queda en $Q^*=0$?};
+    \node[dq=verdeL] (d3) at (0,-1.65)  {\textbf{Modelo promedio}\\ ¿basta para los lazos, o hace falta un caso conmutado?};
+    \node[dq=verdeL] (d4) at (6.3,-1.65) {\textbf{Micro-red como Thévenin}\\ ¿cuándo la reemplazo por el modelo completo?};
+    \node[dq=usachO] (d5) at (0,-3.3)   {\textbf{Implementación}\\ filtros y PLL están en tiempo continuo: ¿los discretizo ya?};
+    \node[dq=usachO] (d6) at (6.3,-3.3) {\textbf{Siguiente ensayo}\\ ¿un IC por fase con el lazo rápido cerrado?};
+    \foreach \n/\c in {1/azulP,2/azulP,3/verdeL,4/verdeL,5/usachO,6/usachO}{\node[nm=\c] at (d\n.north west) {\n};}
+  \end{tikzpicture}
+  \idea{Próximo paso: repetir este IC en las tres fases y cerrar el lazo rápido sobre $P^*$.}
+\end{frame}
+
+% ---------------------------------------------------------------------
+%  ANEXO
+% ---------------------------------------------------------------------
+\etapa{0}
+\begin{frame}
+  \vfill
+  \centering
+  {\Huge\color{usachT} Anexo}\\[10pt]
+  {\large\color{grisM} A. Diseño de los dos PI, paso a paso}\\[4pt]
+  {\large\color{grisM} B. Parámetros del modelo}
+  \vfill
+\end{frame}
+
+% ---------------------------------------------------------------------
+%  A DISEÑO
+% ---------------------------------------------------------------------
+\etapa{0}
+\begin{frame}{A \; Diseño de los dos PI, paso a paso}
+  \vspace{0.3cm}
+  \centering
+  \caja{verdeL}{5.75cm}{PI de potencia}{planta: $\dfrac{\hat V}{2}\cdot\dfrac{\omega_c}{s+\omega_c}$\\[5pt] PI: $K_p\,\dfrac{s+K_i/K_p}{s}$\\[5pt] elijo $K_i/K_p=\omega_c$: el cero cancela el polo\\[3pt] elijo $K_p=2/\hat V$: cancela la ganancia\\[5pt] queda $L(s)=\dfrac{\omega_c}{s}$, $\tau=1/\omega_c=32$ ms\\[3pt] la medida entra al $\pm2\,\%$ en $4\tau\approx127$ ms}\hfill
+  \caja{azulP}{5.75cm}{PI del PLL}{planta: $\dfrac{1}{s}$ (el error ya está normalizado)\\[5pt] lazo: $s^2+K_ps+K_i=s^2+2\zeta\omega_ns+\omega_n^2$\\[5pt] $t_s\approx\dfrac{4{,}6}{\zeta\omega_n}$ \ $\Rightarrow$ \ $K_p=2\zeta\omega_n=\dfrac{9{,}2}{t_s}$\\[5pt] $t_s=3$ ciclos $=0{,}06$ s: $K_p=153$\\[3pt] $\zeta=0{,}707$: $K_i=\dfrac{K_p^2}{4\zeta^2}=11\,756$\\[3pt] equivale a $\omega_n=108$ rad/s ($\approx17$ Hz)}
+\end{frame}
+
+% ---------------------------------------------------------------------
+%  B PARAMETROS
+% ---------------------------------------------------------------------
+\etapa{0}
+\begin{frame}{B \; Parámetros del modelo}
+  \vspace{0.2cm}
+  \centering
+  {\footnotesize
+  \renewcommand{\arraystretch}{1.3}\setlength{\tabcolsep}{6pt}%
+  \begin{tabular}{@{}lll@{}}
+    \textcolor{usachTd}{\textbf{Parámetro}} & \textcolor{usachTd}{\textbf{Valor}} & \textcolor{usachTd}{\textbf{Razón}}\\\hline
+    $T_s$ & $1/15\,000$ s & período de los PI y del resonante\\
+    $L_f$, $R_f$ & 4 mH, 0,1 $\Omega$ & filtro L hacia la fase\\
+    $V_{th}$, $R_{th}$, $C_{bus}$ & 400 V, 0,8 $\Omega$, 4,7 mF & Micro-red con droop de la batería\\
+    $S$, $I_{\max}$ & 6 kVA, 38,6 A & $\sqrt2\,S/220$\\
+    $I_{d,\max}$, $I_{q,\max}$ & 34,7 A, 16,8 A & 90\,\% para $P$; $\sqrt{I_{\max}^2-I_{d,\max}^2}$ para $Q$\\
+    $\omega_c$, $\omega_N$, $N_1$ & $2\pi\cdot5$, $2\pi\cdot100$, $2\pi\cdot100$ rad/s & LPF y Notch\\
+    $K_{bc}$ & 31,4 s$^{-1}$ & anti-windup: $K_i/K_p$\\
+    Líneas & 0,320 + j0,0785 $\Omega$/km, 0,2 km & Al 95 mm$^2$; neutro igual a la fase\\
+    Cargas $a$, $b$, $c$ & 3 / 1,5 / 0,8 kW & desbalance base\\
+  \end{tabular}}
+\end{frame}
+
+\end{document}

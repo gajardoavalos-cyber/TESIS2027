@@ -52,101 +52,97 @@ Plecs {
 "_f   = 0.10;               % resistencia del filtro [Ohm]\nVdc_min = 50;"
 "               % piso para dividir por V_dc en el balance de potencia [V"
 "]\n\n%% ---------- 3b. CONTROL DEL IC (un solo subsistema) -------------"
-"------\n%% Bloques nativos de PLECS, discretos a Ts; el PLL es el bloque"
-" de libreria, de tiempo continuo.\nw_e = 2*pi*f_g;                      "
-"% frecuencia nominal [rad/s]\n%% (1) APF, filtro pasa-todo: G(s) = -(s -"
-" w_e)/(s + w_e) -> ganancia 1 y -90 grados a 50 Hz\n%%     Tustin con pr"
-"ewarping en w_e: G(z) = (a z + 1)/(z + a)\nk_apf = w_e/tan(w_e*Ts/2);  a"
-"_apf = (w_e - k_apf)/(w_e + k_apf);\nnum_APF = [a_apf 1];  den_APF = [1 "
-"a_apf];\n%% (2) Potencias: pasa-bajos G(s) = w_c/(s + w_c) y Notch en 2 "
-"w_e\nw_c = 2*pi*5;                                    % corte del pasa-b"
-"ajos [rad/s] (tau = 32 ms)\na_lp = w_c*Ts/(2 + w_c*Ts);  b_lp = (2 - w_c"
-"*Ts)/(2 + w_c*Ts);\nnum_LPF = [a_lp a_lp];  den_LPF = [1 -b_lp];\nw_N = "
-"2*w_e;  z_N = 0.5;  N1 = 2*z_N*w_N;        % Notch en 100 Hz, N2 = w_N, "
-"k_N = 1\nk_n = w_N/tan(w_N*Ts/2);                         % prewarping: "
-"cero exacto en 100 Hz\nn0 = k_n^2 + w_N^2;  n1 = 2*w_N^2 - 2*k_n^2;\nd0n"
-" = k_n^2 + N1*k_n + w_N^2;  d2n = k_n^2 - N1*k_n + w_N^2;\nnum_N = [n0 n"
-"1 n0]/d0n;  den_N = [d0n n1 d2n]/d0n;\n%% (3) PI de potencia: P = V^ Id/"
-"2  ->  Kp = 2/V^ y cero del PI sobre el polo del pasa-bajos\nS_IC  = 600"
-"0;                                    % potencia aparente del IC [VA]\nI"
-"_max = sqrt(2)*S_IC/Vg_rms;                     % amplitud maxima de cor"
-"riente [A]\nId_max = 0.9*I_max;                              % parte par"
-"a P [A]\nIq_max = sqrt(I_max^2 - Id_max^2);               % parte para Q"
-" [A]: Id^2 + Iq^2 <= I_max^2\nKp_P  = 2/Vg_pk;  Ki_P = Kp_P*w_c;        "
-"       % [A/W], [A/(W s)]\nKbc_P = Ki_P/Kp_P;                           "
-"    % anti-windup (back-calculation) [1/s]\n%% (4) PLL monofasico: bloqu"
-"e Single-Phase PLL de PLECS, tipo SOGI, ajuste Basic (se asienta en ~0.0"
-"6 s)\n%%     Convencion del bloque: v_g = V^ sin(theta)  ->  i* = Id sin"
-"(theta) - Iq cos(theta)\n%% (6) Controlador resonante en el plano z:\n%%"
-"     G(z) = k_R (z^2 - 2 r_R cos(w_e Ts) z + r_R^2)/(z^2 - 2 cos(w_e Ts)"
-" z + 1)\nf_bw = 800;                                      % ancho de ban"
-"da del lazo de corriente [Hz]\nk_R  = L_f*2*pi*f_bw;                    "
-"        % ganancia [V/A]\nr_R  = 0.996;                                 "
-"   % radio de los ceros (< 1)\nnum_R = k_R*[1, -2*r_R*cos(w_e*Ts), r_R^2"
-"];  den_R = [1, -2*cos(w_e*Ts), 1];\nV_lim = 380;                       "
-"              % tope de |v_inv*| [V], bajo el menor V_dc esperado (389 V"
-")\n%% Consigna de potencia reactiva del IC 1 (ensayo del canal Q)\nt_q1 "
-" = [0 1.7 1.7001 1e6];\nQ_IC1 = [0 0 2000 2000];                        "
-" % [var] (> 0: el IC entrega reactiva inductiva)\n\n%% ---------- 4. SUB"
-"ESTACION Y ALIMENTADOR DE 4 HILOS -------------------\nphi_a = 0;  phi_b"
-" = -2*pi/3;  phi_c = 2*pi/3;   % secuencia positiva [rad]\nr_km = 0.320;"
-"  x_km = 0.0785;   % Al 95 mm2 [Ohm/km]\nlargo_1 = 0.1;                 "
-" % tramo 1: S/E - punto cerca [km]\nlargo_2 = 0.1;                  % tr"
-"amo 2: cerca - final del alimentador [km] (probar 0.4)\nlargo   = largo_"
-"1 + largo_2;    % S/E - final [km]\nR_lin1 = r_km*largo_1;  L_lin1 = x_k"
-"m*largo_1/(2*pi*f_g);   % tramo 1, cada fase\nR_lin2 = r_km*largo_2;  L_"
-"lin2 = x_km*largo_2/(2*pi*f_g);   % tramo 2, cada fase\nR_neu1 = R_lin1;"
-"  L_neu1 = L_lin1;  R_neu2 = R_lin2;  L_neu2 = L_lin2;   % neutro, misma"
-" seccion\n\n%% ---------- 5. CARGAS MONOFASICAS NO GESTIONADAS (desbalan"
-"ce base) ----\nP_nog_a = 3000;  P_nog_b = 1500;  P_nog_c = 800;      % a"
-" tension nominal [W]\nR_nog_a = Vg_rms^2/P_nog_a;  R_nog_b = Vg_rms^2/P_"
-"nog_b;  R_nog_c = Vg_rms^2/P_nog_c;\n\n%% ---------- 6. ENSAYO: CONSIGNA"
-" DEL IC 1 (FASE a) ----------------\n%%  0   - 0.4 s : P_IC = 0       (d"
-"esbalance base; el PLL engancha)\n%%  0.4 - 0.9 s : P_IC = 1850 W  (P_a "
-"queda igual al promedio de las tres fases)\n%%  0.9 - 1.4 s : P_IC = -30"
-"00 W (el IC importa: el desbalance empeora)\n%%  1.4 - 2.0 s : P_IC = 50"
-"00 W  (potencia nominal)\nTsim  = 2.0;\nt_ic1 = [0 0.4 0.4001 0.9 0.9001"
-" 1.4 1.4001 1e6];\nP_IC1 = [0 0 1850 1850 -3000 -3000 5000 5000];   % [W"
-"]\nP_IC2 = [0 0 0 0 1000 1000 -1000 -1000];  %P_IC3 = 0*P_IC1;  P_IC4 = "
-"0*P_IC1;  P_IC5 = 0*P_IC1;  P_IC6 = 0*P_IC1;  P_IC7 = 0*P_IC1;       \n%"
-"            t_ic1 = [0  0.4  0.4001  0.9   0.9001  1.4   1.4001  1e6]\nP"
-"_IC3        =      [0  0    -1000   -1000  -1000  -1000  0       0  ];  "
-" % [W] IC 3, fase b\n%            t_ic1 = [0  0.4  0.4001  0.9   0.9001 "
-" 1.4   1.4001  1e6]\nP_IC4        =      [0  0    -2000   -2000  -2000  "
-"-2000  0       0  ];   % [W] IC 4, fase c\n%% ---------- 7. CALCULO FASO"
-"RIAL EN REGIMEN PERMANENTE ----------------\n%% Rama de cada fase: E_k -"
-"> Z_l -> PCC_k -> carga G_k -> neutro lejano N -> Z_n -> tierra S/E.\n%%"
-" El IC (fp = 1) se suma a la carga de la fase a: G_a = 1/R_nog_a - P_IC/"
-"|V_an|^2.\n%% Admitancia de la rama: Y_k = G_k/(1 + Z_l G_k).  Neutro le"
-"jano (Millman):\n%%   V_N = sum(Y_k E_k) / (sum(Y_k) + 1/Z_n),   I_k = Y"
-"_k (E_k - V_N),   V_kn = E_k - V_N - Z_l I_k\n%% G_a depende de |V_an|: "
-"se itera hasta converger.\n%% PLECS no admite numeros complejos aqui: ca"
-"da fasor se lleva como parte real (r) e imaginaria (i).\nEr = Vg_rms*cos"
-"([phi_a phi_b phi_c]);  Ei = Vg_rms*sin([phi_a phi_b phi_c]);   % S/E [V"
-" rms]\n%% IC 1 y cargas al final: Z_l = Z_tramo1 + Z_tramo2 (en el punto"
-" cerca no hay nada conectado).\nRl = r_km*largo;  Xl = x_km*largo;  Rn ="
-" Rl;  Xn = Xl;\nBn_r = Rn/(Rn^2 + Xn^2);  Bn_i = -Xn/(Rn^2 + Xn^2);     "
-"  % 1/Z_n\nnP = length(P_IC1);\nteo_Pa = zeros(1,nP); teo_Pb = teo_Pa; t"
-"eo_Pc = teo_Pa; teo_Van = teo_Pa; teo_Vbn = teo_Pa;\nteo_Vcn = teo_Pa; t"
-"eo_In = teo_Pa; teo_Vn = teo_Pa;\nfor m = 1:nP\n  Van_it = Vg_rms;\n  fo"
-"r it = 1:50\n    G = [1/R_nog_a - P_IC1(m)/Van_it^2, 1/R_nog_b, 1/R_nog_"
-"c];\n    d  = (1 + Rl*G).^2 + (Xl*G).^2;                       % Y_k = G"
-"/(1 + Z_l G)\n    Yr = G.*(1 + Rl*G)./d;   Yi = -Xl*G.^2./d;\n    Nr = s"
-"um(Yr.*Er - Yi.*Ei);   Ni = sum(Yr.*Ei + Yi.*Er);   % sum(Y_k E_k)\n    "
-"Dr = sum(Yr) + Bn_r;         Di = sum(Yi) + Bn_i;         % sum(Y_k) + 1"
-"/Z_n\n    VNr = (Nr*Dr + Ni*Di)/(Dr^2 + Di^2);  VNi = (Ni*Dr - Nr*Di)/(D"
-"r^2 + Di^2);   % V_N\n    Ar = Er - VNr;  Ai = Ei - VNi;                "
-"          % E_k - V_N\n    Ir = Yr.*Ar - Yi.*Ai;  Ii = Yr.*Ai + Yi.*Ar; "
-"           % I_k\n    Vr = Ar - (Rl*Ir - Xl*Ii);  Vi = Ai - (Rl*Ii + Xl*"
-"Ir);  % V_kn = E_k - V_N - Z_l I_k\n    Van_it = sqrt(Vr(1)^2 + Vi(1)^2)"
-";\n  end\n  Vmod = sqrt(Vr.^2 + Vi.^2);  P_k = Er.*Ir + Ei.*Ii;      % P"
-"_k = Re(E_k conj(I_k))\n  teo_Van(m) = Vmod(1);  teo_Vbn(m) = Vmod(2);  "
-"teo_Vcn(m) = Vmod(3);\n  teo_Pa(m) = P_k(1);  teo_Pb(m) = P_k(2);  teo_P"
-"c(m) = P_k(3);\n  teo_In(m) = sqrt(sum(Ir)^2 + sum(Ii)^2);  teo_Vn(m) = "
-"sqrt(VNr^2 + VNi^2);\nend\nteo_Pdc = P_IC1 + R_f*(P_IC1./teo_Van).^2;   "
-"            % sale del bus DC (incluye perdidas en R_f) [W]\nteo_Vdc = ("
-"V_th + sqrt(V_th^2 - 4*R_th*teo_Pdc))/2;      % de V_dc = V_th - R_th P_"
-"dc/V_dc [V]\n"
+"------\n%% Las ecuaciones estan escritas en cada bloque; aqui van solo s"
+"us constantes.\n%% Filtros y PLL en tiempo continuo (s); PI y resonante "
+"discretos a Ts (z).\nw_e = 2*pi*f_g;                      % frecuencia n"
+"ominal [rad/s]\n%% (1) APF, pasa-todo:  APF(s) = (w_e - s)/(s + w_e)    "
+"                  -> ganancia 1 y -90 grados a 50 Hz\n%% (2) Pasa-bajos:"
+"      LPF(s) = w_c/(s + w_c)\n%%     Notch:           Notch(s) = (s^2 + "
+"w_N^2)/(s^2 + N_1 s + w_N^2)    -> cero exacto en 100 Hz\nw_c = 2*pi*5; "
+"                                   % corte del pasa-bajos [rad/s] (tau ="
+" 32 ms)\nw_N = 2*w_e;                                     % frecuencia q"
+"ue elimina el Notch: 100 Hz [rad/s]\nz_N = 0.5;  N_1 = 2*z_N*w_N;       "
+"              % amortiguamiento y ancho del Notch [rad/s]\n%% (3) PI de "
+"potencia: P = V^ Id/2  ->  Kp = 2/V^ y cero del PI sobre el polo del pas"
+"a-bajos\nS_IC  = 6000;                                    % potencia apa"
+"rente del IC [VA]\nI_max = sqrt(2)*S_IC/Vg_rms;                     % am"
+"plitud maxima de corriente [A]\nId_max = 0.9*I_max;                     "
+"         % parte para P [A]\nIq_max = sqrt(I_max^2 - Id_max^2);         "
+"      % parte para Q [A]: Id^2 + Iq^2 <= I_max^2\nKp_P  = 2/Vg_pk;  Ki_P"
+" = Kp_P*w_c;               % [A/W], [A/(W s)]\nKbc_P = Ki_P/Kp_P;       "
+"                        % anti-windup (back-calculation) [1/s]\n%% (4) P"
+"LL monofasico: bloque Single-Phase PLL de PLECS, tipo SOGI, ajuste Basic"
+" (se asienta en ~0.06 s)\n%%     Convencion del bloque: v_g = V^ sin(the"
+"ta)  ->  i* = Id sin(theta) - Iq cos(theta)\n%% (6) Controlador resonant"
+"e: G(z) = k_R (z^2 - 2 r_R c_e z + r_R^2)/(z^2 - 2 c_e z + 1)\nc_e = cos"
+"(w_e*Ts);                               % coseno del angulo que avanza l"
+"a red en una muestra\nf_bw = 800;                                      %"
+" ancho de banda del lazo de corriente [Hz]\nk_R  = L_f*2*pi*f_bw;       "
+"                     % ganancia [V/A]\nr_R  = 0.996;                    "
+"                % radio de los ceros (< 1)\nV_lim = 380;                "
+"                     % tope de |v_inv*| [V], bajo el menor V_dc esperado"
+" (389 V)\n%% Consigna de potencia reactiva del IC 1 (ensayo del canal Q)"
+"\nt_q1  = [0 1.7 1.7001 1e6];\nQ_IC1 = [0 0 2000 2000];                 "
+"        % [var] (> 0: el IC entrega reactiva inductiva)\n\n%% ----------"
+" 4. SUBESTACION Y ALIMENTADOR DE 4 HILOS -------------------\nphi_a = 0;"
+"  phi_b = -2*pi/3;  phi_c = 2*pi/3;   % secuencia positiva [rad]\nr_km ="
+" 0.320;  x_km = 0.0785;   % Al 95 mm2 [Ohm/km]\nlargo_1 = 0.1;          "
+"        % tramo 1: S/E - punto cerca [km]\nlargo_2 = 0.1;               "
+"   % tramo 2: cerca - final del alimentador [km] (probar 0.4)\nlargo   ="
+" largo_1 + largo_2;    % S/E - final [km]\nR_lin1 = r_km*largo_1;  L_lin"
+"1 = x_km*largo_1/(2*pi*f_g);   % tramo 1, cada fase\nR_lin2 = r_km*largo"
+"_2;  L_lin2 = x_km*largo_2/(2*pi*f_g);   % tramo 2, cada fase\nR_neu1 = "
+"R_lin1;  L_neu1 = L_lin1;  R_neu2 = R_lin2;  L_neu2 = L_lin2;   % neutro"
+", misma seccion\n\n%% ---------- 5. CARGAS MONOFASICAS NO GESTIONADAS (d"
+"esbalance base) ----\nP_nog_a = 3000;  P_nog_b = 1500;  P_nog_c = 800;  "
+"    % a tension nominal [W]\nR_nog_a = Vg_rms^2/P_nog_a;  R_nog_b = Vg_r"
+"ms^2/P_nog_b;  R_nog_c = Vg_rms^2/P_nog_c;\n\n%% ---------- 6. ENSAYO: C"
+"ONSIGNA DEL IC 1 (FASE a) ----------------\n%%  0   - 0.4 s : P_IC = 0  "
+"     (desbalance base; el PLL engancha)\n%%  0.4 - 0.9 s : P_IC = 1850 W"
+"  (P_a queda igual al promedio de las tres fases)\n%%  0.9 - 1.4 s : P_I"
+"C = -3000 W (el IC importa: el desbalance empeora)\n%%  1.4 - 2.0 s : P_"
+"IC = 5000 W  (potencia nominal)\nTsim  = 2.0;\nt_ic1 = [0 0.4 0.4001 0.9"
+" 0.9001 1.4 1.4001 1e6];\nP_IC1 = [0 0 1850 1850 -3000 -3000 5000 5000];"
+"   % [W]\nP_IC2 = [0 0 0 0 1000 1000 -1000 -1000];  %P_IC3 = 0*P_IC1;  P"
+"_IC4 = 0*P_IC1;  P_IC5 = 0*P_IC1;  P_IC6 = 0*P_IC1;  P_IC7 = 0*P_IC1;   "
+"    \n%            t_ic1 = [0  0.4  0.4001  0.9   0.9001  1.4   1.4001  "
+"1e6]\nP_IC3        =      [0  0    -1000   -1000  -1000  -1000  0       "
+"0  ];   % [W] IC 3, fase b\n%            t_ic1 = [0  0.4  0.4001  0.9   "
+"0.9001  1.4   1.4001  1e6]\nP_IC4        =      [0  0    -2000   -2000  "
+"-2000  -2000  0       0  ];   % [W] IC 4, fase c\n%% ---------- 7. CALCU"
+"LO FASORIAL EN REGIMEN PERMANENTE ----------------\n%% Rama de cada fase"
+": E_k -> Z_l -> PCC_k -> carga G_k -> neutro lejano N -> Z_n -> tierra S"
+"/E.\n%% El IC (fp = 1) se suma a la carga de la fase a: G_a = 1/R_nog_a "
+"- P_IC/|V_an|^2.\n%% Admitancia de la rama: Y_k = G_k/(1 + Z_l G_k).  Ne"
+"utro lejano (Millman):\n%%   V_N = sum(Y_k E_k) / (sum(Y_k) + 1/Z_n),   "
+"I_k = Y_k (E_k - V_N),   V_kn = E_k - V_N - Z_l I_k\n%% G_a depende de |"
+"V_an|: se itera hasta converger.\n%% PLECS no admite numeros complejos a"
+"qui: cada fasor se lleva como parte real (r) e imaginaria (i).\nEr = Vg_"
+"rms*cos([phi_a phi_b phi_c]);  Ei = Vg_rms*sin([phi_a phi_b phi_c]);   %"
+" S/E [V rms]\n%% IC 1 y cargas al final: Z_l = Z_tramo1 + Z_tramo2 (en e"
+"l punto cerca no hay nada conectado).\nRl = r_km*largo;  Xl = x_km*largo"
+";  Rn = Rl;  Xn = Xl;\nBn_r = Rn/(Rn^2 + Xn^2);  Bn_i = -Xn/(Rn^2 + Xn^2"
+");       % 1/Z_n\nnP = length(P_IC1);\nteo_Pa = zeros(1,nP); teo_Pb = te"
+"o_Pa; teo_Pc = teo_Pa; teo_Van = teo_Pa; teo_Vbn = teo_Pa;\nteo_Vcn = te"
+"o_Pa; teo_In = teo_Pa; teo_Vn = teo_Pa;\nfor m = 1:nP\n  Van_it = Vg_rms"
+";\n  for it = 1:50\n    G = [1/R_nog_a - P_IC1(m)/Van_it^2, 1/R_nog_b, 1"
+"/R_nog_c];\n    d  = (1 + Rl*G).^2 + (Xl*G).^2;                       % "
+"Y_k = G/(1 + Z_l G)\n    Yr = G.*(1 + Rl*G)./d;   Yi = -Xl*G.^2./d;\n   "
+" Nr = sum(Yr.*Er - Yi.*Ei);   Ni = sum(Yr.*Ei + Yi.*Er);   % sum(Y_k E_k"
+")\n    Dr = sum(Yr) + Bn_r;         Di = sum(Yi) + Bn_i;         % sum(Y"
+"_k) + 1/Z_n\n    VNr = (Nr*Dr + Ni*Di)/(Dr^2 + Di^2);  VNi = (Ni*Dr - Nr"
+"*Di)/(Dr^2 + Di^2);   % V_N\n    Ar = Er - VNr;  Ai = Ei - VNi;         "
+"                 % E_k - V_N\n    Ir = Yr.*Ar - Yi.*Ai;  Ii = Yr.*Ai + Y"
+"i.*Ar;            % I_k\n    Vr = Ar - (Rl*Ir - Xl*Ii);  Vi = Ai - (Rl*I"
+"i + Xl*Ir);  % V_kn = E_k - V_N - Z_l I_k\n    Van_it = sqrt(Vr(1)^2 + V"
+"i(1)^2);\n  end\n  Vmod = sqrt(Vr.^2 + Vi.^2);  P_k = Er.*Ir + Ei.*Ii;  "
+"    % P_k = Re(E_k conj(I_k))\n  teo_Van(m) = Vmod(1);  teo_Vbn(m) = Vmo"
+"d(2);  teo_Vcn(m) = Vmod(3);\n  teo_Pa(m) = P_k(1);  teo_Pb(m) = P_k(2);"
+"  teo_Pc(m) = P_k(3);\n  teo_In(m) = sqrt(sum(Ir)^2 + sum(Ii)^2);  teo_V"
+"n(m) = sqrt(VNr^2 + VNi^2);\nend\nteo_Pdc = P_IC1 + R_f*(P_IC1./teo_Van)"
+".^2;               % sale del bus DC (incluye perdidas en R_f) [W]\nteo_"
+"Vdc = (V_th + sqrt(V_th^2 - 4*R_th*teo_Pdc))/2;      % de V_dc = V_th - "
+"R_th P_dc/V_dc [V]\n"
   InitialState  "1"
   SystemState   ""
   JacobianComputation "2"
@@ -191,7 +187,7 @@ Plecs {
   Schematic {
     Location      [0, 24; 1920, 998]
     ZoomFactor    1.07457
-    SliderPosition [956, -1]
+    SliderPosition [173, 0]
     ShowBrowser   off
     BrowserWidth  100
     Component {
@@ -1367,7 +1363,7 @@ Plecs {
               Type          Product
               Name          "i_dc = v_inv i_ac div V_dc"
               Show          on
-              Position      [320, 480]
+              Position      [350, 480]
               Direction     up
               Flipped       off
               LabelPosition south
@@ -1665,27 +1661,22 @@ Plecs {
               }
             }
             Component {
-              Type          DiscreteTransferFunction
+              Type          TransferFunction
               Name          "LPF P_DC"
               Show          on
-              Position      [910, 580]
+              Position      [895, 580]
               Direction     right
               Flipped       off
               LabelPosition south
-              Frame         [-40, -15; 40, 15]
+              Frame         [-32, -20; 32, 20]
               Parameter {
                 Variable      "Numerator"
-                Value         "num_LPF"
+                Value         "[w_c]"
                 Show          off
               }
               Parameter {
                 Variable      "Denominator"
-                Value         "den_LPF"
-                Show          off
-              }
-              Parameter {
-                Variable      "Ts"
-                Value         "Ts"
+                Value         "[1 w_c]"
                 Show          off
               }
               Parameter {
@@ -1695,27 +1686,22 @@ Plecs {
               }
             }
             Component {
-              Type          DiscreteTransferFunction
+              Type          TransferFunction
               Name          "Notch P_DC"
               Show          on
-              Position      [1030, 580]
+              Position      [1020, 580]
               Direction     right
               Flipped       off
               LabelPosition south
-              Frame         [-40, -15; 40, 15]
+              Frame         [-55, -20; 55, 20]
               Parameter {
                 Variable      "Numerator"
-                Value         "num_N"
+                Value         "[1 0 w_N^2]"
                 Show          off
               }
               Parameter {
                 Variable      "Denominator"
-                Value         "den_N"
-                Show          off
-              }
-              Parameter {
-                Variable      "Ts"
-                Value         "Ts"
+                Value         "[1 N_1 w_N^2]"
                 Show          off
               }
               Parameter {
@@ -2033,29 +2019,56 @@ Plecs {
             }
             Annotation {
               Name          "<html><body><p><span style=\" font-size:10pt; font-weight:600; color:#45"
-"5A64;\">Balance de potencia del puente (sin p&eacute;rdidas)</span></p><"
-"/body></html>"
+"5A64;\">B &middot; Balance de potencia del puente (sin p&eacute;rdidas)<"
+"/span></p></body></html>"
               Position      [260, 350]
             }
             Annotation {
               Name          "<html><body><p><span style=\" font-size:10pt; font-weight:600; color:#45"
-"5A64;\">Se&ntilde;ales al control</span></p></body></html>"
+"5A64;\">D &middot; Se&ntilde;ales al control</span></p></body></html>"
               Position      [700, 395]
             }
             Annotation {
               Name          "<html><body><p><span style=\" font-size:10pt; font-weight:600; color:#45"
-"5A64;\">Medici&oacute;n del lado DC</span></p></body></html>"
+"5A64;\">E &middot; Medici&oacute;n del lado DC</span></p></body></html>"
               Position      [900, 480]
             }
             Annotation {
               Name          "<html><body><p><span style=\" font-size:10pt; font-weight:600; color:#45"
-"5A64;\">Lado DC (hacia la Micro-red)</span></p></body></html>"
+"5A64;\">C &middot; Lado DC (hacia la Micro-red)</span></p></body></html>"
               Position      [170, 5]
             }
             Annotation {
               Name          "<html><body><p><span style=\" font-size:10pt; font-weight:600; color:#45"
-"5A64;\">Lado AC (hacia la fase y el neutro)</span></p></body></html>"
+"5A64;\">A &middot; Lado AC (hacia la fase y el neutro)</span></p></body>"
+"</html>"
               Position      [820, 60]
+            }
+            Annotation {
+              Name          "<html><body><p><span style=\" font-size:8pt; color:#37474F;\">v<sub>inv<"
+"/sub>* = v<sub>g</sub> + R<sub>f</sub>i<sub>o</sub> + L<sub>f</sub> di<s"
+"ub>o</sub>/dt, con i<sub>o</sub> = &minus;i<sub>ac</sub> (&gt; 0: el IC "
+"entrega)</span></p></body></html>"
+              Position      [820, 345]
+            }
+            Annotation {
+              Name          "<html><body><p><span style=\" font-size:8pt; color:#37474F;\">V<sub>dc</"
+"sub> i<sub>dc</sub> = v<sub>inv</sub> i<sub>ac</sub>: lo que entra por A"
+"C sale por DC</span></p></body></html>"
+              Position      [260, 580]
+            }
+            Annotation {
+              Name          "<html><body><p><span style=\" font-size:8pt; color:#37474F;\">LPF(s) = &"
+"omega;<sub>c</sub>/(s + &omega;<sub>c</sub>), &omega;<sub>c</sub> = 2&pi"
+";&middot;5</span></p></body></html>"
+              Position      [950, 632]
+            }
+            Annotation {
+              Name          "<html><body><p><span style=\" font-size:8pt; color:#37474F;\">Notch(s) ="
+" (s&sup2; + &omega;<sub>N</sub>&sup2;)/(s&sup2; + N<sub>1</sub>s + &omeg"
+"a;<sub>N</sub>&sup2;), &omega;<sub>N</sub> = N<sub>1</sub> = 2&pi;&middo"
+"t;100</span></p></body></html>"
+              Position      [950, 648]
             }
           }
         }
@@ -2110,8 +2123,8 @@ Plecs {
             Direction     right
           }
           Schematic {
-            Location      [0, 26; 1536, 800]
-            ZoomFactor    1
+            Location      [0, 24; 1920, 998]
+            ZoomFactor    0.873846
             SliderPosition [0, 0]
             ShowBrowser   off
             BrowserWidth  100
@@ -2184,27 +2197,22 @@ Plecs {
               }
             }
             Component {
-              Type          DiscreteTransferFunction
+              Type          TransferFunction
               Name          "APF"
               Show          on
               Position      [220, 520]
               Direction     right
               Flipped       off
               LabelPosition south
-              Frame         [-40, -15; 40, 15]
+              Frame         [-40, -20; 40, 20]
               Parameter {
                 Variable      "Numerator"
-                Value         "num_APF"
+                Value         "[-1 w_e]"
                 Show          off
               }
               Parameter {
                 Variable      "Denominator"
-                Value         "den_APF"
-                Show          off
-              }
-              Parameter {
-                Variable      "Ts"
-                Value         "Ts"
+                Value         "[1 w_e]"
                 Show          off
               }
               Parameter {
@@ -2348,27 +2356,22 @@ Plecs {
               }
             }
             Component {
-              Type          DiscreteTransferFunction
+              Type          TransferFunction
               Name          "LPF P"
               Show          on
-              Position      [500, 160]
+              Position      [475, 160]
               Direction     right
               Flipped       off
               LabelPosition south
-              Frame         [-40, -15; 40, 15]
+              Frame         [-32, -20; 32, 20]
               Parameter {
                 Variable      "Numerator"
-                Value         "num_LPF"
+                Value         "[w_c]"
                 Show          off
               }
               Parameter {
                 Variable      "Denominator"
-                Value         "den_LPF"
-                Show          off
-              }
-              Parameter {
-                Variable      "Ts"
-                Value         "Ts"
+                Value         "[1 w_c]"
                 Show          off
               }
               Parameter {
@@ -2378,27 +2381,22 @@ Plecs {
               }
             }
             Component {
-              Type          DiscreteTransferFunction
+              Type          TransferFunction
               Name          "Notch P"
               Show          on
-              Position      [620, 160]
+              Position      [600, 160]
               Direction     right
               Flipped       off
               LabelPosition south
-              Frame         [-40, -15; 40, 15]
+              Frame         [-55, -20; 55, 20]
               Parameter {
                 Variable      "Numerator"
-                Value         "num_N"
+                Value         "[1 0 w_N^2]"
                 Show          off
               }
               Parameter {
                 Variable      "Denominator"
-                Value         "den_N"
-                Show          off
-              }
-              Parameter {
-                Variable      "Ts"
-                Value         "Ts"
+                Value         "[1 N_1 w_N^2]"
                 Show          off
               }
               Parameter {
@@ -2440,7 +2438,7 @@ Plecs {
               Type          Input
               Name          "P*"
               Show          off
-              Position      [700, 110]
+              Position      [710, 110]
               Direction     right
               Flipped       off
               LabelPosition south
@@ -2711,27 +2709,22 @@ Plecs {
               }
             }
             Component {
-              Type          DiscreteTransferFunction
+              Type          TransferFunction
               Name          "LPF Q"
               Show          on
-              Position      [500, 320]
+              Position      [475, 320]
               Direction     right
               Flipped       off
               LabelPosition south
-              Frame         [-40, -15; 40, 15]
+              Frame         [-32, -20; 32, 20]
               Parameter {
                 Variable      "Numerator"
-                Value         "num_LPF"
+                Value         "[w_c]"
                 Show          off
               }
               Parameter {
                 Variable      "Denominator"
-                Value         "den_LPF"
-                Show          off
-              }
-              Parameter {
-                Variable      "Ts"
-                Value         "Ts"
+                Value         "[1 w_c]"
                 Show          off
               }
               Parameter {
@@ -2741,27 +2734,22 @@ Plecs {
               }
             }
             Component {
-              Type          DiscreteTransferFunction
+              Type          TransferFunction
               Name          "Notch Q"
               Show          on
-              Position      [620, 320]
+              Position      [600, 320]
               Direction     right
               Flipped       off
               LabelPosition south
-              Frame         [-40, -15; 40, 15]
+              Frame         [-55, -20; 55, 20]
               Parameter {
                 Variable      "Numerator"
-                Value         "num_N"
+                Value         "[1 0 w_N^2]"
                 Show          off
               }
               Parameter {
                 Variable      "Denominator"
-                Value         "den_N"
-                Show          off
-              }
-              Parameter {
-                Variable      "Ts"
-                Value         "Ts"
+                Value         "[1 N_1 w_N^2]"
                 Show          off
               }
               Parameter {
@@ -2803,7 +2791,7 @@ Plecs {
               Type          Input
               Name          "Q*"
               Show          off
-              Position      [700, 270]
+              Position      [710, 270]
               Direction     right
               Flipped       off
               LabelPosition south
@@ -3398,7 +3386,7 @@ Plecs {
               Type          Goto
               Name          "G_iref"
               Show          off
-              Position      [1732, 185]
+              Position      [1727, 145]
               Direction     right
               Flipped       off
               LabelPosition south
@@ -3430,22 +3418,56 @@ Plecs {
               }
             }
             Component {
-              Type          DiscreteTransferFunction
-              Name          "Resonante"
-              Show          on
-              Position      [1810, 240]
+              Type          Gain
+              Name          "k_R"
+              Show          off
+              Position      [1790, 240]
               Direction     right
               Flipped       off
               LabelPosition south
-              Frame         [-40, -15; 40, 15]
+              Parameter {
+                Variable      "K"
+                Value         "k_R"
+                Show          off
+              }
+              Parameter {
+                Variable      "Multiplication"
+                Value         "1"
+                Show          off
+              }
+              Parameter {
+                Variable      "OutputDataType"
+                Value         "10"
+                Show          off
+              }
+              Parameter {
+                Variable      "DataTypeOverflowMode"
+                Value         "1"
+                Show          off
+              }
+              Parameter {
+                Variable      "GainDataType"
+                Value         "11"
+                Show          off
+              }
+            }
+            Component {
+              Type          DiscreteTransferFunction
+              Name          "Resonante"
+              Show          on
+              Position      [1905, 240]
+              Direction     right
+              Flipped       off
+              LabelPosition south
+              Frame         [-78, -20; 78, 20]
               Parameter {
                 Variable      "Numerator"
-                Value         "num_R"
+                Value         "[1 -2*r_R*c_e r_R^2]"
                 Show          off
               }
               Parameter {
                 Variable      "Denominator"
-                Value         "den_R"
+                Value         "[1 -2*c_e 1]"
                 Show          off
               }
               Parameter {
@@ -3463,7 +3485,7 @@ Plecs {
               Type          Sum
               Name          "v_L + v_g"
               Show          on
-              Position      [1900, 245]
+              Position      [2025, 245]
               Direction     up
               Flipped       off
               LabelPosition south
@@ -3492,7 +3514,7 @@ Plecs {
               Type          Saturation
               Name          "+-V_lim"
               Show          on
-              Position      [1980, 245]
+              Position      [2095, 245]
               Direction     right
               Flipped       off
               LabelPosition south
@@ -3511,7 +3533,7 @@ Plecs {
               Type          Output
               Name          "v_inv*"
               Show          off
-              Position      [2060, 245]
+              Position      [2170, 245]
               Direction     right
               Flipped       off
               LabelPosition south
@@ -3634,12 +3656,25 @@ Plecs {
               Type          Scope
               Name          "Scope del control"
               Show          on
-              Position      [1980, 640]
+              Position      [2015, 640]
               Direction     up
               Flipped       off
               LabelPosition south
-              Frame         [-15, -35; 15, 35]
+              Frame         [-15, -30; 15, 30]
               Location      [0, 71; 1710, 1036]
+              State         "AAAA/wAAAAD9AAAAAgAAAAEAAAAAAAAAAPwCAAAAA/sAAAAQAFoAbwBvAG0AQQByAGUAYQAA"
+"AAAA/////wAAANAA////+wAAABQAUwBhAHYAZQBkAFYAaQBlAHcAcwAAAAAA/////wAAAGIA"
+"////+wAAAAwAVAByAGEAYwBlAHMAAAAAAP////8AAABiAP///wAAAAMAAAAAAAAAAPwBAAAA"
+"AfsAAAAUAEQAYQB0AGEAVwBpAGQAZwBlAHQAAAAAAP////8AAABEAP///wAABq4AAAOmAAAA"
+"BAAAAAQAAAAIAAAACPwAAAABAAAAAgAAAAEAAAAOAFQAbwBvAGwAQgBhAHIBAAAAAP////8A"
+"AAAAAAAAAA=="
+              SavedViews    "AAAAAgAAAAA="
+              HeaderState   "{\"DefaultSecSize\":0,\"FirstSecSize\":113,\"Labels\":[],\"VisualIdxs\":"
+"[]}"
+              PlotPalettes  "AAAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+"AAA="
               Axes          "5"
               TimeRange     "0"
               ScrollingMode "1"
@@ -3698,7 +3733,7 @@ Plecs {
                 AutoScale     1
                 MinValue      0
                 MaxValue      1
-                Signals       {"i*", "i_o"}
+                Signals       {"", "i_o"}
                 SignalTypes   [ ]
                 Untangle      0
                 KeepBaseline  off
@@ -3755,7 +3790,7 @@ Plecs {
                   AutoScale     1
                   MinValue      0
                   MaxValue      1
-                  Signals       {"i*", "i_o"}
+                  Signals       {"", "i_o"}
                   Untangle      0
                   KeepBaseline  off
                   BaselineValue 0
@@ -4149,7 +4184,7 @@ Plecs {
               Branch {
                 Points        [130, 430]
                 Branch {
-                  Points        [1868, 430; 1868, 250]
+                  Points        [1996, 430; 1996, 250]
                   DstComponent  "v_L + v_g"
                   DstTerminal   3
                 }
@@ -4198,7 +4233,7 @@ Plecs {
                 }
               }
               Branch {
-                Points        [250, 400; 1710, 400; 1710, 245]
+                Points        [250, 400; 1710, 400]
                 DstComponent  "e_i"
                 DstTerminal   3
               }
@@ -4417,7 +4452,7 @@ Plecs {
                 DstTerminal   2
               }
               Branch {
-                Points        [1695, 185]
+                Points        [1695, 145]
                 DstComponent  "G_iref"
                 DstTerminal   1
               }
@@ -4426,7 +4461,7 @@ Plecs {
               Type          Signal
               SrcComponent  "e_i"
               SrcTerminal   1
-              DstComponent  "Resonante"
+              DstComponent  "k_R"
               DstTerminal   1
             }
             Connection {
@@ -4559,6 +4594,13 @@ Plecs {
               DstComponent  "Scope del control"
               DstTerminal   5
             }
+            Connection {
+              Type          Signal
+              SrcComponent  "k_R"
+              SrcTerminal   2
+              DstComponent  "Resonante"
+              DstTerminal   1
+            }
             Annotation {
               Name          "<html><body><p><span style=\" font-size:8pt; color:#37474F;\">v_g, i_ac<"
 "/span></p></body></html>"
@@ -4567,17 +4609,17 @@ Plecs {
             Annotation {
               Name          "<html><body><p><span style=\" font-size:8pt; color:#37474F;\">P*</span><"
 "/p></body></html>"
-              Position      [700, 88]
+              Position      [710, 88]
             }
             Annotation {
               Name          "<html><body><p><span style=\" font-size:8pt; color:#37474F;\">Q*</span><"
 "/p></body></html>"
-              Position      [700, 248]
+              Position      [710, 248]
             }
             Annotation {
               Name          "<html><body><p><span style=\" font-size:8pt; color:#37474F;\">v_inv*</sp"
 "an></p></body></html>"
-              Position      [2060, 223]
+              Position      [2170, 223]
             }
             Annotation {
               Name          "<html><body><p><span style=\" font-size:8pt; color:#37474F;\">P, Q medid"
@@ -4612,7 +4654,7 @@ Plecs {
             Annotation {
               Name          "<html><body><p><span style=\" font-size:10pt; font-weight:600; color:#C6"
 "2828;\">6 &middot; Control resonante</span></p></body></html>"
-              Position      [1850, 185]
+              Position      [1905, 180]
             }
             Annotation {
               Name          "<html><body><p><span style=\" font-size:10pt; font-weight:600; color:#37"
@@ -4623,11 +4665,75 @@ Plecs {
 "ody></html>"
               Position      [1000, 25]
             }
+            RectangleAnnotation {
+              Position      [515, 230]
+              Width         320
+              Height        310
+              CornerRadius  3
+              Thickness     2
+              PenColor      4278190080
+              PenAlpha      1
+              BrushColor    0
+              BrushAlpha    0
+            }
+            RectangleAnnotation {
+              Position      [815, 230]
+              Width         260
+              Height        310
+              CornerRadius  3
+              Thickness     2
+              PenColor      4278190080
+              PenAlpha      1
+              BrushColor    0
+              BrushAlpha    0
+            }
+            RectangleAnnotation {
+              Position      [1530, 230]
+              Width         320
+              Height        310
+              CornerRadius  3
+              Thickness     2
+              PenColor      4278190080
+              PenAlpha      1
+              BrushColor    0
+              BrushAlpha    0
+            }
+            RectangleAnnotation {
+              Position      [1920, 235]
+              Width         430
+              Height        150
+              CornerRadius  3
+              Thickness     2
+              PenColor      4278190080
+              PenAlpha      1
+              BrushColor    0
+              BrushAlpha    0
+            }
             Annotation {
-              Name          "<html><body><p><span style=\" font-size:8pt; color:#37474F;\">Las etique"
-"tas (v_g, i_o, P, Q, w...) solo llevan se&ntilde;ales al scope y a la me"
-"dici&oacute;n: el control va todo por cable.</span></p></body></html>"
-              Position      [1000, 800]
+              Name          "<html><body><p><span style=\" font-size:8pt; color:#37474F;\">APF(s) = ("
+"&omega;<sub>e</sub> &minus; s)/(s + &omega;<sub>e</sub>)</span></p></bod"
+"y></html>"
+              Position      [220, 568]
+            }
+            Annotation {
+              Name          "<html><body><p><span style=\" font-size:8pt; color:#37474F;\">LPF(s) = &"
+"omega;<sub>c</sub>/(s + &omega;<sub>c</sub>), &omega;<sub>c</sub> = 2&pi"
+";&middot;5</span></p></body></html>"
+              Position      [530, 226]
+            }
+            Annotation {
+              Name          "<html><body><p><span style=\" font-size:8pt; color:#37474F;\">Notch(s) ="
+" (s&sup2; + &omega;<sub>N</sub>&sup2;)/(s&sup2; + N<sub>1</sub>s + &omeg"
+"a;<sub>N</sub>&sup2;), &omega;<sub>N</sub> = N<sub>1</sub> = 2&pi;&middo"
+"t;100</span></p></body></html>"
+              Position      [530, 244]
+            }
+            Annotation {
+              Name          "<html><body><p><span style=\" font-size:8pt; color:#37474F;\">G(z) = k<s"
+"ub>R</sub>(z&sup2; &minus; 2r<sub>R</sub>c<sub>e</sub>z + r<sub>R</sub>&"
+"sup2;)/(z&sup2; &minus; 2c<sub>e</sub>z + 1), c<sub>e</sub> = cos(&omega"
+";<sub>e</sub>T<sub>s</sub>)</span></p></body></html>"
+              Position      [1848, 298]
             }
           }
         }
@@ -5144,8 +5250,19 @@ Plecs {
           Direction     up
           Flipped       off
           LabelPosition south
-          Frame         [-15, -25; 15, 25]
+          Frame         [-15, -20; 15, 20]
           Location      [0, 71; 1710, 1036]
+          State         "AAAA/wAAAAD9AAAAAgAAAAEAAAAAAAAAAPwCAAAAA/sAAAAQAFoAbwBvAG0AQQByAGUAYQAA"
+"AAAA/////wAAAIAA////+wAAABQAUwBhAHYAZQBkAFYAaQBlAHcAcwAAAAAA/////wAAAGIA"
+"////+wAAAAwAVAByAGEAYwBlAHMAAAAAAP////8AAABiAP///wAAAAMAAAAAAAAAAPwBAAAA"
+"AfsAAAAUAEQAYQB0AGEAVwBpAGQAZwBlAHQAAAAAAP////8AAABEAP///wAABq4AAAOmAAAA"
+"BAAAAAQAAAAIAAAACPwAAAABAAAAAgAAAAEAAAAOAFQAbwBvAGwAQgBhAHIBAAAAAP////8A"
+"AAAAAAAAAA=="
+          SavedViews    "AAAAAgAAAAA="
+          HeaderState   "{\"DefaultSecSize\":0,\"FirstSecSize\":152,\"Labels\":[],\"VisualIdxs\":"
+"[]}"
+          PlotPalettes  "AAAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
           Axes          "3"
           TimeRange     "0"
           ScrollingMode "1"
@@ -5209,7 +5326,7 @@ Plecs {
               AutoScale     1
               MinValue      0
               MaxValue      1
-              Signals       {"consigna", "medida"}
+              Signals       {"medida", "consigna"}
               Untangle      0
               KeepBaseline  off
               BaselineValue 0
@@ -5283,12 +5400,11 @@ Plecs {
           SrcTerminal   2
           Points        [230, 150]
           Branch {
-            Points        [230, 100; 330, 100]
+            Points        [230, 100]
             DstComponent  "Control IC"
             DstTerminal   4
           }
           Branch {
-            Points        [230, 190]
             DstComponent  "G_u_Qref"
             DstTerminal   1
           }
@@ -11078,7 +11194,7 @@ Plecs {
       Type          Scope
       Name          "Cabecera"
       Show          on
-      Position      [1855, 305]
+      Position      [1870, 295]
       Direction     up
       Flipped       off
       LabelPosition south
@@ -11228,7 +11344,7 @@ Plecs {
       Type          Scope
       Name          "Tensiones al final"
       Show          on
-      Position      [1870, 400]
+      Position      [1890, 400]
       Direction     up
       Flipped       off
       LabelPosition south
@@ -11378,7 +11494,7 @@ Plecs {
       Type          Scope
       Name          "Corrientes"
       Show          on
-      Position      [1870, 495]
+      Position      [1890, 495]
       Direction     up
       Flipped       off
       LabelPosition south
@@ -11528,7 +11644,7 @@ Plecs {
       Type          Scope
       Name          "Simulado vs calculado"
       Show          on
-      Position      [1890, 640]
+      Position      [1910, 645]
       Direction     up
       Flipped       off
       LabelPosition south
@@ -11848,7 +11964,7 @@ Plecs {
       Type          Scope
       Name          "IC 1 (fase a)"
       Show          on
-      Position      [1900, 790]
+      Position      [1925, 790]
       Direction     up
       Flipped       off
       LabelPosition south
@@ -12451,7 +12567,6 @@ Plecs {
       Type          Signal
       SrcComponent  "F_Cabecera_0"
       SrcTerminal   1
-      Points        [1830, 290; 1830, 300]
       DstComponent  "Cabecera"
       DstTerminal   1
     }
@@ -12459,7 +12574,7 @@ Plecs {
       Type          Signal
       SrcComponent  "F_Cabecera_1"
       SrcTerminal   1
-      Points        [1830, 320; 1830, 310]
+      Points        [1830, 320; 1830, 300]
       DstComponent  "Cabecera"
       DstTerminal   2
     }
@@ -12498,7 +12613,7 @@ Plecs {
       Type          Signal
       SrcComponent  "F_Simulado vs calculado_0"
       SrcTerminal   1
-      Points        [1865, 585; 1865, 620]
+      Points        [1865, 585; 1865, 625]
       DstComponent  "Simulado vs calculado"
       DstTerminal   1
     }
@@ -12506,7 +12621,7 @@ Plecs {
       Type          Signal
       SrcComponent  "F_Simulado vs calculado_1"
       SrcTerminal   1
-      Points        [1855, 615; 1855, 630]
+      Points        [1855, 615; 1855, 635]
       DstComponent  "Simulado vs calculado"
       DstTerminal   2
     }
@@ -12514,7 +12629,6 @@ Plecs {
       Type          Signal
       SrcComponent  "F_Simulado vs calculado_2"
       SrcTerminal   1
-      Points        [1845, 645; 1845, 640]
       DstComponent  "Simulado vs calculado"
       DstTerminal   3
     }
@@ -12522,7 +12636,7 @@ Plecs {
       Type          Signal
       SrcComponent  "F_Simulado vs calculado_3"
       SrcTerminal   1
-      Points        [1855, 675; 1855, 650]
+      Points        [1855, 675; 1855, 655]
       DstComponent  "Simulado vs calculado"
       DstTerminal   4
     }
@@ -12530,7 +12644,7 @@ Plecs {
       Type          Signal
       SrcComponent  "F_Simulado vs calculado_4"
       SrcTerminal   1
-      Points        [1865, 705; 1865, 660]
+      Points        [1865, 705; 1865, 665]
       DstComponent  "Simulado vs calculado"
       DstTerminal   5
     }

@@ -29,6 +29,7 @@ args = [a for a in sys.argv[2:] if '=' not in a]; cam = [a.split('=') for a in s
 # cambios de PLANTA (no del control), p. ej. f_red=49.5 L_real=0.003 ruido=1
 planta = {'f_red': V['f_g'], 'L_real': V['L_f'], 'K_c': 1.0, **{a: float(b) for a, b in cam}}
 V['w_g'] = 2*math.pi*planta['f_red']; V['L_f'] = planta['L_real']
+V['Kp_P'] *= planta.pop('esc_Kp', 1.0); V['Ki_P'] *= planta.pop('esc_Ki', 1.0)      # para ver el efecto de cada ganancia
 if 'P_final' in planta: V['P_IC1'][-2:] = planta['P_final']
 R_c = planta['K_c']   # factor sobre las cargas
 # ---- netlist: entrada (bloque, terminal) <- salida (bloque, terminal)
@@ -82,6 +83,11 @@ def out(n, t=1):
         num, den = prm(c, 'Numerator'), prm(c, 'Denominator'); assert abs(den[0] - 1) < 1e-12
         u = inp(n, 1); z = [estado(0) for _ in den[1:]]; e = f'{float(num[0])!r}*{u} + {z[0]}'
         for i in range(len(z)): post.append(f'{z[i]} = {float(num[i+1])!r}*{u} - ({float(den[i+1])!r})*{o}' + (f' + {z[i+1]}' if i + 1 < len(z) else ''))
+    elif T == 'TransferFunction':                                     # continua: exacta para entrada lineal entre muestras
+        from scipy.signal import cont2discrete
+        num, den, _ = cont2discrete((np.atleast_1d(prm(c, 'Numerator')), np.atleast_1d(prm(c, 'Denominator'))), float(Ts), method='foh'); num = num[0]
+        u = inp(n, 1); z = [estado(0) for _ in den[1:]]; e = f'{float(num[0])!r}*{u} + {z[0]}'
+        for i in range(len(z)): post.append(f'{z[i]} = {float(num[i+1])!r}*{u} - ({float(den[i+1])!r})*{o}' + (f' + {z[i+1]}' if i + 1 < len(z) else ''))
     elif T == 'Reference' and 'Single-Phase PLL' in attr(c, 'SrcComponent'):
         q = f'pll{len(PLLS)}'; u = inp(n, 1); PLLS[q] = PLL(c); cod.append(f'{o}p = {q}({u})')
         for i in (2, 3, 4): var[n, i] = f'{o}p[{i - 2}]'
@@ -119,7 +125,7 @@ for k in range(N_):
     x[6] = v; xn = F @ x; im = (io + xn[3]) / 2
     vdc += Ts / V['C_bus'] * ((V['V_th'] - vdc) / V['R_th'] - v * im / vdc); x = xn
 for n in C: assert n in usados or attr(C[n], 'Type') in ('Scope', 'Goto', 'Output', 'SignalMux', 'From'), f'bloque suelto: {n}'
-print('Kp_P=%.5f Ki_P=%.4f Kbc=%.1f Id_max=%.1f Iq_max=%.1f k_R=%.2f a_apf=%.4f' % tuple(V[q] for q in ('Kp_P','Ki_P','Kbc_P','Id_max','Iq_max','k_R','a_apf')))
+print('Kp_P=%.5f Ki_P=%.4f Kbc=%.1f Id_max=%.1f Iq_max=%.1f k_R=%.2f' % tuple(V[q] for q in ('Kp_P','Ki_P','Kbc_P','Id_max','Iq_max','k_R')))
 print('tramo        P*     P       Q*     Q       Id     Iq    Vdc   Pa_cab  In_rms  Van_rms  w/2pi  err_i_rms')
 n1 = int(round(0.02 / Ts)); W = V['w_g']; T = H['t']
 for tf in (0.4, 0.9, 1.4, 1.7, 2.0):

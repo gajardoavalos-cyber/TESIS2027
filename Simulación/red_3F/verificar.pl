@@ -32,7 +32,7 @@ sub nterm {
   my %fijo = (Resistor => 2, Inductor => 2, Capacitor => 2, Ammeter => 3, Voltmeter => 3, VoltageSource => 3,
               CurrentSource => 3, ACVoltageSource => 2, Ground => 1, Goto => 1, From => 1, Port => 1, Input => 1,
               Output => 1, Clock => 1, Function => 2, PeriodicAverage => 2, Lookup1D => 2, Sum => 3, Saturation => 2,
-              DiscreteTransferFunction => 2, Integrator => 2, Delay => 2, CScript => 2, Gain => 2, Constant => 1);
+              DiscreteTransferFunction => 2, TransferFunction => 2, Integrator => 2, Delay => 2, CScript => 2, Gain => 2, Constant => 1);
   return $fijo{$t} if $fijo{$t};
   return ancho($c) + 1 if $t eq 'SignalMux' || $t eq 'SignalDemux';
   return attr($c, 'Axes') if $t eq 'Scope';
@@ -47,7 +47,7 @@ sub entradas {             # terminales que reciben senal (no pueden tener dos f
   return 1 if $t =~ /^(Abs|Trigonometry|DiscreteIntegrator|Gain)$/;
   if ($t eq 'Reference') { my @T = grep { $_->{c} && $_->{k} eq 'Terminal' } @{ $c->{c} }; return grep { attr($T[$_ - 1], 'Type') eq 'Input' } 1 .. @T }
   my %e = (Goto => [1], Output => [1], Function => [1], PeriodicAverage => [2], Lookup1D => [1], Sum => [2, 3],
-           Saturation => [1], DiscreteTransferFunction => [1], CScript => [1], VoltageSource => [3], CurrentSource => [3]);
+           Saturation => [1], DiscreteTransferFunction => [1], TransferFunction => [1], CScript => [1], VoltageSource => [3], CurrentSource => [3]);
   return @{ $e{$t} } if $e{$t};
   return 2 .. ancho($c) + 1 if $t eq 'SignalMux';
   return 1 if $t eq 'SignalDemux';
