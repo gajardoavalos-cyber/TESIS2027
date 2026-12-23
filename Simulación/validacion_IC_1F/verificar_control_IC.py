@@ -40,6 +40,23 @@ def ramas(n, o):
 for w in conns(S): ramas(w, (attr(w, 'SrcComponent'), int(attr(w, 'SrcTerminal'))))
 tag = {param(c, 'Tag'): n for n, c in C.items() if attr(c, 'Type') == 'Goto'}
 Ts = V['Ts']; idx = {int(param(c, 'Index')): n for n, c in C.items() if attr(c, 'Type') in ('Input', 'Output')}
+# ---- bloque de libreria Single-Phase PLL, tipo SOGI, ajuste Basic (ecuaciones leidas de components.plecs, PLECS 5.0)
+PLLS = {}
+class PLL:
+    def __init__(s, c):
+        g = lambda k: float(ev(param(c, k)))
+        assert (g('type'), g('units'), g('contr_design')) == (2, 1, 1), 'solo esta previsto SOGI, rad/s, Basic'
+        f0 = g('f0')/2/math.pi; s.w0 = g('f0'); s.Kp = 9.2/(3/f0); s.Ki = s.Kp/((3/f0)*0.5/2.3); s.k = math.sqrt(2)
+        s.x = [0.0, -g('Vpk'), g('theta0'), s.w0]; s.v = None         # v_alfa, v_beta, theta, integral del PI
+    def f(s, x, v):
+        a, b, th, z = x; d = (a*math.cos(th) + b*math.sin(th))/max(math.hypot(a, b), 1e-4); w = max(z + s.Kp*d, 0.4*s.w0)
+        return (w*(s.k*(v - a) - b), w*a, w, s.Ki*d), w
+    def __call__(s, v):                                               # avanza de la muestra anterior a esta (RK4, v lineal)
+        if s.v is not None:
+            y = s.x; m = (v + s.v)/2; av = lambda k, h: [p + h*q for p, q in zip(y, k)]
+            k1 = s.f(y, s.v)[0]; k2 = s.f(av(k1, Ts/2), m)[0]; k3 = s.f(av(k2, Ts/2), m)[0]; k4 = s.f(av(k3, Ts), v)[0]
+            s.x = [p + Ts/6*(a + 2*b + 2*c + d) for p, a, b, c, d in zip(y, k1, k2, k3, k4)]; s.x[2] %= 2*math.pi
+        s.v = v; return s.x[2], math.hypot(s.x[0], s.x[1]), s.f(s.x, v)[1]
 # ---- el esquema se traduce UNA vez a codigo Python (mas rapido que recorrerlo en cada muestra)
 cod, post, est, var, usados = [], [], [], {}, set()
 def estado(v): est.append(float(v)); return f'x[{len(est) - 1}]'
@@ -65,6 +82,10 @@ def out(n, t=1):
         num, den = prm(c, 'Numerator'), prm(c, 'Denominator'); assert abs(den[0] - 1) < 1e-12
         u = inp(n, 1); z = [estado(0) for _ in den[1:]]; e = f'{float(num[0])!r}*{u} + {z[0]}'
         for i in range(len(z)): post.append(f'{z[i]} = {float(num[i+1])!r}*{u} - ({float(den[i+1])!r})*{o}' + (f' + {z[i+1]}' if i + 1 < len(z) else ''))
+    elif T == 'Reference' and 'Single-Phase PLL' in attr(c, 'SrcComponent'):
+        q = f'pll{len(PLLS)}'; u = inp(n, 1); PLLS[q] = PLL(c); cod.append(f'{o}p = {q}({u})')
+        for i in (2, 3, 4): var[n, i] = f'{o}p[{i - 2}]'
+        return var[n, t]
     elif T == 'Reference':
         kp, ki, kb = (float(prm(c, q)) for q in ('kp', 'ki', 'kbc')); hi, lo = float(ev(param(c, 'up_limit'))), float(ev(param(c, 'low_limit')))
         er = inp(n, 1); z = estado(0); cod.append(f'{o}s = {kp!r}*{er} + {z}'); e = f'min(max({o}s, {lo!r}), {hi!r})'
@@ -78,7 +99,7 @@ prm = lambda c, k: ev(param(c, k))
 sal = {i: inp(n, 1) for i, n in idx.items() if attr(C[n], 'Type') == 'Output'}; tg = {k: inp(n, 1) for k, n in tag.items()}
 post = [q if isinstance(q, str) else f'{q[1]} += Ts*{inp(q[0], 1)}' for q in post]
 fn = 'def paso(u1, u2, u4):\n ' + '\n '.join(cod + post) + f"\n return ({sal[3]}, {sal[5]}, ({', '.join(tg.values())}))"
-ns = dict(sin=math.sin, cos=math.cos, sqrt=math.sqrt, inf=math.inf, Ts=float(Ts), x=est); exec(fn, ns); paso = ns['paso']
+ns = dict(sin=math.sin, cos=math.cos, sqrt=math.sqrt, inf=math.inf, Ts=float(Ts), x=est, **PLLS); exec(fn, ns); paso = ns['paso']
 # ---- red: x = [ia ib ic io cos sin], entrada v_inv constante en Ts
 Rl = V['R_lin1'] + V['R_lin2']; Ll = V['L_lin1'] + V['L_lin2']; R = np.array([V['R_nog_a'], V['R_nog_b'], V['R_nog_c']]) / R_c
 M = np.zeros((4, 4)); M[:3, :3] = Ll * (np.eye(3) + 1); M[3, 3] = V['L_f']
@@ -98,7 +119,7 @@ for k in range(N_):
     x[6] = v; xn = F @ x; im = (io + xn[3]) / 2
     vdc += Ts / V['C_bus'] * ((V['V_th'] - vdc) / V['R_th'] - v * im / vdc); x = xn
 for n in C: assert n in usados or attr(C[n], 'Type') in ('Scope', 'Goto', 'Output', 'SignalMux', 'From'), f'bloque suelto: {n}'
-print('Kp_P=%.5f Ki_P=%.4f Kbc=%.1f Id_max=%.1f Iq_max=%.1f k_R=%.2f Kp_pll=%.0f Ki_pll=%.0f a_apf=%.4f' % tuple(V[q] for q in ('Kp_P','Ki_P','Kbc_P','Id_max','Iq_max','k_R','Kp_pll','Ki_pll','a_apf')))
+print('Kp_P=%.5f Ki_P=%.4f Kbc=%.1f Id_max=%.1f Iq_max=%.1f k_R=%.2f a_apf=%.4f' % tuple(V[q] for q in ('Kp_P','Ki_P','Kbc_P','Id_max','Iq_max','k_R','a_apf')))
 print('tramo        P*     P       Q*     Q       Id     Iq    Vdc   Pa_cab  In_rms  Van_rms  w/2pi  err_i_rms')
 n1 = int(round(0.02 / Ts)); W = V['w_g']; T = H['t']
 for tf in (0.4, 0.9, 1.4, 1.7, 2.0):
@@ -108,6 +129,6 @@ for tf in (0.4, 0.9, 1.4, 1.7, 2.0):
 def t2(sig, ref, t0, t1, tol):
     s = (T >= t0) & (T < t1); bad = np.where(abs(sig[s] - ref) > tol)[0]; return (bad[-1] + 1) * Ts * 1e3 if len(bad) else 0
 for a, b, r in ((.4, .9, 1850), (.9, 1.4, -3000), (1.4, 1.7, 5000)): print(f'P a {r}: entra al +-2% en {t2(H["P"], r, a, b, 0.02*abs(r)):.0f} ms, max P medida {H["P"][(T>=a)&(T<b)].max():.0f}, min {H["P"][(T>=a)&(T<b)].min():.0f}')
-print(f'Q a 2000: {t2(H["Q"], 2000, 1.7001, 2, 40):.0f} ms;  PLL |xi|<0.01 desde {t2(H["xi"], 0, 0, .4, .01):.0f} ms;  max |i_o| {abs(H["i_o"]).max():.1f} A;  max |v_inv| {abs(H["vinv"]).max():.0f} V;  Vdc min {H["Vdc"].min():.1f}')
+print(f'Q a 2000: {t2(H["Q"], 2000, 1.7001, 2, 40):.0f} ms;  PLL |V^ sin(theta) - v_g| < 1 % desde {t2(H["Vpk"]*np.sin(H["th"]) - H["v_g"], 0, 0, .4, .01*V["Vg_pk"]):.0f} ms;  max |i_o| {abs(H["i_o"]).max():.1f} A;  max |v_inv| {abs(H["vinv"]).max():.0f} V;  Vdc min {H["Vdc"].min():.1f}')
 print('En 1.7-2.0 s: max |dP| por el escalon de Q = %.0f W' % abs(H['P'][T >= 1.7] - 5000).max())
 if args: np.savez(args[0], **{k: v for k, v in H.items()})

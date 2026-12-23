@@ -52,100 +52,101 @@ Plecs {
 "_f   = 0.10;               % resistencia del filtro [Ohm]\nVdc_min = 50;"
 "               % piso para dividir por V_dc en el balance de potencia [V"
 "]\n\n%% ---------- 3b. CONTROL DEL IC (un solo subsistema) -------------"
-"------\n%% Bloques nativos de PLECS, discretos a Ts (como se programaria"
-" en un DSP).\nw_e = 2*pi*f_g;                      % frecuencia nominal "
-"[rad/s]\n%% (1) APF, filtro pasa-todo: G(s) = -(s - w_e)/(s + w_e) -> ga"
-"nancia 1 y -90 grados a 50 Hz\n%%     Tustin con prewarping en w_e: G(z)"
-" = (a z + 1)/(z + a)\nk_apf = w_e/tan(w_e*Ts/2);  a_apf = (w_e - k_apf)/"
-"(w_e + k_apf);\nnum_APF = [a_apf 1];  den_APF = [1 a_apf];\n%% (2) Poten"
-"cias: pasa-bajos G(s) = w_c/(s + w_c) y Notch en 2 w_e\nw_c = 2*pi*5;   "
-"                                 % corte del pasa-bajos [rad/s] (tau = 3"
-"2 ms)\na_lp = w_c*Ts/(2 + w_c*Ts);  b_lp = (2 - w_c*Ts)/(2 + w_c*Ts);\nn"
-"um_LPF = [a_lp a_lp];  den_LPF = [1 -b_lp];\nw_N = 2*w_e;  z_N = 0.5;  N"
-"1 = 2*z_N*w_N;        % Notch en 100 Hz, N2 = w_N, k_N = 1\nk_n = w_N/ta"
-"n(w_N*Ts/2);                         % prewarping: cero exacto en 100 Hz"
-"\nn0 = k_n^2 + w_N^2;  n1 = 2*w_N^2 - 2*k_n^2;\nd0n = k_n^2 + N1*k_n + w"
-"_N^2;  d2n = k_n^2 - N1*k_n + w_N^2;\nnum_N = [n0 n1 n0]/d0n;  den_N = ["
-"d0n n1 d2n]/d0n;\n%% (3) PI de potencia: P = V^ Id/2  ->  Kp = 2/V^ y ce"
-"ro del PI sobre el polo del pasa-bajos\nS_IC  = 6000;                   "
-"                 % potencia aparente del IC [VA]\nI_max = sqrt(2)*S_IC/V"
-"g_rms;                     % amplitud maxima de corriente [A]\nId_max = "
-"0.9*I_max;                              % parte para P [A]\nIq_max = sqr"
-"t(I_max^2 - Id_max^2);               % parte para Q [A]: Id^2 + Iq^2 <= "
-"I_max^2\nKp_P  = 2/Vg_pk;  Ki_P = Kp_P*w_c;               % [A/W], [A/(W"
-" s)]\nKbc_P = Ki_P/Kp_P;                               % anti-windup (ba"
-"ck-calculation) [1/s]\n%% (4) PLL monofasico: PI sobre el error de angul"
-"o xi\nwn_pll = 2*pi*20;  zeta_pll = 0.707;             % ~20 Hz, amortig"
-"uamiento 0.707\nKp_pll = 2*zeta_pll*wn_pll;  Ki_pll = wn_pll^2;\n%% (6) "
-"Controlador resonante en el plano z:\n%%     G(z) = k_R (z^2 - 2 r_R cos"
-"(w_e Ts) z + r_R^2)/(z^2 - 2 cos(w_e Ts) z + 1)\nf_bw = 800;            "
-"                          % ancho de banda del lazo de corriente [Hz]\nk"
-"_R  = L_f*2*pi*f_bw;                            % ganancia [V/A]\nr_R  ="
-" 0.996;                                    % radio de los ceros (< 1)\nn"
-"um_R = k_R*[1, -2*r_R*cos(w_e*Ts), r_R^2];  den_R = [1, -2*cos(w_e*Ts), "
-"1];\nV_lim = 380;                                     % tope de |v_inv*|"
-" [V], bajo el menor V_dc esperado (389 V)\n%% Consigna de potencia react"
-"iva del IC 1 (ensayo del canal Q)\nt_q1  = [0 1.7 1.7001 1e6];\nQ_IC1 = "
-"[0 0 2000 2000];                         % [var] (> 0: el IC entrega rea"
-"ctiva inductiva)\n\n%% ---------- 4. SUBESTACION Y ALIMENTADOR DE 4 HILO"
-"S -------------------\nphi_a = 0;  phi_b = -2*pi/3;  phi_c = 2*pi/3;   %"
-" secuencia positiva [rad]\nr_km = 0.320;  x_km = 0.0785;   % Al 95 mm2 ["
-"Ohm/km]\nlargo_1 = 0.1;                  % tramo 1: S/E - punto cerca [k"
-"m]\nlargo_2 = 0.1;                  % tramo 2: cerca - final del aliment"
-"ador [km] (probar 0.4)\nlargo   = largo_1 + largo_2;    % S/E - final [k"
-"m]\nR_lin1 = r_km*largo_1;  L_lin1 = x_km*largo_1/(2*pi*f_g);   % tramo "
-"1, cada fase\nR_lin2 = r_km*largo_2;  L_lin2 = x_km*largo_2/(2*pi*f_g); "
-"  % tramo 2, cada fase\nR_neu1 = R_lin1;  L_neu1 = L_lin1;  R_neu2 = R_l"
-"in2;  L_neu2 = L_lin2;   % neutro, misma seccion\n\n%% ---------- 5. CAR"
-"GAS MONOFASICAS NO GESTIONADAS (desbalance base) ----\nP_nog_a = 3000;  "
-"P_nog_b = 1500;  P_nog_c = 800;      % a tension nominal [W]\nR_nog_a = "
-"Vg_rms^2/P_nog_a;  R_nog_b = Vg_rms^2/P_nog_b;  R_nog_c = Vg_rms^2/P_nog"
-"_c;\n\n%% ---------- 6. ENSAYO: CONSIGNA DEL IC 1 (FASE a) -------------"
-"---\n%%  0   - 0.4 s : P_IC = 0       (desbalance base; el PLL engancha)"
-"\n%%  0.4 - 0.9 s : P_IC = 1850 W  (P_a queda igual al promedio de las t"
-"res fases)\n%%  0.9 - 1.4 s : P_IC = -3000 W (el IC importa: el desbalan"
-"ce empeora)\n%%  1.4 - 2.0 s : P_IC = 5000 W  (potencia nominal)\nTsim  "
-"= 2.0;\nt_ic1 = [0 0.4 0.4001 0.9 0.9001 1.4 1.4001 1e6];\nP_IC1 = [0 0 "
-"1850 1850 -3000 -3000 5000 5000];   % [W]\nP_IC2 = [0 0 0 0 1000 1000 -1"
-"000 -1000];  %P_IC3 = 0*P_IC1;  P_IC4 = 0*P_IC1;  P_IC5 = 0*P_IC1;  P_IC"
-"6 = 0*P_IC1;  P_IC7 = 0*P_IC1;       \n%            t_ic1 = [0  0.4  0.4"
-"001  0.9   0.9001  1.4   1.4001  1e6]\nP_IC3        =      [0  0    -100"
-"0   -1000  -1000  -1000  0       0  ];   % [W] IC 3, fase b\n%          "
-"  t_ic1 = [0  0.4  0.4001  0.9   0.9001  1.4   1.4001  1e6]\nP_IC4      "
-"  =      [0  0    -2000   -2000  -2000  -2000  0       0  ];   % [W] IC "
-"4, fase c\n%% ---------- 7. CALCULO FASORIAL EN REGIMEN PERMANENTE -----"
-"-----------\n%% Rama de cada fase: E_k -> Z_l -> PCC_k -> carga G_k -> n"
-"eutro lejano N -> Z_n -> tierra S/E.\n%% El IC (fp = 1) se suma a la car"
-"ga de la fase a: G_a = 1/R_nog_a - P_IC/|V_an|^2.\n%% Admitancia de la r"
-"ama: Y_k = G_k/(1 + Z_l G_k).  Neutro lejano (Millman):\n%%   V_N = sum("
-"Y_k E_k) / (sum(Y_k) + 1/Z_n),   I_k = Y_k (E_k - V_N),   V_kn = E_k - V"
-"_N - Z_l I_k\n%% G_a depende de |V_an|: se itera hasta converger.\n%% PL"
-"ECS no admite numeros complejos aqui: cada fasor se lleva como parte rea"
-"l (r) e imaginaria (i).\nEr = Vg_rms*cos([phi_a phi_b phi_c]);  Ei = Vg_"
-"rms*sin([phi_a phi_b phi_c]);   % S/E [V rms]\n%% IC 1 y cargas al final"
-": Z_l = Z_tramo1 + Z_tramo2 (en el punto cerca no hay nada conectado).\n"
-"Rl = r_km*largo;  Xl = x_km*largo;  Rn = Rl;  Xn = Xl;\nBn_r = Rn/(Rn^2 "
-"+ Xn^2);  Bn_i = -Xn/(Rn^2 + Xn^2);       % 1/Z_n\nnP = length(P_IC1);\n"
-"teo_Pa = zeros(1,nP); teo_Pb = teo_Pa; teo_Pc = teo_Pa; teo_Van = teo_Pa"
-"; teo_Vbn = teo_Pa;\nteo_Vcn = teo_Pa; teo_In = teo_Pa; teo_Vn = teo_Pa;"
-"\nfor m = 1:nP\n  Van_it = Vg_rms;\n  for it = 1:50\n    G = [1/R_nog_a "
-"- P_IC1(m)/Van_it^2, 1/R_nog_b, 1/R_nog_c];\n    d  = (1 + Rl*G).^2 + (X"
-"l*G).^2;                       % Y_k = G/(1 + Z_l G)\n    Yr = G.*(1 + R"
-"l*G)./d;   Yi = -Xl*G.^2./d;\n    Nr = sum(Yr.*Er - Yi.*Ei);   Ni = sum("
-"Yr.*Ei + Yi.*Er);   % sum(Y_k E_k)\n    Dr = sum(Yr) + Bn_r;         Di "
-"= sum(Yi) + Bn_i;         % sum(Y_k) + 1/Z_n\n    VNr = (Nr*Dr + Ni*Di)/"
-"(Dr^2 + Di^2);  VNi = (Ni*Dr - Nr*Di)/(Dr^2 + Di^2);   % V_N\n    Ar = E"
-"r - VNr;  Ai = Ei - VNi;                          % E_k - V_N\n    Ir = "
-"Yr.*Ar - Yi.*Ai;  Ii = Yr.*Ai + Yi.*Ar;            % I_k\n    Vr = Ar - "
-"(Rl*Ir - Xl*Ii);  Vi = Ai - (Rl*Ii + Xl*Ir);  % V_kn = E_k - V_N - Z_l I"
-"_k\n    Van_it = sqrt(Vr(1)^2 + Vi(1)^2);\n  end\n  Vmod = sqrt(Vr.^2 + "
-"Vi.^2);  P_k = Er.*Ir + Ei.*Ii;      % P_k = Re(E_k conj(I_k))\n  teo_Va"
-"n(m) = Vmod(1);  teo_Vbn(m) = Vmod(2);  teo_Vcn(m) = Vmod(3);\n  teo_Pa("
-"m) = P_k(1);  teo_Pb(m) = P_k(2);  teo_Pc(m) = P_k(3);\n  teo_In(m) = sq"
-"rt(sum(Ir)^2 + sum(Ii)^2);  teo_Vn(m) = sqrt(VNr^2 + VNi^2);\nend\nteo_P"
-"dc = P_IC1 + R_f*(P_IC1./teo_Van).^2;               % sale del bus DC (i"
-"ncluye perdidas en R_f) [W]\nteo_Vdc = (V_th + sqrt(V_th^2 - 4*R_th*teo_"
-"Pdc))/2;      % de V_dc = V_th - R_th P_dc/V_dc [V]\n"
+"------\n%% Bloques nativos de PLECS, discretos a Ts; el PLL es el bloque"
+" de libreria, de tiempo continuo.\nw_e = 2*pi*f_g;                      "
+"% frecuencia nominal [rad/s]\n%% (1) APF, filtro pasa-todo: G(s) = -(s -"
+" w_e)/(s + w_e) -> ganancia 1 y -90 grados a 50 Hz\n%%     Tustin con pr"
+"ewarping en w_e: G(z) = (a z + 1)/(z + a)\nk_apf = w_e/tan(w_e*Ts/2);  a"
+"_apf = (w_e - k_apf)/(w_e + k_apf);\nnum_APF = [a_apf 1];  den_APF = [1 "
+"a_apf];\n%% (2) Potencias: pasa-bajos G(s) = w_c/(s + w_c) y Notch en 2 "
+"w_e\nw_c = 2*pi*5;                                    % corte del pasa-b"
+"ajos [rad/s] (tau = 32 ms)\na_lp = w_c*Ts/(2 + w_c*Ts);  b_lp = (2 - w_c"
+"*Ts)/(2 + w_c*Ts);\nnum_LPF = [a_lp a_lp];  den_LPF = [1 -b_lp];\nw_N = "
+"2*w_e;  z_N = 0.5;  N1 = 2*z_N*w_N;        % Notch en 100 Hz, N2 = w_N, "
+"k_N = 1\nk_n = w_N/tan(w_N*Ts/2);                         % prewarping: "
+"cero exacto en 100 Hz\nn0 = k_n^2 + w_N^2;  n1 = 2*w_N^2 - 2*k_n^2;\nd0n"
+" = k_n^2 + N1*k_n + w_N^2;  d2n = k_n^2 - N1*k_n + w_N^2;\nnum_N = [n0 n"
+"1 n0]/d0n;  den_N = [d0n n1 d2n]/d0n;\n%% (3) PI de potencia: P = V^ Id/"
+"2  ->  Kp = 2/V^ y cero del PI sobre el polo del pasa-bajos\nS_IC  = 600"
+"0;                                    % potencia aparente del IC [VA]\nI"
+"_max = sqrt(2)*S_IC/Vg_rms;                     % amplitud maxima de cor"
+"riente [A]\nId_max = 0.9*I_max;                              % parte par"
+"a P [A]\nIq_max = sqrt(I_max^2 - Id_max^2);               % parte para Q"
+" [A]: Id^2 + Iq^2 <= I_max^2\nKp_P  = 2/Vg_pk;  Ki_P = Kp_P*w_c;        "
+"       % [A/W], [A/(W s)]\nKbc_P = Ki_P/Kp_P;                           "
+"    % anti-windup (back-calculation) [1/s]\n%% (4) PLL monofasico: bloqu"
+"e Single-Phase PLL de PLECS, tipo SOGI, ajuste Basic (se asienta en ~0.0"
+"6 s)\n%%     Convencion del bloque: v_g = V^ sin(theta)  ->  i* = Id sin"
+"(theta) - Iq cos(theta)\n%% (6) Controlador resonante en el plano z:\n%%"
+"     G(z) = k_R (z^2 - 2 r_R cos(w_e Ts) z + r_R^2)/(z^2 - 2 cos(w_e Ts)"
+" z + 1)\nf_bw = 800;                                      % ancho de ban"
+"da del lazo de corriente [Hz]\nk_R  = L_f*2*pi*f_bw;                    "
+"        % ganancia [V/A]\nr_R  = 0.996;                                 "
+"   % radio de los ceros (< 1)\nnum_R = k_R*[1, -2*r_R*cos(w_e*Ts), r_R^2"
+"];  den_R = [1, -2*cos(w_e*Ts), 1];\nV_lim = 380;                       "
+"              % tope de |v_inv*| [V], bajo el menor V_dc esperado (389 V"
+")\n%% Consigna de potencia reactiva del IC 1 (ensayo del canal Q)\nt_q1 "
+" = [0 1.7 1.7001 1e6];\nQ_IC1 = [0 0 2000 2000];                        "
+" % [var] (> 0: el IC entrega reactiva inductiva)\n\n%% ---------- 4. SUB"
+"ESTACION Y ALIMENTADOR DE 4 HILOS -------------------\nphi_a = 0;  phi_b"
+" = -2*pi/3;  phi_c = 2*pi/3;   % secuencia positiva [rad]\nr_km = 0.320;"
+"  x_km = 0.0785;   % Al 95 mm2 [Ohm/km]\nlargo_1 = 0.1;                 "
+" % tramo 1: S/E - punto cerca [km]\nlargo_2 = 0.1;                  % tr"
+"amo 2: cerca - final del alimentador [km] (probar 0.4)\nlargo   = largo_"
+"1 + largo_2;    % S/E - final [km]\nR_lin1 = r_km*largo_1;  L_lin1 = x_k"
+"m*largo_1/(2*pi*f_g);   % tramo 1, cada fase\nR_lin2 = r_km*largo_2;  L_"
+"lin2 = x_km*largo_2/(2*pi*f_g);   % tramo 2, cada fase\nR_neu1 = R_lin1;"
+"  L_neu1 = L_lin1;  R_neu2 = R_lin2;  L_neu2 = L_lin2;   % neutro, misma"
+" seccion\n\n%% ---------- 5. CARGAS MONOFASICAS NO GESTIONADAS (desbalan"
+"ce base) ----\nP_nog_a = 3000;  P_nog_b = 1500;  P_nog_c = 800;      % a"
+" tension nominal [W]\nR_nog_a = Vg_rms^2/P_nog_a;  R_nog_b = Vg_rms^2/P_"
+"nog_b;  R_nog_c = Vg_rms^2/P_nog_c;\n\n%% ---------- 6. ENSAYO: CONSIGNA"
+" DEL IC 1 (FASE a) ----------------\n%%  0   - 0.4 s : P_IC = 0       (d"
+"esbalance base; el PLL engancha)\n%%  0.4 - 0.9 s : P_IC = 1850 W  (P_a "
+"queda igual al promedio de las tres fases)\n%%  0.9 - 1.4 s : P_IC = -30"
+"00 W (el IC importa: el desbalance empeora)\n%%  1.4 - 2.0 s : P_IC = 50"
+"00 W  (potencia nominal)\nTsim  = 2.0;\nt_ic1 = [0 0.4 0.4001 0.9 0.9001"
+" 1.4 1.4001 1e6];\nP_IC1 = [0 0 1850 1850 -3000 -3000 5000 5000];   % [W"
+"]\nP_IC2 = [0 0 0 0 1000 1000 -1000 -1000];  %P_IC3 = 0*P_IC1;  P_IC4 = "
+"0*P_IC1;  P_IC5 = 0*P_IC1;  P_IC6 = 0*P_IC1;  P_IC7 = 0*P_IC1;       \n%"
+"            t_ic1 = [0  0.4  0.4001  0.9   0.9001  1.4   1.4001  1e6]\nP"
+"_IC3        =      [0  0    -1000   -1000  -1000  -1000  0       0  ];  "
+" % [W] IC 3, fase b\n%            t_ic1 = [0  0.4  0.4001  0.9   0.9001 "
+" 1.4   1.4001  1e6]\nP_IC4        =      [0  0    -2000   -2000  -2000  "
+"-2000  0       0  ];   % [W] IC 4, fase c\n%% ---------- 7. CALCULO FASO"
+"RIAL EN REGIMEN PERMANENTE ----------------\n%% Rama de cada fase: E_k -"
+"> Z_l -> PCC_k -> carga G_k -> neutro lejano N -> Z_n -> tierra S/E.\n%%"
+" El IC (fp = 1) se suma a la carga de la fase a: G_a = 1/R_nog_a - P_IC/"
+"|V_an|^2.\n%% Admitancia de la rama: Y_k = G_k/(1 + Z_l G_k).  Neutro le"
+"jano (Millman):\n%%   V_N = sum(Y_k E_k) / (sum(Y_k) + 1/Z_n),   I_k = Y"
+"_k (E_k - V_N),   V_kn = E_k - V_N - Z_l I_k\n%% G_a depende de |V_an|: "
+"se itera hasta converger.\n%% PLECS no admite numeros complejos aqui: ca"
+"da fasor se lleva como parte real (r) e imaginaria (i).\nEr = Vg_rms*cos"
+"([phi_a phi_b phi_c]);  Ei = Vg_rms*sin([phi_a phi_b phi_c]);   % S/E [V"
+" rms]\n%% IC 1 y cargas al final: Z_l = Z_tramo1 + Z_tramo2 (en el punto"
+" cerca no hay nada conectado).\nRl = r_km*largo;  Xl = x_km*largo;  Rn ="
+" Rl;  Xn = Xl;\nBn_r = Rn/(Rn^2 + Xn^2);  Bn_i = -Xn/(Rn^2 + Xn^2);     "
+"  % 1/Z_n\nnP = length(P_IC1);\nteo_Pa = zeros(1,nP); teo_Pb = teo_Pa; t"
+"eo_Pc = teo_Pa; teo_Van = teo_Pa; teo_Vbn = teo_Pa;\nteo_Vcn = teo_Pa; t"
+"eo_In = teo_Pa; teo_Vn = teo_Pa;\nfor m = 1:nP\n  Van_it = Vg_rms;\n  fo"
+"r it = 1:50\n    G = [1/R_nog_a - P_IC1(m)/Van_it^2, 1/R_nog_b, 1/R_nog_"
+"c];\n    d  = (1 + Rl*G).^2 + (Xl*G).^2;                       % Y_k = G"
+"/(1 + Z_l G)\n    Yr = G.*(1 + Rl*G)./d;   Yi = -Xl*G.^2./d;\n    Nr = s"
+"um(Yr.*Er - Yi.*Ei);   Ni = sum(Yr.*Ei + Yi.*Er);   % sum(Y_k E_k)\n    "
+"Dr = sum(Yr) + Bn_r;         Di = sum(Yi) + Bn_i;         % sum(Y_k) + 1"
+"/Z_n\n    VNr = (Nr*Dr + Ni*Di)/(Dr^2 + Di^2);  VNi = (Ni*Dr - Nr*Di)/(D"
+"r^2 + Di^2);   % V_N\n    Ar = Er - VNr;  Ai = Ei - VNi;                "
+"          % E_k - V_N\n    Ir = Yr.*Ar - Yi.*Ai;  Ii = Yr.*Ai + Yi.*Ar; "
+"           % I_k\n    Vr = Ar - (Rl*Ir - Xl*Ii);  Vi = Ai - (Rl*Ii + Xl*"
+"Ir);  % V_kn = E_k - V_N - Z_l I_k\n    Van_it = sqrt(Vr(1)^2 + Vi(1)^2)"
+";\n  end\n  Vmod = sqrt(Vr.^2 + Vi.^2);  P_k = Er.*Ir + Ei.*Ii;      % P"
+"_k = Re(E_k conj(I_k))\n  teo_Van(m) = Vmod(1);  teo_Vbn(m) = Vmod(2);  "
+"teo_Vcn(m) = Vmod(3);\n  teo_Pa(m) = P_k(1);  teo_Pb(m) = P_k(2);  teo_P"
+"c(m) = P_k(3);\n  teo_In(m) = sqrt(sum(Ir)^2 + sum(Ii)^2);  teo_Vn(m) = "
+"sqrt(VNr^2 + VNi^2);\nend\nteo_Pdc = P_IC1 + R_f*(P_IC1./teo_Van).^2;   "
+"            % sale del bus DC (incluye perdidas en R_f) [W]\nteo_Vdc = ("
+"V_th + sqrt(V_th^2 - 4*R_th*teo_Pdc))/2;      % de V_dc = V_th - R_th P_"
+"dc/V_dc [V]\n"
   InitialState  "1"
   SystemState   ""
   JacobianComputation "2"
@@ -2186,7 +2187,7 @@ Plecs {
               Type          DiscreteTransferFunction
               Name          "APF"
               Show          on
-              Position      [220, 660]
+              Position      [220, 520]
               Direction     right
               Flipped       off
               LabelPosition south
@@ -2286,7 +2287,7 @@ Plecs {
               Type          Goto
               Name          "G_v_b"
               Show          off
-              Position      [350, 720]
+              Position      [350, 570]
               Direction     right
               Flipped       off
               LabelPosition south
@@ -3044,150 +3045,128 @@ Plecs {
               }
             }
             Component {
-              Type          Math
-              Name          "v_a^2"
+              Type          Reference
+              SrcComponent  "Components/Control/Continuous/Single-Phase PLL"
+              Name          "PLL"
               Show          on
-              Position      [440, 550]
+              Position      [1130, 640]
               Direction     up
               Flipped       off
               LabelPosition south
+              Frame         [-40, -20; 40, 20]
               Parameter {
-                Variable      "Operator"
-                Value         "1"
-                Show          off
-              }
-            }
-            Component {
-              Type          Math
-              Name          "v_b^2"
-              Show          on
-              Position      [440, 610]
-              Direction     up
-              Flipped       off
-              LabelPosition south
-              Parameter {
-                Variable      "Operator"
-                Value         "1"
-                Show          off
-              }
-            }
-            Component {
-              Type          Sum
-              Name          "suma"
-              Show          on
-              Position      [530, 580]
-              Direction     up
-              Flipped       off
-              LabelPosition south
-              Parameter {
-                Variable      "IconShape"
-                Value         "1"
-                Show          off
-              }
-              Parameter {
-                Variable      "Inputs"
-                Value         "++"
-                Show          off
-              }
-              Parameter {
-                Variable      "DataType"
-                Value         "10"
-                Show          off
-              }
-              Parameter {
-                Variable      "DataTypeOverflowMode"
-                Value         "1"
-                Show          off
-              }
-            }
-            Component {
-              Type          Math
-              Name          "raiz"
-              Show          on
-              Position      [590, 580]
-              Direction     up
-              Flipped       off
-              LabelPosition south
-              Parameter {
-                Variable      "Operator"
+                Variable      "type"
                 Value         "2"
                 Show          off
               }
+              Parameter {
+                Variable      "f0"
+                Value         "w_e"
+                Show          off
+              }
+              Parameter {
+                Variable      "Vpk"
+                Value         "Vg_pk"
+                Show          off
+              }
+              Parameter {
+                Variable      "theta0"
+                Value         "0"
+                Show          off
+              }
+              Parameter {
+                Variable      "sincos"
+                Value         "2"
+                Show          off
+              }
+              Parameter {
+                Variable      "units"
+                Value         "1"
+                Show          off
+              }
+              Parameter {
+                Variable      "contr_design"
+                Value         "1"
+                Show          off
+              }
+              Parameter {
+                Variable      "kp"
+                Value         "1"
+                Show          off
+              }
+              Parameter {
+                Variable      "ki"
+                Value         "1"
+                Show          off
+              }
+              Parameter {
+                Variable      "kANF"
+                Value         "1"
+                Show          off
+              }
+              Parameter {
+                Variable      "kSOGI"
+                Value         "sqrt(2)"
+                Show          off
+              }
+              Terminal {
+                Type          Input
+                Position      [-40, 0]
+                Direction     left
+              }
+              Terminal {
+                Type          Output
+                Position      [44, -10]
+                Direction     right
+              }
+              Terminal {
+                Type          Output
+                Position      [44, 0]
+                Direction     right
+              }
+              Terminal {
+                Type          Output
+                Position      [44, 10]
+                Direction     right
+              }
+              Terminal {
+                Type          Output
+                Position      [0, -24]
+                Direction     up
+              }
             }
             Component {
-              Type          Saturation
-              Name          "V^"
-              Show          on
-              Position      [655, 580]
+              Type          Goto
+              Name          "G_th"
+              Show          off
+              Position      [1270, 570]
               Direction     right
               Flipped       off
               LabelPosition south
               Parameter {
-                Variable      "UpperLimit"
-                Value         "inf"
+                Variable      "Tag"
+                Value         "th"
                 Show          off
               }
               Parameter {
-                Variable      "LowerLimit"
-                Value         "0.5*Vg_pk"
-                Show          off
-              }
-            }
-            Component {
-              Type          Product
-              Name          "v_a div V^"
-              Show          on
-              Position      [750, 505]
-              Direction     up
-              Flipped       off
-              LabelPosition south
-              Parameter {
-                Variable      "IconShape"
-                Value         "1"
+                Variable      "Visibility"
+                Value         "2"
                 Show          off
               }
               Parameter {
-                Variable      "Inputs"
-                Value         "*/"
+                Variable      "NoMatchingCounterpartAction"
+                Value         "2"
                 Show          off
               }
               Parameter {
-                Variable      "DataType"
-                Value         "11"
+                Variable      "CustomMessage"
+                Value         ""
                 Show          off
+                Evaluate      on
               }
               Parameter {
-                Variable      "DataTypeOverflowMode"
-                Value         "1"
-                Show          off
-              }
-            }
-            Component {
-              Type          Product
-              Name          "v_b div V^"
-              Show          on
-              Position      [750, 655]
-              Direction     up
-              Flipped       off
-              LabelPosition south
-              Parameter {
-                Variable      "IconShape"
-                Value         "1"
-                Show          off
-              }
-              Parameter {
-                Variable      "Inputs"
-                Value         "/*"
-                Show          off
-              }
-              Parameter {
-                Variable      "DataType"
-                Value         "11"
-                Show          off
-              }
-              Parameter {
-                Variable      "DataTypeOverflowMode"
-                Value         "1"
+                Variable      "HighlightLevel"
+                Value         "0"
                 Show          off
               }
             }
@@ -3195,7 +3174,7 @@ Plecs {
               Type          Goto
               Name          "G_Vpk"
               Show          off
-              Position      [745, 580]
+              Position      [1270, 640]
               Direction     right
               Flipped       off
               LabelPosition south
@@ -3227,375 +3206,10 @@ Plecs {
               }
             }
             Component {
-              Type          Trigonometry
-              Name          "sin(th)"
-              Show          on
-              Position      [840, 557]
-              Direction     right
-              Flipped       off
-              LabelPosition north
-              Parameter {
-                Variable      "Operator"
-                Value         "1"
-                Show          off
-              }
-              Parameter {
-                Variable      "Unit"
-                Value         "1"
-                Show          off
-              }
-            }
-            Component {
-              Type          Trigonometry
-              Name          "cos(th)"
-              Show          on
-              Position      [840, 603]
-              Direction     right
-              Flipped       off
-              LabelPosition south
-              Parameter {
-                Variable      "Operator"
-                Value         "2"
-                Show          off
-              }
-              Parameter {
-                Variable      "Unit"
-                Value         "1"
-                Show          off
-              }
-            }
-            Component {
-              Type          Product
-              Name          "a x sin"
-              Show          on
-              Position      [940, 510]
-              Direction     up
-              Flipped       off
-              LabelPosition south
-              Parameter {
-                Variable      "IconShape"
-                Value         "1"
-                Show          off
-              }
-              Parameter {
-                Variable      "Inputs"
-                Value         "**"
-                Show          off
-              }
-              Parameter {
-                Variable      "DataType"
-                Value         "11"
-                Show          off
-              }
-              Parameter {
-                Variable      "DataTypeOverflowMode"
-                Value         "1"
-                Show          off
-              }
-            }
-            Component {
-              Type          Product
-              Name          "b x cos"
-              Show          on
-              Position      [940, 650]
-              Direction     up
-              Flipped       off
-              LabelPosition south
-              Parameter {
-                Variable      "IconShape"
-                Value         "1"
-                Show          off
-              }
-              Parameter {
-                Variable      "Inputs"
-                Value         "**"
-                Show          off
-              }
-              Parameter {
-                Variable      "DataType"
-                Value         "11"
-                Show          off
-              }
-              Parameter {
-                Variable      "DataTypeOverflowMode"
-                Value         "1"
-                Show          off
-              }
-            }
-            Component {
-              Type          Sum
-              Name          "xi"
-              Show          on
-              Position      [1030, 580]
-              Direction     up
-              Flipped       off
-              LabelPosition south
-              Parameter {
-                Variable      "IconShape"
-                Value         "1"
-                Show          off
-              }
-              Parameter {
-                Variable      "Inputs"
-                Value         "-+"
-                Show          off
-              }
-              Parameter {
-                Variable      "DataType"
-                Value         "10"
-                Show          off
-              }
-              Parameter {
-                Variable      "DataTypeOverflowMode"
-                Value         "1"
-                Show          off
-              }
-            }
-            Component {
-              Type          Reference
-              SrcComponent  "Components/Control/Discrete/Discrete PID\\nController"
-              Name          "PI del PLL"
-              Show          on
-              Position      [1130, 580]
-              Direction     up
-              Flipped       off
-              LabelPosition south
-              Frame         [-40, -25; 40, 25]
-              Parameter {
-                Variable      "cont_type"
-                Value         "3"
-                Show          off
-              }
-              Parameter {
-                Variable      "par_source"
-                Value         "1"
-                Show          off
-              }
-              Parameter {
-                Variable      "kp"
-                Value         "Kp_pll"
-                Show          off
-              }
-              Parameter {
-                Variable      "ki"
-                Value         "Ki_pll"
-                Show          off
-              }
-              Parameter {
-                Variable      "kd"
-                Value         "0"
-                Show          off
-              }
-              Parameter {
-                Variable      "kf"
-                Value         "1"
-                Show          off
-              }
-              Parameter {
-                Variable      "ex_reset"
-                Value         "1"
-                Show          off
-              }
-              Parameter {
-                Variable      "x0_source"
-                Value         "1"
-                Show          off
-              }
-              Parameter {
-                Variable      "x0"
-                Value         "0"
-                Show          off
-              }
-              Parameter {
-                Variable      "ex_sat"
-                Value         "1"
-                Show          off
-              }
-              Parameter {
-                Variable      "sat_lim"
-                Value         "1"
-                Show          off
-              }
-              Parameter {
-                Variable      "int_method"
-                Value         "1"
-                Show          off
-              }
-              Parameter {
-                Variable      "t_sample"
-                Value         "Ts"
-                Show          off
-              }
-              Parameter {
-                Variable      "up_limit"
-                Value         "inf"
-                Show          off
-              }
-              Parameter {
-                Variable      "low_limit"
-                Value         "-inf"
-                Show          off
-              }
-              Parameter {
-                Variable      "aw_method"
-                Value         "1"
-                Show          off
-              }
-              Parameter {
-                Variable      "kbc"
-                Value         "1"
-                Show          off
-              }
-              Terminal {
-                Type          Input
-                Position      [-40, 0]
-                Direction     left
-              }
-              Terminal {
-                Type          Output
-                Position      [44, 0]
-                Direction     right
-              }
-              Terminal {
-                Type          Input
-                Position      [-5, -25]
-                Direction     up
-              }
-              Terminal {
-                Type          Input
-                Position      [5, -25]
-                Direction     up
-              }
-              Terminal {
-                Type          Input
-                Position      [15, -25]
-                Direction     up
-              }
-              Terminal {
-                Type          Input
-                Position      [-40, -15]
-                Direction     left
-              }
-              Terminal {
-                Type          Input
-                Position      [-40, 10]
-                Direction     left
-              }
-              Terminal {
-                Type          Input
-                Position      [25, -25]
-                Direction     up
-              }
-              Terminal {
-                Type          Input
-                Position      [35, -25]
-                Direction     up
-              }
-              Terminal {
-                Type          Input
-                Position      [-40, -20]
-                Direction     left
-              }
-              Terminal {
-                Type          Input
-                Position      [-40, -10]
-                Direction     left
-              }
-              Terminal {
-                Type          Input
-                Position      [-40, 20]
-                Direction     left
-              }
-            }
-            Component {
-              Type          Goto
-              Name          "G_xi"
-              Show          off
-              Position      [1110, 640]
-              Direction     right
-              Flipped       off
-              LabelPosition south
-              Parameter {
-                Variable      "Tag"
-                Value         "xi"
-                Show          off
-              }
-              Parameter {
-                Variable      "Visibility"
-                Value         "2"
-                Show          off
-              }
-              Parameter {
-                Variable      "NoMatchingCounterpartAction"
-                Value         "2"
-                Show          off
-              }
-              Parameter {
-                Variable      "CustomMessage"
-                Value         ""
-                Show          off
-                Evaluate      on
-              }
-              Parameter {
-                Variable      "HighlightLevel"
-                Value         "0"
-                Show          off
-              }
-            }
-            Component {
-              Type          Constant
-              Name          "w_e"
-              Show          on
-              Position      [1130, 520]
-              Direction     right
-              Flipped       off
-              LabelPosition south
-              Frame         [-10, -10; 10, 10]
-              Parameter {
-                Variable      "Value"
-                Value         "w_e"
-                Show          off
-              }
-              Parameter {
-                Variable      "DataType"
-                Value         "10"
-                Show          off
-              }
-            }
-            Component {
-              Type          Sum
-              Name          "w"
-              Show          on
-              Position      [1240, 575]
-              Direction     up
-              Flipped       off
-              LabelPosition south
-              Parameter {
-                Variable      "IconShape"
-                Value         "1"
-                Show          off
-              }
-              Parameter {
-                Variable      "Inputs"
-                Value         "++"
-                Show          off
-              }
-              Parameter {
-                Variable      "DataType"
-                Value         "10"
-                Show          off
-              }
-              Parameter {
-                Variable      "DataTypeOverflowMode"
-                Value         "1"
-                Show          off
-              }
-            }
-            Component {
               Type          Goto
               Name          "G_w"
               Show          off
-              Position      [1310, 525]
+              Position      [1270, 690]
               Direction     right
               Flipped       off
               LabelPosition south
@@ -3627,56 +3241,21 @@ Plecs {
               }
             }
             Component {
-              Type          DiscreteIntegrator
-              Name          "th"
+              Type          Trigonometry
+              Name          "sin"
               Show          on
-              Position      [1330, 575]
+              Position      [1480, 200]
               Direction     right
               Flipped       off
               LabelPosition south
               Parameter {
-                Variable      "ExternalReset"
+                Variable      "Operator"
                 Value         "1"
                 Show          off
               }
               Parameter {
-                Variable      "InitialConditionSource"
+                Variable      "Unit"
                 Value         "1"
-                Show          off
-              }
-              Parameter {
-                Variable      "x0"
-                Value         "0"
-                Show          off
-              }
-              Parameter {
-                Variable      "ShowStatePort"
-                Value         "1"
-                Show          off
-              }
-              Parameter {
-                Variable      "EnableWrapping"
-                Value         "1"
-                Show          off
-              }
-              Parameter {
-                Variable      "UpperLimit"
-                Value         "inf"
-                Show          off
-              }
-              Parameter {
-                Variable      "LowerLimit"
-                Value         "-inf"
-                Show          off
-              }
-              Parameter {
-                Variable      "IntegrationMethod"
-                Value         "1"
-                Show          off
-              }
-              Parameter {
-                Variable      "SampleTime"
-                Value         "Ts"
                 Show          off
               }
             }
@@ -3684,7 +3263,7 @@ Plecs {
               Type          Trigonometry
               Name          "cos"
               Show          on
-              Position      [1480, 200]
+              Position      [1480, 280]
               Direction     right
               Flipped       off
               LabelPosition south
@@ -3700,27 +3279,8 @@ Plecs {
               }
             }
             Component {
-              Type          Trigonometry
-              Name          "sin"
-              Show          on
-              Position      [1480, 280]
-              Direction     right
-              Flipped       off
-              LabelPosition south
-              Parameter {
-                Variable      "Operator"
-                Value         "1"
-                Show          off
-              }
-              Parameter {
-                Variable      "Unit"
-                Value         "1"
-                Show          off
-              }
-            }
-            Component {
               Type          Product
-              Name          "Id cos(th)"
+              Name          "Id sin(th)"
               Show          on
               Position      [1580, 160]
               Direction     up
@@ -3749,7 +3309,7 @@ Plecs {
             }
             Component {
               Type          Product
-              Name          "Iq sin(th)"
+              Name          "Iq cos(th)"
               Show          on
               Position      [1580, 310]
               Direction     up
@@ -3791,7 +3351,7 @@ Plecs {
               }
               Parameter {
                 Variable      "Inputs"
-                Value         "++"
+                Value         "+-"
                 Show          off
               }
               Parameter {
@@ -4101,11 +3661,11 @@ Plecs {
                 BaselineValue 0
               }
               Axis {
-                Name          "xi"
+                Name          "theta [rad]"
                 AutoScale     1
                 MinValue      0
                 MaxValue      1
-                Signals       {"xi"}
+                Signals       {"theta"}
                 SignalTypes   [ ]
                 Untangle      0
                 KeepBaseline  off
@@ -4165,7 +3725,7 @@ Plecs {
                   AutoScale     1
                   MinValue      0
                   MaxValue      1
-                  Signals       {"xi"}
+                  Signals       {"theta"}
                   Untangle      0
                   KeepBaseline  off
                   BaselineValue 0
@@ -4324,7 +3884,7 @@ Plecs {
             }
             Component {
               Type          From
-              Name          "F_sc_xi"
+              Name          "F_sc_th"
               Show          off
               Position      [1870, 580]
               Direction     right
@@ -4332,7 +3892,7 @@ Plecs {
               LabelPosition south
               Parameter {
                 Variable      "Tag"
-                Value         "xi"
+                Value         "th"
                 Show          off
               }
               Parameter {
@@ -4594,22 +4154,14 @@ Plecs {
                   DstTerminal   3
                 }
                 Branch {
-                  Points        [130, 500]
+                  Points        [130, 520]
                   Branch {
-                    Points        [380, 500]
-                    Branch {
-                      DstComponent  "v_a div V^"
-                      DstTerminal   2
-                    }
-                    Branch {
-                      Points        [380, 550]
-                      DstComponent  "v_a^2"
-                      DstTerminal   2
-                    }
+                    DstComponent  "APF"
+                    DstTerminal   1
                   }
                   Branch {
-                    Points        [130, 660]
-                    DstComponent  "APF"
+                    Points        [130, 640]
+                    DstComponent  "PLL"
                     DstTerminal   1
                   }
                 }
@@ -4655,28 +4207,16 @@ Plecs {
               Type          Signal
               SrcComponent  "APF"
               SrcTerminal   2
-              Points        [310, 660]
+              Points        [310, 520]
               Branch {
                 Points        [310, 325]
                 DstComponent  "q = v_b i_o"
                 DstTerminal   3
               }
               Branch {
-                Points        [310, 720]
+                Points        [310, 570]
                 DstComponent  "G_v_b"
                 DstTerminal   1
-              }
-              Branch {
-                Points        [380, 660]
-                Branch {
-                  DstComponent  "v_b div V^"
-                  DstTerminal   3
-                }
-                Branch {
-                  Points        [380, 610]
-                  DstComponent  "v_b^2"
-                  DstTerminal   2
-                }
               }
             }
             Connection {
@@ -4729,7 +4269,7 @@ Plecs {
               SrcTerminal   2
               Points        [985, 155]
               Branch {
-                DstComponent  "Id cos(th)"
+                DstComponent  "Id sin(th)"
                 DstTerminal   2
               }
               Branch {
@@ -4788,7 +4328,7 @@ Plecs {
               SrcTerminal   2
               Points        [985, 315]
               Branch {
-                DstComponent  "Iq sin(th)"
+                DstComponent  "Iq cos(th)"
                 DstTerminal   3
               }
               Branch {
@@ -4799,194 +4339,61 @@ Plecs {
             }
             Connection {
               Type          Signal
-              SrcComponent  "v_a^2"
-              SrcTerminal   1
-              Points        [490, 550; 490, 575]
-              DstComponent  "suma"
-              DstTerminal   2
-            }
-            Connection {
-              Type          Signal
-              SrcComponent  "v_b^2"
-              SrcTerminal   1
-              Points        [490, 610; 490, 585]
-              DstComponent  "suma"
-              DstTerminal   3
-            }
-            Connection {
-              Type          Signal
-              SrcComponent  "suma"
-              SrcTerminal   1
-              DstComponent  "raiz"
-              DstTerminal   2
-            }
-            Connection {
-              Type          Signal
-              SrcComponent  "raiz"
-              SrcTerminal   1
-              DstComponent  "V^"
-              DstTerminal   1
-            }
-            Connection {
-              Type          Signal
-              SrcComponent  "V^"
+              SrcComponent  "PLL"
               SrcTerminal   2
-              Points        [700, 580]
+              Points        [1200, 630; 1200, 600; 1230, 600]
               Branch {
-                Points        [700, 510]
-                DstComponent  "v_a div V^"
-                DstTerminal   3
-              }
-              Branch {
-                Points        [700, 650]
-                DstComponent  "v_b div V^"
-                DstTerminal   2
-              }
-              Branch {
-                DstComponent  "G_Vpk"
-                DstTerminal   1
-              }
-            }
-            Connection {
-              Type          Signal
-              SrcComponent  "v_a div V^"
-              SrcTerminal   1
-              DstComponent  "a x sin"
-              DstTerminal   2
-            }
-            Connection {
-              Type          Signal
-              SrcComponent  "v_b div V^"
-              SrcTerminal   1
-              DstComponent  "b x cos"
-              DstTerminal   3
-            }
-            Connection {
-              Type          Signal
-              SrcComponent  "sin(th)"
-              SrcTerminal   2
-              Points        [890, 557; 890, 515]
-              DstComponent  "a x sin"
-              DstTerminal   3
-            }
-            Connection {
-              Type          Signal
-              SrcComponent  "cos(th)"
-              SrcTerminal   2
-              Points        [890, 603; 890, 645]
-              DstComponent  "b x cos"
-              DstTerminal   2
-            }
-            Connection {
-              Type          Signal
-              SrcComponent  "a x sin"
-              SrcTerminal   1
-              Points        [985, 510; 985, 575]
-              DstComponent  "xi"
-              DstTerminal   2
-            }
-            Connection {
-              Type          Signal
-              SrcComponent  "b x cos"
-              SrcTerminal   1
-              Points        [985, 650; 985, 585]
-              DstComponent  "xi"
-              DstTerminal   3
-            }
-            Connection {
-              Type          Signal
-              SrcComponent  "xi"
-              SrcTerminal   1
-              Points        [1065, 580]
-              Branch {
-                DstComponent  "PI del PLL"
+                Points        [1230, 570]
+                DstComponent  "G_th"
                 DstTerminal   1
               }
               Branch {
-                Points        [1065, 640]
-                DstComponent  "G_xi"
-                DstTerminal   1
-              }
-            }
-            Connection {
-              Type          Signal
-              SrcComponent  "w_e"
-              SrcTerminal   1
-              Points        [1200, 520; 1200, 570]
-              DstComponent  "w"
-              DstTerminal   2
-            }
-            Connection {
-              Type          Signal
-              SrcComponent  "PI del PLL"
-              SrcTerminal   2
-              DstComponent  "w"
-              DstTerminal   3
-            }
-            Connection {
-              Type          Signal
-              SrcComponent  "w"
-              SrcTerminal   1
-              Points        [1275, 575]
-              Branch {
-                DstComponent  "th"
-                DstTerminal   1
-              }
-              Branch {
-                Points        [1275, 525]
-                DstComponent  "G_w"
-                DstTerminal   1
-              }
-            }
-            Connection {
-              Type          Signal
-              SrcComponent  "th"
-              SrcTerminal   2
-              Points        [1400, 575]
-              Branch {
-                Points        [1400, 760; 800, 760; 800, 603]
+                Points        [1400, 600; 1400, 280]
                 Branch {
-                  DstComponent  "cos(th)"
-                  DstTerminal   1
-                }
-                Branch {
-                  Points        [800, 557]
-                  DstComponent  "sin(th)"
-                  DstTerminal   1
-                }
-              }
-              Branch {
-                Points        [1400, 280]
-                Branch {
-                  DstComponent  "sin"
+                  DstComponent  "cos"
                   DstTerminal   1
                 }
                 Branch {
                   Points        [1400, 200]
-                  DstComponent  "cos"
+                  DstComponent  "sin"
                   DstTerminal   1
                 }
               }
             }
             Connection {
               Type          Signal
-              SrcComponent  "cos"
-              SrcTerminal   2
-              Points        [1535, 200; 1535, 165]
-              DstComponent  "Id cos(th)"
-              DstTerminal   3
+              SrcComponent  "PLL"
+              SrcTerminal   3
+              DstComponent  "G_Vpk"
+              DstTerminal   1
+            }
+            Connection {
+              Type          Signal
+              SrcComponent  "PLL"
+              SrcTerminal   4
+              Points        [1200, 650; 1200, 690]
+              DstComponent  "G_w"
+              DstTerminal   1
             }
             Connection {
               Type          Signal
               SrcComponent  "sin"
               SrcTerminal   2
+              Points        [1535, 200; 1535, 165]
+              DstComponent  "Id sin(th)"
+              DstTerminal   3
+            }
+            Connection {
+              Type          Signal
+              SrcComponent  "cos"
+              SrcTerminal   2
               Points        [1535, 280; 1535, 305]
-              DstComponent  "Iq sin(th)"
+              DstComponent  "Iq cos(th)"
               DstTerminal   2
             }
             Connection {
               Type          Signal
-              SrcComponent  "Id cos(th)"
+              SrcComponent  "Id sin(th)"
               SrcTerminal   1
               Points        [1620, 160; 1620, 230]
               DstComponent  "i*"
@@ -4994,7 +4401,7 @@ Plecs {
             }
             Connection {
               Type          Signal
-              SrcComponent  "Iq sin(th)"
+              SrcComponent  "Iq cos(th)"
               SrcTerminal   1
               Points        [1620, 310; 1620, 240]
               DstComponent  "i*"
@@ -5095,7 +4502,7 @@ Plecs {
             }
             Connection {
               Type          Signal
-              SrcComponent  "F_sc_xi"
+              SrcComponent  "F_sc_th"
               SrcTerminal   1
               Points        [1940, 580; 1940, 630]
               DstComponent  "Scope del control"
@@ -5180,7 +4587,7 @@ Plecs {
             Annotation {
               Name          "<html><body><p><span style=\" font-size:10pt; font-weight:600; color:#6A"
 "1B9A;\">1 &middot; APF</span></p></body></html>"
-              Position      [220, 615]
+              Position      [220, 475]
             }
             Annotation {
               Name          "<html><body><p><span style=\" font-size:10pt; font-weight:600; color:#E7"
@@ -5195,7 +4602,7 @@ Plecs {
             Annotation {
               Name          "<html><body><p><span style=\" font-size:10pt; font-weight:600; color:#1F"
 "5FAF;\">4 &middot; PLL monof&aacute;sico</span></p></body></html>"
-              Position      [560, 465]
+              Position      [1130, 590]
             }
             Annotation {
               Name          "<html><body><p><span style=\" font-size:10pt; font-weight:600; color:#00"
@@ -5218,8 +4625,8 @@ Plecs {
             }
             Annotation {
               Name          "<html><body><p><span style=\" font-size:8pt; color:#37474F;\">Las etique"
-"tas (v_g, i_o, P, Q, xi...) solo llevan se&ntilde;ales al scope y a la m"
-"edici&oacute;n: el control va todo por cable.</span></p></body></html>"
+"tas (v_g, i_o, P, Q, w...) solo llevan se&ntilde;ales al scope y a la me"
+"dici&oacute;n: el control va todo por cable.</span></p></body></html>"
               Position      [1000, 800]
             }
           }

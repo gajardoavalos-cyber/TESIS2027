@@ -52,6 +52,13 @@ class Hoja:
         return s.b('Reference', n, x, y, cont_type=3, par_source=1, kp=kp, ki=ki, kd=0, kf=1, ex_reset=1, x0_source=1, x0=0,
                    ex_sat=1, sat_lim=1, int_method=1, t_sample='Ts', up_limit=lim or 'inf', low_limit='-' + (lim or 'inf'),
                    aw_method=2 if kbc else 1, kbc=kbc or 1)
+    def pll(s, n, x, y, **p):       # bloque de libreria Single-Phase PLL. Salidas: 2 theta, 3 amplitud, 4 w. Engancha en v = V^ sin(theta)
+        c = N('Component', c=[N('Type', v='Reference'), N('SrcComponent', s_='Components/Control/Continuous/Single-Phase PLL'), N('Name', s_=n),
+              N('Show', v='on'), N('Position', v=f'[{x}, {y}]'), N('Direction', v='up'), N('Flipped', v='off'), N('LabelPosition', v='south'), N('Frame', v='[-40, -20; 40, 20]')]
+              + [N('Parameter', c=[N('Variable', s_=k), N('Value', s_=str(v)), N('Show', v='off')]) for k, v in p.items()]
+              + [N('Terminal', c=[N('Type', v=a), N('Position', v=b), N('Direction', v=d)]) for a, b, d in
+                 (('Input', '[-40, 0]', 'left'), ('Output', '[44, -10]', 'right'), ('Output', '[44, 0]', 'right'), ('Output', '[44, 10]', 'right'), ('Output', '[0, -24]', 'up'))])
+        s.c.append(c); return n
     def go(s, tag, x, y, pre='G_'): return s.b('Goto', pre + tag, x, y, show=False, dir='right', Tag=tag, Visibility=2)
     def fr(s, tag, x, y, pre='F_'): return s.b('From', pre + tag, x, y, show=False, dir='right', Tag=tag, Visibility=2)
     def mux(s, n, x, y, k, w=None): return s.b('SignalMux', n, x, y, show=False, dir='right', frame=f'[-2, -{ALTO[k]}; 7, {ALTO[k]}]', Width=w or k)
@@ -98,7 +105,7 @@ class Hoja:
 
 # ================================================================ 1. parametros
 INI = r'''%% ---------- 3b. CONTROL DEL IC (un solo subsistema) -------------------
-%% Bloques nativos de PLECS, discretos a Ts (como se programaria en un DSP).
+%% Bloques nativos de PLECS, discretos a Ts; el PLL es el bloque de libreria, de tiempo continuo.
 w_e = 2*pi*f_g;                      % frecuencia nominal [rad/s]
 %% (1) APF, filtro pasa-todo: G(s) = -(s - w_e)/(s + w_e) -> ganancia 1 y -90 grados a 50 Hz
 %%     Tustin con prewarping en w_e: G(z) = (a z + 1)/(z + a)
@@ -120,9 +127,8 @@ Id_max = 0.9*I_max;                              % parte para P [A]
 Iq_max = sqrt(I_max^2 - Id_max^2);               % parte para Q [A]: Id^2 + Iq^2 <= I_max^2
 Kp_P  = 2/Vg_pk;  Ki_P = Kp_P*w_c;               % [A/W], [A/(W s)]
 Kbc_P = Ki_P/Kp_P;                               % anti-windup (back-calculation) [1/s]
-%% (4) PLL monofasico: PI sobre el error de angulo xi
-wn_pll = 2*pi*20;  zeta_pll = 0.707;             % ~20 Hz, amortiguamiento 0.707
-Kp_pll = 2*zeta_pll*wn_pll;  Ki_pll = wn_pll^2;
+%% (4) PLL monofasico: bloque Single-Phase PLL de PLECS, tipo SOGI, ajuste Basic (se asienta en ~0.06 s)
+%%     Convencion del bloque: v_g = V^ sin(theta)  ->  i* = Id sin(theta) - Iq cos(theta)
 %% (6) Controlador resonante en el plano z:
 %%     G(z) = k_R (z^2 - 2 r_R cos(w_e Ts) z + r_R^2)/(z^2 - 2 cos(w_e Ts) z + 1)
 f_bw = 800;                                      % ancho de banda del lazo de corriente [Hz]
@@ -149,26 +155,22 @@ setattr_(P, 'Name', os.path.splitext(os.path.basename(OUT))[0], True)
 h = Hoja()
 # --- mediciones y APF
 h.ent('v_g, i_ac', 40, 240, 2); h.demux('Demux_med', 90, 240, 2)
-h.gain('i_o = -i_ac', 200, 255, -1); h.dtf('APF', 220, 660, 'num_APF', 'den_APF')
+h.gain('i_o = -i_ac', 200, 255, -1); h.dtf('APF', 220, 520, 'num_APF', 'den_APF')
 h.cable('v_g, i_ac', ('Demux_med', 1))
 # v_g: a p, al bus de prealimentacion, al PLL y al APF
 h.go('v_g', 190, 110)
 h.cable('Demux_med', (130, 225), [
     [(130, 155), [[('p = v_g i_o', 2)], [(130, 110), ('G_v_g', 1)]]],
     [(130, 430), [[(1868, 430), (1868, 250), ('v_L + v_g', 3)],
-                  [(130, 500), [[(380, 500), [[('v_a div V^', 2)], [(380, 550), ('v_a^2', 2)]]],
-                                [(130, 660), ('APF', 1)]]]]]], t=2)
+                  [(130, 520), [[('APF', 1)], [(130, 640), ('PLL', 1)]]]]]], t=2)
 h.cable('Demux_med', ('i_o = -i_ac', 1), t=3)
 h.go('i_o', 300, 205)
 h.cable('i_o = -i_ac', (250, 255), [
     [(250, 205), ('G_i_o', 1)],
     [(340, 255), [[(340, 165), ('p = v_g i_o', 3)], [(340, 315), ('q = v_b i_o', 2)]]],
     [(250, 400), (1710, 400), (1710, 245), ('e_i', 3)]], t=2)
-h.go('v_b', 350, 720)
-h.cable('APF', (310, 660), [
-    [(310, 325), ('q = v_b i_o', 3)],
-    [(310, 720), ('G_v_b', 1)],
-    [(380, 660), [[('v_b div V^', 3)], [(380, 610), ('v_b^2', 2)]]]], t=2)
+h.go('v_b', 350, 570)
+h.cable('APF', (310, 520), [[(310, 325), ('q = v_b i_o', 3)], [(310, 570), ('G_v_b', 1)]], t=2)
 # --- potencias P y Q, y PI de potencia
 for c, nom, y, pin, idx, sal, lim in (('P', 'p = v_g i_o', 160, 'P*', 1, 'Id', 'Id_max'), ('Q', 'q = v_b i_o', 320, 'Q*', 4, 'Iq', 'Iq_max')):
     h.prod(nom, 400, y); h.dtf(f'LPF {c}', 500, y, 'num_LPF', 'den_LPF'); h.dtf(f'Notch {c}', 620, y, 'num_N', 'den_N')
@@ -178,35 +180,20 @@ for c, nom, y, pin, idx, sal, lim in (('P', 'p = v_g i_o', 160, 'P*', 1, 'Id', '
     h.cable(pin, (740, y - 50), (740, y - 10), (f'e_{c}', 2))
     h.pi(f'PI de {c}', 890, y - 5, 'Kp_P', 'Ki_P', lim, 'Kbc_P'); h.cable(f'e_{c}', (f'PI de {c}', 1))
     h.go(sal, 1025, y + 35)
-    dst = ('Id cos(th)', 2) if c == 'P' else ('Iq sin(th)', 3)
+    dst = ('Id sin(th)', 2) if c == 'P' else ('Iq cos(th)', 3)
     h.cable(f'PI de {c}', (985, y - 5), [[dst], [(985, y + 35), (f'G_{sal}', 1)]], t=2)
-# --- PLL
-h.math('v_a^2', 440, 550, 'square'); h.math('v_b^2', 440, 610, 'square'); h.sum('suma', 530, 580, '++')
-h.math('raiz', 590, 580, 'sqrt'); h.sat('V^', 655, 580, '0.5*Vg_pk', 'inf')
-h.cable('v_a^2', (490, 550), (490, 575), ('suma', 2)); h.cable('v_b^2', (490, 610), (490, 585), ('suma', 3))
-h.cable('suma', ('raiz', 2)); h.cable('raiz', ('V^', 1))
-h.prod('v_a div V^', 750, 505, '*/'); h.prod('v_b div V^', 750, 655, '/*'); h.go('Vpk', 745, 580)
-h.cable('V^', (700, 580), [[(700, 510), ('v_a div V^', 3)], [(700, 650), ('v_b div V^', 2)], [('G_Vpk', 1)]], t=2)
-h.trig('sin(th)', 840, 557, 'sin', lab='north'); h.trig('cos(th)', 840, 603, 'cos')
-h.prod('a x sin', 940, 510); h.prod('b x cos', 940, 650)
-h.cable('v_a div V^', ('a x sin', 2)); h.cable('v_b div V^', ('b x cos', 3))
-h.cable('sin(th)', (890, 557), (890, 515), ('a x sin', 3), t=2); h.cable('cos(th)', (890, 603), (890, 645), ('b x cos', 2), t=2)
-h.sum('xi', 1030, 580, '-+'); h.cable('a x sin', (985, 510), (985, 575), ('xi', 2)); h.cable('b x cos', (985, 650), (985, 585), ('xi', 3))
-h.pi('PI del PLL', 1130, 580, 'Kp_pll', 'Ki_pll'); h.go('xi', 1110, 640)
-h.cable('xi', (1065, 580), [[('PI del PLL', 1)], [(1065, 640), ('G_xi', 1)]])
-h.const('w_e', 1130, 520, 'w_e'); h.sum('w', 1240, 575, '++'); h.go('w', 1310, 525)
-h.cable('w_e', (1200, 520), (1200, 570), ('w', 2)); h.cable('PI del PLL', ('w', 3), t=2)
-h.integ('th', 1330, 575); h.cable('w', (1275, 575), [[('th', 1)], [(1275, 525), ('G_w', 1)]])
-# theta: vuelve al PLL (abajo) y sube a la referencia de corriente
-h.trig('cos', 1480, 200, 'cos'); h.trig('sin', 1480, 280, 'sin')
-h.cable('th', (1400, 575), [
-    [(1400, 760), (800, 760), (800, 603), [[('cos(th)', 1)], [(800, 557), ('sin(th)', 1)]]],
-    [(1400, 280), [[('sin', 1)], [(1400, 200), ('cos', 1)]]]], t=2)
+# --- PLL: bloque de libreria. theta sube a la referencia de corriente; amplitud y w solo van al scope
+h.pll('PLL', 1130, 640, type=2, f0='w_e', Vpk='Vg_pk', theta0=0, sincos=2, units=1, contr_design=1, kp=1, ki=1, kANF=1, kSOGI='sqrt(2)')
+h.go('th', 1270, 570); h.go('Vpk', 1270, 640); h.go('w', 1270, 690)
+h.trig('sin', 1480, 200, 'sin'); h.trig('cos', 1480, 280, 'cos')
+h.cable('PLL', (1200, 630), (1200, 600), (1230, 600), [
+    [(1230, 570), ('G_th', 1)], [(1400, 600), (1400, 280), [[('cos', 1)], [(1400, 200), ('sin', 1)]]]], t=2)
+h.cable('PLL', ('G_Vpk', 1), t=3); h.cable('PLL', (1200, 650), (1200, 690), ('G_w', 1), t=4)
 # --- referencia de corriente
-h.prod('Id cos(th)', 1580, 160); h.prod('Iq sin(th)', 1580, 310)
-h.cable('cos', (1535, 200), (1535, 165), ('Id cos(th)', 3), t=2); h.cable('sin', (1535, 280), (1535, 305), ('Iq sin(th)', 2), t=2)
-h.sum('i*', 1660, 235, '++')
-h.cable('Id cos(th)', (1620, 160), (1620, 230), ('i*', 2)); h.cable('Iq sin(th)', (1620, 310), (1620, 240), ('i*', 3))
+h.prod('Id sin(th)', 1580, 160); h.prod('Iq cos(th)', 1580, 310)
+h.cable('sin', (1535, 200), (1535, 165), ('Id sin(th)', 3), t=2); h.cable('cos', (1535, 280), (1535, 305), ('Iq cos(th)', 2), t=2)
+h.sum('i*', 1660, 235, '+-')
+h.cable('Id sin(th)', (1620, 160), (1620, 230), ('i*', 2)); h.cable('Iq cos(th)', (1620, 310), (1620, 240), ('i*', 3))
 # --- control resonante de corriente
 h.sum('e_i', 1740, 240, '+-'); h.go('iref', 1732, 185)
 h.cable('i*', (1695, 235), [[('e_i', 2)], [(1695, 185), ('G_iref', 1)]])
@@ -218,7 +205,7 @@ h.cable('Resonante', ('v_L + v_g', 2), t=2); h.cable('v_L + v_g', ('+-V_lim', 1)
 h.fr('P', 1880, 90, 'F_med_'); h.fr('Q', 1880, 120, 'F_med_'); h.mux('Mux_med', 1940, 105, 2); h.sal('P, Q medidas', 2060, 105, 5)
 h.cable('F_med_P', ('Mux_med', 2)); h.cable('F_med_Q', ('Mux_med', 3)); h.cable('Mux_med', ('P, Q medidas', 1))
 SX, SY = 1980, 640
-ejes = [('v_g, v_b, V^ [V]', ['v_g', 'v_b', 'V^'], ['v_g', 'v_b', 'Vpk']), ('xi', ['xi'], ['xi']), ('w [rad/s]', ['w'], ['w']),
+ejes = [('v_g, v_b, V^ [V]', ['v_g', 'v_b', 'V^'], ['v_g', 'v_b', 'Vpk']), ('theta [rad]', ['theta'], ['th']), ('w [rad/s]', ['w'], ['w']),
         ('Id, Iq [A]', ['Id', 'Iq'], ['Id', 'Iq']), ('i [A]', ['i*', 'i_o'], ['iref', 'i_o'])]
 h.scope('Scope del control', SX, SY, [(a, b) for a, b, _ in ejes])
 for j, (y, (_, _, tg)) in enumerate(zip((510, 580, 640, 700, 760), ejes)):
@@ -231,15 +218,15 @@ for j, (y, (_, _, tg)) in enumerate(zip((510, 580, 640, 700, 760), ejes)):
             h.fr(q, 1830, y + OFF[len(tg)][i], 'F_sc_'); h.cable(f'F_sc_{q}', (src, i + 2))
     h.cable(src, *pts, ('Scope del control', j + 1))
 C = dict(apf='#6A1B9A', pq='#E77500', pi='#2E7D32', pll='#1F5FAF', ref='#00838F', res='#C62828')
-h.nota(220, 615, '1 &middot; APF', C['apf'])
+h.nota(220, 475, '1 &middot; APF', C['apf'])
 h.nota(510, 95, '2 &middot; Potencias P y Q', C['pq'])
 h.nota(890, 95, '3 &middot; PI de potencia', C['pi'])
-h.nota(560, 465, '4 &middot; PLL monof&aacute;sico', C['pll'])
+h.nota(1130, 590, '4 &middot; PLL monof&aacute;sico', C['pll'])
 h.nota(1510, 95, '5 &middot; Referencia de corriente', C['ref'])
 h.nota(1850, 185, '6 &middot; Control resonante', C['res'])
 h.nota(1000, 25, 'Control del IC: de P*, Q*, v_g e i_ac a v_inv*', '#37474F',
        'Se lee de izquierda a derecha: arriba, la potencia fija la amplitud de la corriente; abajo, el PLL fija su &aacute;ngulo; a la derecha, el resonante la impone.')
-h.nota(1000, 800, None, '', 'Las etiquetas (v_g, i_o, P, Q, xi...) solo llevan se&ntilde;ales al scope y a la medici&oacute;n: el control va todo por cable.')
+h.nota(1000, 800, None, '', 'Las etiquetas (v_g, i_o, P, Q, w...) solo llevan se&ntilde;ales al scope y a la medici&oacute;n: el control va todo por cable.')
 h.poner(CTL)
 viejo = attr(CTL, 'Name'); CN = 'Control IC'
 setattr_(CTL, 'Name', CN, True)
