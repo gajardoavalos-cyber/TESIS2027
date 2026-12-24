@@ -44,75 +44,89 @@ Plecs {
 "---------------\n%% Sin secundario, la BESS en droop fija V_dc = V0 - Rd"
 "_b i_dc.\nPb_max = 5000;  Ib_max = Pb_max/V0;  dV_max = 10;\nV_th = V0; "
 "              % [V]\nR_th = dV_max/Ib_max;    % resistencia de droop de "
-"la BESS [Ohm]\n\n%% ---------- 3. RED Y CONSIGNAS ----------------------"
-"-------------------\n%% El IC y su control se ajustan en el dialogo del "
-"bloque IC (doble clic); aqui no hay parametros suyos.\nf_g   = 50;      "
-"           % frecuencia de la red [Hz]\nVg_rms = 220;               % te"
-"nsion fase-neutro [V rms]\nVg_pk = sqrt(2)*Vg_rms;     % amplitud [V]\nw"
-"_g   = 2*pi*f_g;           % [rad/s]\nR_f   = 0.10;               % solo"
-" para la V_dc calculada (seccion 7): igual al R_f del bloque IC [Ohm]\n%"
-"% Consigna de potencia reactiva del IC 1 (ensayo del canal Q)\nt_q1  = ["
-"0 1.7 1.7001 1e6];\nQ_IC1 = [0 0 2000 2000];                         % ["
-"var] (> 0: el IC entrega reactiva inductiva)\n\n%% ---------- 4. SUBESTA"
-"CION Y ALIMENTADOR DE 4 HILOS -------------------\nphi_a = 0;  phi_b = -"
-"2*pi/3;  phi_c = 2*pi/3;   % secuencia positiva [rad]\nr_km = 0.320;  x_"
-"km = 0.0785;   % Al 95 mm2 [Ohm/km]\nlargo_1 = 0.1;                  % t"
-"ramo 1: S/E - punto cerca [km]\nlargo_2 = 0.1;                  % tramo "
-"2: cerca - final del alimentador [km] (probar 0.4)\nlargo   = largo_1 + "
-"largo_2;    % S/E - final [km]\nR_lin1 = r_km*largo_1;  L_lin1 = x_km*la"
-"rgo_1/(2*pi*f_g);   % tramo 1, cada fase\nR_lin2 = r_km*largo_2;  L_lin2"
-" = x_km*largo_2/(2*pi*f_g);   % tramo 2, cada fase\nR_neu1 = R_lin1;  L_"
-"neu1 = L_lin1;  R_neu2 = R_lin2;  L_neu2 = L_lin2;   % neutro, misma sec"
-"cion\n\n%% ---------- 5. CARGAS MONOFASICAS NO GESTIONADAS (desbalance b"
-"ase) ----\nP_nog_a = 3000;  P_nog_b = 1500;  P_nog_c = 800;      % a ten"
-"sion nominal [W]\nR_nog_a = Vg_rms^2/P_nog_a;  R_nog_b = Vg_rms^2/P_nog_"
-"b;  R_nog_c = Vg_rms^2/P_nog_c;\n\n%% ---------- 6. ENSAYO: CONSIGNA DEL"
-" IC 1 (FASE a) ----------------\n%%  0   - 0.4 s : P_IC = 0       (desba"
-"lance base; el PLL engancha)\n%%  0.4 - 0.9 s : P_IC = 1850 W  (P_a qued"
-"a igual al promedio de las tres fases)\n%%  0.9 - 1.4 s : P_IC = -3000 W"
-" (el IC importa: el desbalance empeora)\n%%  1.4 - 2.0 s : P_IC = 5000 W"
-"  (potencia nominal)\nTsim  = 2.0;\nt_ic1 = [0 0.4 0.4001 0.9 0.9001 1.4"
-" 1.4001 1e6];\nP_IC1 = [0 0 1850 1850 -3000 -3000 5000 5000];   % [W]\nP"
-"_IC2 = [0 0 0 0 1000 1000 -1000 -1000];  %P_IC3 = 0*P_IC1;  P_IC4 = 0*P_"
-"IC1;  P_IC5 = 0*P_IC1;  P_IC6 = 0*P_IC1;  P_IC7 = 0*P_IC1;       \n%    "
-"        t_ic1 = [0  0.4  0.4001  0.9   0.9001  1.4   1.4001  1e6]\nP_IC3"
-"        =      [0  0    -1000   -1000  -1000  -1000  0       0  ];   % ["
-"W] IC 3, fase b\n%            t_ic1 = [0  0.4  0.4001  0.9   0.9001  1.4"
-"   1.4001  1e6]\nP_IC4        =      [0  0    -2000   -2000  -2000  -200"
-"0  0       0  ];   % [W] IC 4, fase c\n%% ---------- 7. CALCULO FASORIAL"
-" EN REGIMEN PERMANENTE ----------------\n%% Rama de cada fase: E_k -> Z_"
-"l -> PCC_k -> carga G_k -> neutro lejano N -> Z_n -> tierra S/E.\n%% El "
-"IC (fp = 1) se suma a la carga de la fase a: G_a = 1/R_nog_a - P_IC/|V_a"
-"n|^2.\n%% Admitancia de la rama: Y_k = G_k/(1 + Z_l G_k).  Neutro lejano"
-" (Millman):\n%%   V_N = sum(Y_k E_k) / (sum(Y_k) + 1/Z_n),   I_k = Y_k ("
-"E_k - V_N),   V_kn = E_k - V_N - Z_l I_k\n%% G_a depende de |V_an|: se i"
-"tera hasta converger.\n%% PLECS no admite numeros complejos aqui: cada f"
-"asor se lleva como parte real (r) e imaginaria (i).\nEr = Vg_rms*cos([ph"
-"i_a phi_b phi_c]);  Ei = Vg_rms*sin([phi_a phi_b phi_c]);   % S/E [V rms"
-"]\n%% IC 1 y cargas al final: Z_l = Z_tramo1 + Z_tramo2 (en el punto cer"
-"ca no hay nada conectado).\nRl = r_km*largo;  Xl = x_km*largo;  Rn = Rl;"
-"  Xn = Xl;\nBn_r = Rn/(Rn^2 + Xn^2);  Bn_i = -Xn/(Rn^2 + Xn^2);       % "
-"1/Z_n\nnP = length(P_IC1);\nteo_Pa = zeros(1,nP); teo_Pb = teo_Pa; teo_P"
-"c = teo_Pa; teo_Van = teo_Pa; teo_Vbn = teo_Pa;\nteo_Vcn = teo_Pa; teo_I"
-"n = teo_Pa; teo_Vn = teo_Pa;\nfor m = 1:nP\n  Van_it = Vg_rms;\n  for it"
-" = 1:50\n    G = [1/R_nog_a - P_IC1(m)/Van_it^2, 1/R_nog_b, 1/R_nog_c];"
-"\n    d  = (1 + Rl*G).^2 + (Xl*G).^2;                       % Y_k = G/(1"
-" + Z_l G)\n    Yr = G.*(1 + Rl*G)./d;   Yi = -Xl*G.^2./d;\n    Nr = sum("
-"Yr.*Er - Yi.*Ei);   Ni = sum(Yr.*Ei + Yi.*Er);   % sum(Y_k E_k)\n    Dr "
-"= sum(Yr) + Bn_r;         Di = sum(Yi) + Bn_i;         % sum(Y_k) + 1/Z_"
-"n\n    VNr = (Nr*Dr + Ni*Di)/(Dr^2 + Di^2);  VNi = (Ni*Dr - Nr*Di)/(Dr^2"
-" + Di^2);   % V_N\n    Ar = Er - VNr;  Ai = Ei - VNi;                   "
-"       % E_k - V_N\n    Ir = Yr.*Ar - Yi.*Ai;  Ii = Yr.*Ai + Yi.*Ar;    "
-"        % I_k\n    Vr = Ar - (Rl*Ir - Xl*Ii);  Vi = Ai - (Rl*Ii + Xl*Ir)"
-";  % V_kn = E_k - V_N - Z_l I_k\n    Van_it = sqrt(Vr(1)^2 + Vi(1)^2);\n"
-"  end\n  Vmod = sqrt(Vr.^2 + Vi.^2);  P_k = Er.*Ir + Ei.*Ii;      % P_k "
-"= Re(E_k conj(I_k))\n  teo_Van(m) = Vmod(1);  teo_Vbn(m) = Vmod(2);  teo"
-"_Vcn(m) = Vmod(3);\n  teo_Pa(m) = P_k(1);  teo_Pb(m) = P_k(2);  teo_Pc(m"
-") = P_k(3);\n  teo_In(m) = sqrt(sum(Ir)^2 + sum(Ii)^2);  teo_Vn(m) = sqr"
-"t(VNr^2 + VNi^2);\nend\nteo_Pdc = P_IC1 + R_f*(P_IC1./teo_Van).^2;      "
-"         % sale del bus DC (incluye perdidas en R_f) [W]\nteo_Vdc = (V_t"
-"h + sqrt(V_th^2 - 4*R_th*teo_Pdc))/2;      % de V_dc = V_th - R_th P_dc/"
-"V_dc [V]\n"
+"la BESS [Ohm]\n\n%% ---------- 3. IC Y SU CONTROL DISCRETO (comunes a to"
+"dos los IC) -------\nf_g   = 50;                 % frecuencia de la red "
+"[Hz]\nVg_rms = 220;               % tension fase-neutro [V rms]\nVg_pk ="
+" sqrt(2)*Vg_rms;     % amplitud [V]\nw_g   = 2*pi*f_g;  w_e = w_g;   % ["
+"rad/s]\nS_IC  = 6000;               % potencia aparente del IC [VA]\nL_f"
+"   = 4e-3;  R_f = 0.10;  % filtro L [H, Ohm]\nV_lim = 380;              "
+"  % tope de |v_inv*|, bajo el menor V_dc [V]\nVdc_min = 50;\nf_c   = 5; "
+"                 % corte del pasa-bajos de P y Q [Hz]\nz_N   = 0.5;     "
+"           % amortiguamiento del Notch\nt_s   = 0.06;               % as"
+"entamiento del PLL [s]\nf_bw  = 800;                % ancho de banda del"
+" lazo de corriente [Hz]\nr_R   = 0.996;              % radio de los cero"
+"s del resonante (< 1)\n%% (1) APF(z) = (1 - a_e z)/(z - a_e): ganancia 1"
+" y -90 grados exactos a f_g\na_e = (1 - tan(w_e*Ts/2))/(1 + tan(w_e*Ts/2"
+"));\n%% (2) LPF(z) = (1 - p_c)/(z - p_c);  Notch(z) = g_N (z^2 - 2 c_N z"
+" + 1)/(z^2 - 2 g_N c_N z + 2 g_N - 1)\nw_c = 2*pi*f_c;  p_c = exp(-w_c*T"
+"s);\nw_N = 2*w_e;  c_N = cos(w_N*Ts);  g_N = 1/(1 + tan(z_N*w_N*Ts));\n%"
+"% (3) PI de potencia: P = V^ Id/2\nI_max = sqrt(2)*S_IC/Vg_rms;  Id_max "
+"= 0.9*I_max;  Iq_max = sqrt(I_max^2 - Id_max^2);\nKp_P = 2/Vg_pk;  Ki_P "
+"= Kp_P*w_c;  Kbc_P = Ki_P/Kp_P;\n%% (4) PLL SOGI: Kp = 9.2/t_s, Ki = Kp^"
+"2/2 (amortiguamiento 0.707)\nk_s = sqrt(2);  Kp_pll = 9.2/t_s;  Ki_pll ="
+" Kp_pll^2/2;\n%% (6) Resonante\nc_e = cos(w_e*Ts);  k_R = L_f*2*pi*f_bw;"
+"\n%% Consigna de potencia reactiva del IC 1 (ensayo del canal Q)\nt_q1  "
+"= [0 1.7 1.7001 1e6];\nQ_IC1 = [0 0 2000 2000];                         "
+"% [var] (> 0: el IC entrega reactiva inductiva)\n\n%% ---------- 4. SUBE"
+"STACION Y ALIMENTADOR DE 4 HILOS -------------------\nphi_a = 0;  phi_b "
+"= -2*pi/3;  phi_c = 2*pi/3;   % secuencia positiva [rad]\nr_km = 0.320; "
+" x_km = 0.0785;   % Al 95 mm2 [Ohm/km]\nlargo_1 = 0.1;                  "
+"% tramo 1: S/E - punto cerca [km]\nlargo_2 = 0.1;                  % tra"
+"mo 2: cerca - final del alimentador [km] (probar 0.4)\nlargo   = largo_1"
+" + largo_2;    % S/E - final [km]\nR_lin1 = r_km*largo_1;  L_lin1 = x_km"
+"*largo_1/(2*pi*f_g);   % tramo 1, cada fase\nR_lin2 = r_km*largo_2;  L_l"
+"in2 = x_km*largo_2/(2*pi*f_g);   % tramo 2, cada fase\nR_neu1 = R_lin1; "
+" L_neu1 = L_lin1;  R_neu2 = R_lin2;  L_neu2 = L_lin2;   % neutro, misma "
+"seccion\n\n%% ---------- 5. CARGAS MONOFASICAS NO GESTIONADAS (desbalanc"
+"e base) ----\nP_nog_a = 3000;  P_nog_b = 1500;  P_nog_c = 800;      % a "
+"tension nominal [W]\nR_nog_a = Vg_rms^2/P_nog_a;  R_nog_b = Vg_rms^2/P_n"
+"og_b;  R_nog_c = Vg_rms^2/P_nog_c;\n\n%% ---------- 6. ENSAYO: CONSIGNA "
+"DEL IC 1 (FASE a) ----------------\n%%  0   - 0.4 s : P_IC = 0       (de"
+"sbalance base; el PLL engancha)\n%%  0.4 - 0.9 s : P_IC = 1850 W  (P_a q"
+"ueda igual al promedio de las tres fases)\n%%  0.9 - 1.4 s : P_IC = -300"
+"0 W (el IC importa: el desbalance empeora)\n%%  1.4 - 2.0 s : P_IC = 500"
+"0 W  (potencia nominal)\nTsim  = 2.0;\nt_ic1 = [0 0.4 0.4001 0.9 0.9001 "
+"1.4 1.4001 1e6];\nP_IC1 = [0 0 1850 1850 -3000 -3000 5000 5000];   % [W]"
+"\nP_IC2 = [0 0 0 0 1000 1000 -1000 -1000];  %P_IC3 = 0*P_IC1;  P_IC4 = 0"
+"*P_IC1;  P_IC5 = 0*P_IC1;  P_IC6 = 0*P_IC1;  P_IC7 = 0*P_IC1;       \n% "
+"           t_ic1 = [0  0.4  0.4001  0.9   0.9001  1.4   1.4001  1e6]\nP_"
+"IC3        =      [0  0    -1000   -1000  -1000  -1000  0       0  ];   "
+"% [W] IC 3, fase b\n%            t_ic1 = [0  0.4  0.4001  0.9   0.9001  "
+"1.4   1.4001  1e6]\nP_IC4        =      [0  0    -2000   -2000  -2000  -"
+"2000  0       0  ];   % [W] IC 4, fase c\n%% ---------- 7. CALCULO FASOR"
+"IAL EN REGIMEN PERMANENTE ----------------\n%% Rama de cada fase: E_k ->"
+" Z_l -> PCC_k -> carga G_k -> neutro lejano N -> Z_n -> tierra S/E.\n%% "
+"El IC (fp = 1) se suma a la carga de la fase a: G_a = 1/R_nog_a - P_IC/|"
+"V_an|^2.\n%% Admitancia de la rama: Y_k = G_k/(1 + Z_l G_k).  Neutro lej"
+"ano (Millman):\n%%   V_N = sum(Y_k E_k) / (sum(Y_k) + 1/Z_n),   I_k = Y_"
+"k (E_k - V_N),   V_kn = E_k - V_N - Z_l I_k\n%% G_a depende de |V_an|: s"
+"e itera hasta converger.\n%% PLECS no admite numeros complejos aqui: cad"
+"a fasor se lleva como parte real (r) e imaginaria (i).\nEr = Vg_rms*cos("
+"[phi_a phi_b phi_c]);  Ei = Vg_rms*sin([phi_a phi_b phi_c]);   % S/E [V "
+"rms]\n%% IC 1 y cargas al final: Z_l = Z_tramo1 + Z_tramo2 (en el punto "
+"cerca no hay nada conectado).\nRl = r_km*largo;  Xl = x_km*largo;  Rn = "
+"Rl;  Xn = Xl;\nBn_r = Rn/(Rn^2 + Xn^2);  Bn_i = -Xn/(Rn^2 + Xn^2);      "
+" % 1/Z_n\nnP = length(P_IC1);\nteo_Pa = zeros(1,nP); teo_Pb = teo_Pa; te"
+"o_Pc = teo_Pa; teo_Van = teo_Pa; teo_Vbn = teo_Pa;\nteo_Vcn = teo_Pa; te"
+"o_In = teo_Pa; teo_Vn = teo_Pa;\nfor m = 1:nP\n  Van_it = Vg_rms;\n  for"
+" it = 1:50\n    G = [1/R_nog_a - P_IC1(m)/Van_it^2, 1/R_nog_b, 1/R_nog_c"
+"];\n    d  = (1 + Rl*G).^2 + (Xl*G).^2;                       % Y_k = G/"
+"(1 + Z_l G)\n    Yr = G.*(1 + Rl*G)./d;   Yi = -Xl*G.^2./d;\n    Nr = su"
+"m(Yr.*Er - Yi.*Ei);   Ni = sum(Yr.*Ei + Yi.*Er);   % sum(Y_k E_k)\n    D"
+"r = sum(Yr) + Bn_r;         Di = sum(Yi) + Bn_i;         % sum(Y_k) + 1/"
+"Z_n\n    VNr = (Nr*Dr + Ni*Di)/(Dr^2 + Di^2);  VNi = (Ni*Dr - Nr*Di)/(Dr"
+"^2 + Di^2);   % V_N\n    Ar = Er - VNr;  Ai = Ei - VNi;                 "
+"         % E_k - V_N\n    Ir = Yr.*Ar - Yi.*Ai;  Ii = Yr.*Ai + Yi.*Ar;  "
+"          % I_k\n    Vr = Ar - (Rl*Ir - Xl*Ii);  Vi = Ai - (Rl*Ii + Xl*I"
+"r);  % V_kn = E_k - V_N - Z_l I_k\n    Van_it = sqrt(Vr(1)^2 + Vi(1)^2);"
+"\n  end\n  Vmod = sqrt(Vr.^2 + Vi.^2);  P_k = Er.*Ir + Ei.*Ii;      % P_"
+"k = Re(E_k conj(I_k))\n  teo_Van(m) = Vmod(1);  teo_Vbn(m) = Vmod(2);  t"
+"eo_Vcn(m) = Vmod(3);\n  teo_Pa(m) = P_k(1);  teo_Pb(m) = P_k(2);  teo_Pc"
+"(m) = P_k(3);\n  teo_In(m) = sqrt(sum(Ir)^2 + sum(Ii)^2);  teo_Vn(m) = s"
+"qrt(VNr^2 + VNi^2);\nend\nteo_Pdc = P_IC1 + R_f*(P_IC1./teo_Van).^2;    "
+"           % sale del bus DC (incluye perdidas en R_f) [W]\nteo_Vdc = (V"
+"_th + sqrt(V_th^2 - 4*R_th*teo_Pdc))/2;      % de V_dc = V_th - R_th P_d"
+"c/V_dc [V]\n"
   InitialState  "1"
   SystemState   ""
   JacobianComputation "2"
@@ -694,144 +708,20 @@ Plecs {
       CodeGenDiscretizationMethod "2"
       CodeGenTarget "Generic"
       MaskType      "IC monofasico con control"
-      MaskDescription "Inversor monofasico promedio + filtro L + control discreto de P y Q. Cop"
-"iar y pegar: L a la fase, N al neutro, DC+ y DC- a la micro-red (que deb"
-"e incluir su condensador de bus). P* y Q* > 0: el IC entrega a la red. m"
-"ed = [P, Q, V_dc, P_DC]."
+      MaskDescription "Inversor monofasico promedio + filtro L + control discreto de P y Q. L a"
+" la fase, N al neutro, DC+ y DC- a la micro-red (que debe incluir su con"
+"densador de bus). P* y Q* > 0: el IC entrega a la red. med = [P, Q, V_dc"
+", P_DC]. Parametros: seccion 3 de la inicializacion."
       MaskDisplay   "Icon:color({light = {227, 238, 250}, dark = {20, 46, 84}})\nIcon:patch({"
 "-34, 34, 34, -34, -34}, {-16, -16, 20, 20, -16})\nIcon:color({light = {3"
 "1, 95, 175}, dark = {120, 178, 245}})\nIcon:line({-34, 34, 34, -34, -34}"
 ", {-16, -16, 20, 20, -16})\nIcon:line({-34, 34}, {20, -16})\nIcon:line({"
 "-28, -24, -20, -16, -12}, {-6, -10, -6, -2, -6})\nIcon:line({12, 28}, {8"
-", 8})\nIcon:line({12, 28}, {12, 12})\nIcon:text(-35, -36, 'P*', 'FontSiz"
-"e', 8)\nIcon:text(-13, -36, 'Q*', 'FontSize', 8)\nIcon:text(-45, 36, 'L'"
-", 'FontSize', 8)\nIcon:text(-25, 36, 'N', 'FontSize', 8)\nIcon:text(56, "
-"-30, 'DC+', 'FontSize', 8)\nIcon:text(56, 10, 'DC-', 'FontSize', 8)\nIco"
-"n:text(56, 30, 'med', 'FontSize', 8)"
+", 8})\nIcon:line({12, 28}, {12, 12})"
       MaskDisplayLang "2"
       MaskIconFrame on
       MaskIconOpaque off
       MaskIconRotates on
-      MaskInit      "% Todo sale de los parametros del dialogo: la copia no depende de variab"
-"les del modelo.\nw_e = 2*pi*f_g;  Vg_pk = sqrt(2)*Vg_rms;  Vdc_min = 50;"
-"\n% (1) APF(z) = (1 - a_e z)/(z - a_e): ganancia 1 y -90 grados exactos "
-"a f_g\na_e = (1 - tan(w_e*Ts/2))/(1 + tan(w_e*Ts/2));\n% (2) LPF(z) = (1"
-" - p_c)/(z - p_c);  Notch(z) = g_N (z^2 - 2 c_N z + 1)/(z^2 - 2 g_N c_N "
-"z + 2 g_N - 1)\nw_c = 2*pi*f_c;  p_c = exp(-w_c*Ts);\nw_N = 2*w_e;  c_N "
-"= cos(w_N*Ts);  g_N = 1/(1 + tan(z_N*w_N*Ts));\n% (3) PI de potencia: P "
-"= V^ Id/2\nI_max = sqrt(2)*S_IC/Vg_rms;  Id_max = 0.9*I_max;  Iq_max = s"
-"qrt(I_max^2 - Id_max^2);\nKp_P = 2/Vg_pk;  Ki_P = Kp_P*w_c;  Kbc_P = Ki_"
-"P/Kp_P;\n% (4) PLL SOGI: Kp = 9.2/t_s, Ki = Kp^2/2 (amortiguamiento 0.70"
-"7)\nk_s = sqrt(2);  Kp_pll = 9.2/t_s;  Ki_pll = Kp_pll^2/2;\n% (6) Reson"
-"ante\nc_e = cos(w_e*Ts);  k_R = L_f*2*pi*f_bw;\n"
-      Parameter {
-        Variable      "S_IC"
-        Prompt        "Potencia aparente S [VA]"
-        Type          FreeText
-        Value         "6000"
-        Show          off
-        Tunable       off
-        TabName       "Equipo"
-      }
-      Parameter {
-        Variable      "Vg_rms"
-        Prompt        "Tension fase-neutro [V rms]"
-        Type          FreeText
-        Value         "220"
-        Show          off
-        Tunable       off
-        TabName       "Equipo"
-      }
-      Parameter {
-        Variable      "f_g"
-        Prompt        "Frecuencia de la red [Hz]"
-        Type          FreeText
-        Value         "50"
-        Show          off
-        Tunable       off
-        TabName       "Equipo"
-      }
-      Parameter {
-        Variable      "L_f"
-        Prompt        "Inductancia del filtro L_f [H]"
-        Type          FreeText
-        Value         "4e-3"
-        Show          off
-        Tunable       off
-        TabName       "Equipo"
-      }
-      Parameter {
-        Variable      "R_f"
-        Prompt        "Resistencia del filtro R_f [Ohm]"
-        Type          FreeText
-        Value         "0.10"
-        Show          off
-        Tunable       off
-        TabName       "Equipo"
-      }
-      Parameter {
-        Variable      "V_lim"
-        Prompt        "Tope de |v_inv*|, bajo el menor V_dc [V]"
-        Type          FreeText
-        Value         "380"
-        Show          off
-        Tunable       off
-        TabName       "Equipo"
-      }
-      Parameter {
-        Variable      "Ts"
-        Prompt        "Periodo de muestreo T_s [s]"
-        Type          FreeText
-        Value         "1/15000"
-        Show          off
-        Tunable       off
-        TabName       "Control"
-      }
-      Parameter {
-        Variable      "f_c"
-        Prompt        "Corte del pasa-bajos de P y Q [Hz]"
-        Type          FreeText
-        Value         "5"
-        Show          off
-        Tunable       off
-        TabName       "Control"
-      }
-      Parameter {
-        Variable      "z_N"
-        Prompt        "Amortiguamiento del Notch"
-        Type          FreeText
-        Value         "0.5"
-        Show          off
-        Tunable       off
-        TabName       "Control"
-      }
-      Parameter {
-        Variable      "t_s"
-        Prompt        "Asentamiento del PLL [s]"
-        Type          FreeText
-        Value         "0.06"
-        Show          off
-        Tunable       off
-        TabName       "Control"
-      }
-      Parameter {
-        Variable      "f_bw"
-        Prompt        "Ancho de banda del lazo de corriente [Hz]"
-        Type          FreeText
-        Value         "800"
-        Show          off
-        Tunable       off
-        TabName       "Control"
-      }
-      Parameter {
-        Variable      "r_R"
-        Prompt        "Radio de los ceros del resonante (< 1)"
-        Type          FreeText
-        Value         "0.996"
-        Show          off
-        Tunable       off
-        TabName       "Control"
-      }
       Terminal {
         Type          Input
         Position      [-35, -45]
@@ -3211,7 +3101,7 @@ Plecs {
                 Component {
                   Type          Input
                   Name          "v"
-                  Show          on
+                  Show          off
                   Position      [40, 105]
                   Direction     right
                   Flipped       off
@@ -3219,7 +3109,7 @@ Plecs {
                   Parameter {
                     Variable      "Index"
                     Value         "1"
-                    Show          off
+                    Show          on
                   }
                   Parameter {
                     Variable      "Width"
@@ -3230,7 +3120,7 @@ Plecs {
                 Component {
                   Type          Output
                   Name          "theta"
-                  Show          on
+                  Show          off
                   Position      [1100, 405]
                   Direction     right
                   Flipped       off
@@ -3238,7 +3128,7 @@ Plecs {
                   Parameter {
                     Variable      "Index"
                     Value         "2"
-                    Show          off
+                    Show          on
                   }
                   Parameter {
                     Variable      "Width"
@@ -3249,7 +3139,7 @@ Plecs {
                 Component {
                   Type          Output
                   Name          "V_pk"
-                  Show          on
+                  Show          off
                   Position      [860, 235]
                   Direction     right
                   Flipped       off
@@ -3257,7 +3147,7 @@ Plecs {
                   Parameter {
                     Variable      "Index"
                     Value         "3"
-                    Show          off
+                    Show          on
                   }
                   Parameter {
                     Variable      "Width"
@@ -3268,7 +3158,7 @@ Plecs {
                 Component {
                   Type          Output
                   Name          "w_sal"
-                  Show          on
+                  Show          off
                   Position      [860, 500]
                   Direction     right
                   Flipped       off
@@ -3276,7 +3166,7 @@ Plecs {
                   Parameter {
                     Variable      "Index"
                     Value         "4"
-                    Show          off
+                    Show          on
                   }
                   Parameter {
                     Variable      "Width"
@@ -3289,7 +3179,7 @@ Plecs {
                   Name          "e_v"
                   Show          off
                   Position      [120, 110]
-                  Direction     right
+                  Direction     up
                   Flipped       off
                   LabelPosition south
                   Parameter {
@@ -3352,7 +3242,7 @@ Plecs {
                   Name          "k e - v_b"
                   Show          off
                   Position      [250, 115]
-                  Direction     right
+                  Direction     up
                   Flipped       off
                   LabelPosition south
                   Parameter {
@@ -3381,7 +3271,7 @@ Plecs {
                   Name          "x w (a)"
                   Show          off
                   Position      [320, 120]
-                  Direction     right
+                  Direction     up
                   Flipped       off
                   LabelPosition south
                   Parameter {
@@ -3464,7 +3354,7 @@ Plecs {
                   Name          "x w (b)"
                   Show          off
                   Position      [560, 125]
-                  Direction     right
+                  Direction     up
                   Flipped       off
                   LabelPosition south
                   Parameter {
@@ -3751,7 +3641,7 @@ Plecs {
                   Name          "va^2"
                   Show          off
                   Position      [520, 215]
-                  Direction     right
+                  Direction     up
                   Flipped       off
                   LabelPosition south
                   Parameter {
@@ -3780,7 +3670,7 @@ Plecs {
                   Name          "vb^2"
                   Show          off
                   Position      [520, 255]
-                  Direction     right
+                  Direction     up
                   Flipped       off
                   LabelPosition south
                   Parameter {
@@ -3809,7 +3699,7 @@ Plecs {
                   Name          "+"
                   Show          off
                   Position      [600, 235]
-                  Direction     right
+                  Direction     up
                   Flipped       off
                   LabelPosition south
                   Parameter {
@@ -3838,7 +3728,7 @@ Plecs {
                   Name          "raiz"
                   Show          off
                   Position      [670, 235]
-                  Direction     right
+                  Direction     up
                   Flipped       off
                   LabelPosition south
                   Parameter {
@@ -4045,7 +3935,7 @@ Plecs {
                   Name          "va cos"
                   Show          off
                   Position      [220, 385]
-                  Direction     right
+                  Direction     up
                   Flipped       off
                   LabelPosition south
                   Parameter {
@@ -4074,7 +3964,7 @@ Plecs {
                   Name          "vb sin"
                   Show          off
                   Position      [220, 455]
-                  Direction     right
+                  Direction     up
                   Flipped       off
                   LabelPosition south
                   Parameter {
@@ -4103,7 +3993,7 @@ Plecs {
                   Name          "v_d"
                   Show          off
                   Position      [300, 420]
-                  Direction     right
+                  Direction     up
                   Flipped       off
                   LabelPosition south
                   Parameter {
@@ -4166,7 +4056,7 @@ Plecs {
                   Name          "v_d norm"
                   Show          off
                   Position      [380, 425]
-                  Direction     right
+                  Direction     up
                   Flipped       off
                   LabelPosition south
                   Parameter {
@@ -4317,7 +4207,7 @@ Plecs {
                   Name          "w"
                   Show          off
                   Position      [660, 420]
-                  Direction     right
+                  Direction     up
                   Flipped       off
                   LabelPosition south
                   Parameter {
@@ -6442,7 +6332,7 @@ Plecs {
         Component {
           Type          Port
           Name          "L"
-          Show          off
+          Show          on
           Position      [640, 380]
           Direction     left
           Flipped       off
@@ -6461,7 +6351,7 @@ Plecs {
         Component {
           Type          Port
           Name          "N"
-          Show          off
+          Show          on
           Position      [640, 410]
           Direction     left
           Flipped       off
@@ -6480,7 +6370,7 @@ Plecs {
         Component {
           Type          Output
           Name          "med"
-          Show          off
+          Show          on
           Position      [760, 300]
           Direction     right
           Flipped       off
@@ -6808,7 +6698,7 @@ Plecs {
           Parameter {
             Variable      "Index"
             Value         "1"
-            Show          off
+            Show          on
           }
           Parameter {
             Variable      "Width"
@@ -6827,7 +6717,7 @@ Plecs {
           Parameter {
             Variable      "Index"
             Value         "2"
-            Show          off
+            Show          on
           }
           Parameter {
             Variable      "Width"
@@ -6846,7 +6736,7 @@ Plecs {
           Parameter {
             Variable      "Index"
             Value         "5"
-            Show          off
+            Show          on
           }
           Parameter {
             Variable      "Width"
@@ -6865,7 +6755,7 @@ Plecs {
           Parameter {
             Variable      "Index"
             Value         "6"
-            Show          off
+            Show          on
           }
           Parameter {
             Variable      "Width"
@@ -7108,9 +6998,8 @@ Plecs {
       SampleTime    "-1"
       CodeGenDiscretizationMethod "2"
       CodeGenTarget "Generic"
-      MaskDisplay   "Icon:line({-40, -40, 40}, {-20, 18, 18})\nIcon:line({-40, -20, -20, 0, 0"
-", 20, 20, 38}, {8, 8, -6, -6, 14, 14, -16, -16})\nIcon:text(20, 2, 'P*, "
-"Q*')"
+      MaskDisplay   "Icon:line({-42, -42, 42}, {-20, 4, 4})\nIcon:line({-42, -22, -22, 0, 0, "
+"20, 20, 40}, {-2, -2, -12, -12, -7, -7, -17, -17})"
       MaskDisplayLang "2"
       MaskIconFrame on
       MaskIconOpaque off
@@ -7199,7 +7088,7 @@ Plecs {
           Parameter {
             Variable      "Index"
             Value         "1"
-            Show          off
+            Show          on
           }
           Parameter {
             Variable      "Width"
@@ -7218,7 +7107,7 @@ Plecs {
           Parameter {
             Variable      "Index"
             Value         "2"
-            Show          off
+            Show          on
           }
           Parameter {
             Variable      "Width"
@@ -9731,7 +9620,7 @@ Plecs {
           Name          "prom. 1 ciclo Pa"
           Show          on
           Position      [225, 215]
-          Direction     up
+          Direction     right
           Flipped       off
           LabelPosition south
           Parameter {
@@ -9784,7 +9673,7 @@ Plecs {
           Name          "prom. 1 ciclo Pb"
           Show          on
           Position      [225, 275]
-          Direction     up
+          Direction     right
           Flipped       off
           LabelPosition south
           Parameter {
@@ -9837,7 +9726,7 @@ Plecs {
           Name          "prom. 1 ciclo Pc"
           Show          on
           Position      [225, 335]
-          Direction     up
+          Direction     right
           Flipped       off
           LabelPosition south
           Parameter {
@@ -9875,7 +9764,7 @@ Plecs {
           Name          "prom. 1 ciclo Van"
           Show          on
           Position      [225, 395]
-          Direction     up
+          Direction     right
           Flipped       off
           LabelPosition south
           Parameter {
@@ -9927,7 +9816,7 @@ Plecs {
           Name          "prom. 1 ciclo Vbn"
           Show          on
           Position      [225, 455]
-          Direction     up
+          Direction     right
           Flipped       off
           LabelPosition south
           Parameter {
@@ -9979,7 +9868,7 @@ Plecs {
           Name          "prom. 1 ciclo Vcn"
           Show          on
           Position      [225, 515]
-          Direction     up
+          Direction     right
           Flipped       off
           LabelPosition south
           Parameter {
@@ -10031,7 +9920,7 @@ Plecs {
           Name          "prom. 1 ciclo Ia"
           Show          on
           Position      [225, 575]
-          Direction     up
+          Direction     right
           Flipped       off
           LabelPosition south
           Parameter {
@@ -10083,7 +9972,7 @@ Plecs {
           Name          "prom. 1 ciclo Ib"
           Show          on
           Position      [225, 635]
-          Direction     up
+          Direction     right
           Flipped       off
           LabelPosition south
           Parameter {
@@ -10135,7 +10024,7 @@ Plecs {
           Name          "prom. 1 ciclo Ic"
           Show          on
           Position      [225, 695]
-          Direction     up
+          Direction     right
           Flipped       off
           LabelPosition south
           Parameter {
@@ -10187,7 +10076,7 @@ Plecs {
           Name          "prom. 1 ciclo In"
           Show          on
           Position      [225, 755]
-          Direction     up
+          Direction     right
           Flipped       off
           LabelPosition south
           Parameter {
@@ -10239,7 +10128,7 @@ Plecs {
           Name          "prom. 1 ciclo Vn"
           Show          on
           Position      [225, 815]
-          Direction     up
+          Direction     right
           Flipped       off
           LabelPosition south
           Parameter {
@@ -14038,33 +13927,6 @@ Plecs {
       MaskIconFrame on
       MaskIconOpaque off
       MaskIconRotates on
-      Parameter {
-        Variable      "V_th"
-        Prompt        "Tension en vacio V_th [V]"
-        Type          FreeText
-        Value         "V_th"
-        Show          off
-        Tunable       off
-        TabName       "Micro-red"
-      }
-      Parameter {
-        Variable      "R_th"
-        Prompt        "Resistencia de droop R_th [Ohm]"
-        Type          FreeText
-        Value         "R_th"
-        Show          off
-        Tunable       off
-        TabName       "Micro-red"
-      }
-      Parameter {
-        Variable      "C_bus"
-        Prompt        "Condensador del bus C_bus [F]"
-        Type          FreeText
-        Value         "C_bus"
-        Show          off
-        Tunable       off
-        TabName       "Micro-red"
-      }
       Terminal {
         Type          Port
         Position      [-60, -20]

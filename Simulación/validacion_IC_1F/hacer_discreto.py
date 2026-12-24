@@ -1,39 +1,11 @@
 #!/usr/bin/env python
-"""Pasa el alimentador a tiempo discreto y deja el IC + su control en UN bloque copiable (mascara con parametros).
+"""Pasa el alimentador a tiempo discreto y deja el IC + su control en UN bloque copiable.
 Uso: python hacer_discreto.py entrada.plecs salida_1IC.plecs salida_3IC.plecs
 """
 import sys, re, os
 from plecs_io import *
 ARB = leer(sys.argv[1]); P = ARB[0]; T = sch(P)
-import unicodedata
-q_ = lambda t: unicodedata.normalize('NFKD', t).encode('ascii', 'ignore').decode().replace('\\', '\\\\').replace('"', '\\"').replace('\n', '\\n')
-def bloque(tipo, nombre, x, y, d='right', fl='off', show='off', lab='south', frame=None, mas=(), **par):
-    c = [N('Type', v=tipo), N('Name', s_=nombre), N('Show', v=show), N('Position', v=f'[{x}, {y}]'), N('Direction', v=d), N('Flipped', v=fl), N('LabelPosition', v=lab)]
-    if frame: c.append(N('Frame', v=frame))
-    for k, v in [*par.items(), *mas]: c.append(N('Parameter', c=[N('Variable', s_=k), N('Value', s_=str(v)), N('Show', v='off')]))
-    return N('Component', c=c)
-def cable(src, st, *dst, tipo='Signal', pts=None):       # dst: (bloque, terminal[, puntos])
-    c = [N('Type', v=tipo), N('SrcComponent', s_=src), N('SrcTerminal', v=str(st))]
-    if pts: c.append(N('Points', v=f'[{pts}]'))
-    def fin(d): return ([N('Points', v=f'[{d[2]}]')] if len(d) > 2 else []) + [N('DstComponent', s_=d[0]), N('DstTerminal', v=str(d[1]))]
-    c += fin(dst[0]) if len(dst) == 1 else [N('Branch', c=fin(d)) for d in dst]
-    return N('Connection', c=c)
-def quita(s, *nom):                                       # bloques y los cables que salen de ellos
-    s.c = [q for q in s.c if not (q.c is not None and ((q.k == 'Component' and attr(q, 'Name') in nom) or (q.k == 'Connection' and attr(q, 'SrcComponent') in nom)))]
-def pon(s, *b): s.c += b
-def mascara(c, params, init, desc, dibujo):
-    fijo = [N('MaskType', s_=q_(desc[0])), N('MaskDescription', s_=q_(desc[1])), N('MaskDisplay', s_=q_(dibujo)), N('MaskDisplayLang', s_='2'), N('MaskIconFrame', v='on'), N('MaskIconOpaque', v='off'), N('MaskIconRotates', v='on')]
-    if init: fijo.append(N('MaskInit', s_=q_(init)))
-    pp = [N('Parameter', c=[N('Variable', s_=v), N('Prompt', s_=q_(t)), N('Type', v='FreeText'), N('Value', s_=val), N('Show', v='off'), N('Tunable', v='off'), N('TabName', s_=tab)]) for v, t, val, tab in params]
-    base = [q for q in c.c if q.c is None and not q.k.startswith('Mask')]; resto = [q for q in c.c if q.c is not None and q.k != 'Parameter']
-    c.c = base + fijo + pp + resto
-def term(tipo, x, y, d): return N('Terminal', c=[N('Type', v=tipo), N('Position', v=f'[{x}, {y}]'), N('Direction', v=d)])
-def puerto(tipo, n, i, x, y, d='right', fl='off', show='on'): return bloque(tipo, n, x, y, d, fl, show, Index=i, Width=-1)
-def subsistema(nombre, x, y, frame, ts, partes, show='on'):
-    c = bloque('Subsystem', nombre, x, y, 'up', show=show, frame=frame)
-    c.c += [N('SampleTime', s_='-1'), N('CodeGenDiscretizationMethod', s_='2'), N('CodeGenTarget', s_='Generic')] + ts
-    c.c.append(N('Schematic', c=[N('Location', v='[100, 100; 1300, 700]'), N('ZoomFactor', v='1'), N('SliderPosition', v='[0, 0]'), N('ShowBrowser', v='off'), N('BrowserWidth', v='100')] + partes))
-    return c
+from plecs_bloques import *
 
 # =============================== 1. CONTROL DEL IC: filtros en z y PLL discreto
 VIEJO = get(T, 'IC 1 + MR 1'); U = sch(VIEJO); C = sch(get(U, 'Control IC')); I = sch(get(U, 'IC'))
@@ -47,22 +19,14 @@ filtro(C, 'APF', 220, '[-a_e 1]', '[1 -a_e]', 40)
 for q in 'PQ': filtro(C, f'LPF {q}', 468, *LPF); filtro(C, f'Notch {q}', 592, *NOT)
 filtro(I, 'LPF P_DC', 895, *LPF); filtro(I, 'Notch P_DC', 1015, *NOT)
 
-suma = lambda n, x, y, s, **k: bloque('Sum', n, x, y, IconShape=1, Inputs=s, DataType=10, DataTypeOverflowMode=1, **k)
-prod = lambda n, x, y, s='**', **k: bloque('Product', n, x, y, IconShape=1, Inputs=s, DataType=11, DataTypeOverflowMode=1, **k)
-gan = lambda n, x, y, K, **k: bloque('Gain', n, x, y, K=K, Multiplication=1, OutputDataType=10, DataTypeOverflowMode=1, GainDataType=11, **k)
-def integ(n, x, y, x0, met, wrap=None):
-    return bloque('DiscreteIntegrator', n, x, y, show='on', ExternalReset=1, InitialConditionSource=1, x0=x0, ShowStatePort=1, EnableWrapping=2 if wrap else 1, UpperLimit=wrap or 'inf', LowerLimit='0' if wrap else '-inf', IntegrationMethod=met, SampleTime='Ts')
-tag = lambda t, x, y, k='From', n=None, d='right': bloque(k, n or f"{k[0]}_{t}", x, y, d, Tag=t, Visibility=2, NoMatchingCounterpartAction=1 if k == 'From' else 2, CustomMessage='', HighlightLevel=0)
-trig = lambda n, x, y, o: bloque('Trigonometry', n, x, y, Operator=o, Unit=1)
-nota = lambda x, y, t: N('Annotation', c=[N('Name', s_=q_(f'<html><body><p><span style=" font-size:10pt; font-weight:600;">{t}</span></p></body></html>')), N('Position', v=f'[{x}, {y}]')])
 PLL = [
-    puerto('Input', 'v', 1, 40, 105), puerto('Output', 'theta', 2, 1100, 405), puerto('Output', 'V_pk', 3, 860, 235), puerto('Output', 'w', 4, 860, 500),
+    puerto('Input', 'v', 1, 40, 105, show='off'), puerto('Output', 'theta', 2, 1100, 405, show='off'), puerto('Output', 'V_pk', 3, 860, 235, show='off'), puerto('Output', 'w', 4, 860, 500, show='off'),
     # SOGI
     suma('e_v', 120, 110, '+-'), gan('k_s', 180, 110, 'k_s', show='on'), suma('k e - v_b', 250, 115, '+-'), prod('x w (a)', 320, 120), integ('v_alfa', 410, 120, '0', 1),
     prod('x w (b)', 560, 125), integ('v_beta', 660, 125, '-Vg_pk', 3), tag('w1', 250, 200, n='F_w1a'), tag('w1', 500, 175, n='F_w1b'),
     tag('va', 520, 60, 'Goto'), tag('vb', 790, 125, 'Goto'),
     # amplitud
-    tag('va', 440, 215, n='F_va1'), tag('vb', 440, 255, n='F_vb1'), prod('va^2', 520, 215), prod('vb^2', 520, 255), suma('+', 600, 235, '++'), bloque('Math', 'raiz', 670, 235, Operator=2),
+    tag('va', 440, 215, n='F_va1'), tag('vb', 440, 255, n='F_vb1'), prod('va^2', 520, 215), prod('vb^2', 520, 255), suma('+', 600, 235, '++'), math('raiz', 670, 235, 2),
     bloque('Saturation', '|V| min', 740, 235, UpperLimit='inf', LowerLimit='1'), tag('Vm', 790, 285, 'Goto'),
     # detector de fase, PI y angulo
     tag('va', 60, 390, n='F_va2'), tag('vb', 60, 450, n='F_vb2'), tag('th', 60, 420, n='F_th'), trig('cos', 130, 350, 2), trig('sin', 130, 490, 1),
@@ -96,7 +60,6 @@ C.c[C.c.index(viejo)] = pll
 # =============================== 2. BLOQUE "IC": control + potencia, con puertos DC y parametros propios
 quita(U, 'Micro-red', 'Reloj Q', 'Perfil Q_IC(t)', 'P_IC*')
 U.c = [w for w in U.c if not (w.c is not None and w.k == 'Connection' and attr(w, 'SrcComponent') == 'IC' and attr(w, 'SrcTerminal') == '4')]
-zoh = lambda n, x, y, d='right', **k: bloque('ZeroOrderHold', n, x, y, d, Ts='Ts', **k)
 pon(U, puerto('Input', 'P*', 1, 50, 80), puerto('Input', 'Q*', 2, 50, 150), puerto('Port', 'DC+', 5, 230, 420, 'left', show='on'), puerto('Port', 'DC-', 6, 230, 460, 'left', show='on'),
     zoh('Muestreo P*', 100, 80), zoh('Muestreo Q*', 100, 150), zoh('Muestreo v_g, i_ac', 400, 295, 'up', show='on', lab='east'),
     cable('P*', 1, ('Muestreo P*', 1)), cable('Muestreo P*', 2, ('Control IC', 1, '370, 80'), ('G_u_Pref', 1, '140, 40'), pts='140, 80'),
@@ -114,24 +77,6 @@ ICB = VIEJO; setattr_(ICB, 'Name', 'IC 1', True); setattr_(ICB, 'Show', 'on'); s
 ICB.c = [q for q in ICB.c if q.k not in ('Terminal', 'TerminalNames')]
 ICB.c[-1:-1] = [term('Input', -35, -45, 'up'), term('Input', -15, -45, 'up'), term('Port', -45, 45, 'down'), term('Port', -25, 45, 'down'), term('Port', 70, -30, 'right'), term('Port', 70, 10, 'right'), term('Output', 70, 30, 'right')]
 assert ICB.c[-1].k == 'Schematic'
-INIT = '''% Todo sale de los parametros del dialogo: la copia no depende de variables del modelo.
-w_e = 2*pi*f_g;  Vg_pk = sqrt(2)*Vg_rms;  Vdc_min = 50;
-% (1) APF(z) = (1 - a_e z)/(z - a_e): ganancia 1 y -90 grados exactos a f_g
-a_e = (1 - tan(w_e*Ts/2))/(1 + tan(w_e*Ts/2));
-% (2) LPF(z) = (1 - p_c)/(z - p_c);  Notch(z) = g_N (z^2 - 2 c_N z + 1)/(z^2 - 2 g_N c_N z + 2 g_N - 1)
-w_c = 2*pi*f_c;  p_c = exp(-w_c*Ts);
-w_N = 2*w_e;  c_N = cos(w_N*Ts);  g_N = 1/(1 + tan(z_N*w_N*Ts));
-% (3) PI de potencia: P = V^ Id/2
-I_max = sqrt(2)*S_IC/Vg_rms;  Id_max = 0.9*I_max;  Iq_max = sqrt(I_max^2 - Id_max^2);
-Kp_P = 2/Vg_pk;  Ki_P = Kp_P*w_c;  Kbc_P = Ki_P/Kp_P;
-% (4) PLL SOGI: Kp = 9.2/t_s, Ki = Kp^2/2 (amortiguamiento 0.707)
-k_s = sqrt(2);  Kp_pll = 9.2/t_s;  Ki_pll = Kp_pll^2/2;
-% (6) Resonante
-c_e = cos(w_e*Ts);  k_R = L_f*2*pi*f_bw;
-'''
-E_, K_ = 'Equipo', 'Control'
-PAR = [('S_IC', 'Potencia aparente S [VA]', '6000', E_), ('Vg_rms', 'Tensión fase-neutro [V rms]', '220', E_), ('f_g', 'Frecuencia de la red [Hz]', '50', E_), ('L_f', 'Inductancia del filtro L_f [H]', '4e-3', E_), ('R_f', 'Resistencia del filtro R_f [Ohm]', '0.10', E_), ('V_lim', 'Tope de |v_inv*|, bajo el menor V_dc [V]', '380', E_),
-       ('Ts', 'Período de muestreo T_s [s]', '1/15000', K_), ('f_c', 'Corte del pasa-bajos de P y Q [Hz]', '5', K_), ('z_N', 'Amortiguamiento del Notch', '0.5', K_), ('t_s', 'Asentamiento del PLL [s]', '0.06', K_), ('f_bw', 'Ancho de banda del lazo de corriente [Hz]', '800', K_), ('r_R', 'Radio de los ceros del resonante (< 1)', '0.996', K_)]
 rgb = lambda c, o: '{light = {%s}, dark = {%s}}' % (c, o)
 DIB = f"""Icon:color({rgb('227, 238, 250', '20, 46, 84')})
 Icon:patch({{-34, 34, 34, -34, -34}}, {{-16, -16, 20, 20, -16}})
@@ -140,15 +85,9 @@ Icon:line({{-34, 34, 34, -34, -34}}, {{-16, -16, 20, 20, -16}})
 Icon:line({{-34, 34}}, {{20, -16}})
 Icon:line({{-28, -24, -20, -16, -12}}, {{-6, -10, -6, -2, -6}})
 Icon:line({{12, 28}}, {{8, 8}})
-Icon:line({{12, 28}}, {{12, 12}})
-Icon:text(-35, -36, 'P*', 'FontSize', 8)
-Icon:text(-13, -36, 'Q*', 'FontSize', 8)
-Icon:text(-45, 36, 'L', 'FontSize', 8)
-Icon:text(-25, 36, 'N', 'FontSize', 8)
-Icon:text(56, -30, 'DC+', 'FontSize', 8)
-Icon:text(56, 10, 'DC-', 'FontSize', 8)
-Icon:text(56, 30, 'med', 'FontSize', 8)"""
-mascara(ICB, PAR, INIT, ('IC monofásico con control', 'Inversor monofásico promedio + filtro L + control discreto de P y Q. Copiar y pegar: L a la fase, N al neutro, DC+ y DC- a la micro-red (que debe incluir su condensador de bus). P* y Q* > 0: el IC entrega a la red. med = [P, Q, V_dc, P_DC].'), DIB)
+Icon:line({{12, 28}}, {{12, 12}})"""
+mascara(ICB, [], '', ('IC monofásico con control', 'Inversor monofásico promedio + filtro L + control discreto de P y Q. L a la fase, N al neutro, DC+ y DC- a la micro-red (que debe incluir su condensador de bus). P* y Q* > 0: el IC entrega a la red. med = [P, Q, V_dc, P_DC]. Parámetros: sección 3 de la inicialización.'), DIB)
+for n in ('L', 'N', 'med'): setattr_(get(U, n), 'Show', 'on')
 
 # =============================== 3. MICRO-RED: bloque aparte, enchufado a DC+ / DC-
 MRS = leer(sys.argv[1])[0]; MR = clon(get(sch(get(sch(MRS), 'IC 1 + MR 1')), 'Micro-red'))
@@ -156,8 +95,7 @@ setattr_(MR, 'Name', 'Micro-red 1', True); setattr_(MR, 'Position', '[1040, 245]
 for t, y in zip(terms(MR), (-20, 20)): setattr_(t, 'Position', f'[-60, {y}]'); setattr_(t, 'Direction', 'left')
 dib = attr(MR, 'MaskDisplay').replace('\\n', '\n')
 dib = re.sub(r'Icon:line\(\{([^}]*)\}', lambda m: 'Icon:line({' + ', '.join(f'{-float(v):g}' for v in m[1].split(',')) + '}', dib); dib = re.sub(r'Icon:text\((-?\d+)', lambda m: f'Icon:text({-int(m[1])}', dib)
-mascara(MR, [('V_th', 'Tensión en vacío V_th [V]', 'V_th', 'Micro-red'), ('R_th', 'Resistencia de droop R_th [Ohm]', 'R_th', 'Micro-red'), ('C_bus', 'Condensador del bus C_bus [F]', 'C_bus', 'Micro-red')], '',
-        ('Micro-red DC (Thévenin)', 'Micro-red vista desde el IC: fuente V_th tras la resistencia de droop, más el condensador del bus. Se puede reemplazar por otro modelo con terminales DC+ y DC-.'), dib)
+mascara(MR, [], '', ('Micro-red DC (Thévenin)', 'Micro-red vista desde el IC: fuente V_th tras la resistencia de droop, más el condensador del bus. Se puede reemplazar por otro modelo con terminales DC+ y DC-.'), dib)
 
 # =============================== 4. HOJA PRINCIPAL
 CO = get(T, 'Consigna P_IC 1'); setattr_(CO, 'Name', 'Consigna IC 1', True); H = sch(CO)
@@ -180,7 +118,7 @@ pon(T, MR, cable('Consigna IC 1', 1, ('IC 1', 1), ('G_Pref', 1), pts='785, 175')
 # =============================== 5. MEDICIONES: promedio de un ciclo con muestras
 for c in comps(sch(get(T, 'Mediciones'))):
     if attr(c, 'Type') == 'PeriodicAverage':
-        setattr_(c, 'Type', 'DiscreteMean'); c.c = [q for q in c.c if q.k != 'Parameter'] + [N('Parameter', c=[N('Variable', s_=k), N('Value', s_=v), N('Show', v='off')]) for k, v in (('x0', '0'), ('ts', 'Ts'), ('ns', 'N_m'))]
+        setattr_(c, 'Type', 'DiscreteMean'); setattr_(c, 'Direction', 'right'); c.c = [q for q in c.c if q.k != 'Parameter'] + [N('Parameter', c=[N('Variable', s_=k), N('Value', s_=v), N('Show', v='off')]) for k, v in (('x0', '0'), ('ts', 'Ts'), ('ns', 'N_m'))]
 for w in conns(sch(get(T, 'Mediciones'))):                # Periodic Average: salida 1, entrada 2.  Discrete Mean: entrada 1, salida 2
     def cam(n):
         for a in ('Src', 'Dst'):
@@ -201,13 +139,32 @@ cambia('Ts   = 1/15000;', 'V0   =', '''Ts     = 1/15000;     % muestreo del cont
 Ts_sim = Ts/5;        % paso fijo de la simulacion [s] (Ts debe ser multiplo entero)
 N_m    = round(1/(50*Ts));   % muestras por ciclo de red para promedios y rms
 ''')
-cambia('%% ---------- 3. IC', '%% Consigna de potencia', '''%% ---------- 3. RED Y CONSIGNAS -----------------------------------------
-%% El IC y su control se ajustan en el dialogo del bloque IC (doble clic); aqui no hay parametros suyos.
+cambia('%% ---------- 3. IC', '%% Consigna de potencia', '''%% ---------- 3. IC Y SU CONTROL DISCRETO (comunes a todos los IC) -------
 f_g   = 50;                 % frecuencia de la red [Hz]
 Vg_rms = 220;               % tension fase-neutro [V rms]
 Vg_pk = sqrt(2)*Vg_rms;     % amplitud [V]
-w_g   = 2*pi*f_g;           % [rad/s]
-R_f   = 0.10;               % solo para la V_dc calculada (seccion 7): igual al R_f del bloque IC [Ohm]
+w_g   = 2*pi*f_g;  w_e = w_g;   % [rad/s]
+S_IC  = 6000;               % potencia aparente del IC [VA]
+L_f   = 4e-3;  R_f = 0.10;  % filtro L [H, Ohm]
+V_lim = 380;                % tope de |v_inv*|, bajo el menor V_dc [V]
+Vdc_min = 50;
+f_c   = 5;                  % corte del pasa-bajos de P y Q [Hz]
+z_N   = 0.5;                % amortiguamiento del Notch
+t_s   = 0.06;               % asentamiento del PLL [s]
+f_bw  = 800;                % ancho de banda del lazo de corriente [Hz]
+r_R   = 0.996;              % radio de los ceros del resonante (< 1)
+%% (1) APF(z) = (1 - a_e z)/(z - a_e): ganancia 1 y -90 grados exactos a f_g
+a_e = (1 - tan(w_e*Ts/2))/(1 + tan(w_e*Ts/2));
+%% (2) LPF(z) = (1 - p_c)/(z - p_c);  Notch(z) = g_N (z^2 - 2 c_N z + 1)/(z^2 - 2 g_N c_N z + 2 g_N - 1)
+w_c = 2*pi*f_c;  p_c = exp(-w_c*Ts);
+w_N = 2*w_e;  c_N = cos(w_N*Ts);  g_N = 1/(1 + tan(z_N*w_N*Ts));
+%% (3) PI de potencia: P = V^ Id/2
+I_max = sqrt(2)*S_IC/Vg_rms;  Id_max = 0.9*I_max;  Iq_max = sqrt(I_max^2 - Id_max^2);
+Kp_P = 2/Vg_pk;  Ki_P = Kp_P*w_c;  Kbc_P = Ki_P/Kp_P;
+%% (4) PLL SOGI: Kp = 9.2/t_s, Ki = Kp^2/2 (amortiguamiento 0.707)
+k_s = sqrt(2);  Kp_pll = 9.2/t_s;  Ki_pll = Kp_pll^2/2;
+%% (6) Resonante
+c_e = cos(w_e*Ts);  k_R = L_f*2*pi*f_bw;
 ''')
 t = t.replace('%%  Control del IC: APF + PLL + P y Q + PI + resonante, en un solo subsistema. P* = P_IC (> 0 entrega).', '%%  Simulacion en tiempo discreto: paso fijo Ts_sim; control y mediciones a Ts.')
 ini.s = q_(t)
@@ -217,7 +174,8 @@ def ordena(n):
     if n.k == 'Schematic':
         o = {'Component': 1, 'Connection': 2}; n.c = sorted(n.c, key=lambda q: o.get(q.k, 3) if q.c is not None else 0)
 def guarda(f): setattr_(P, 'Name', os.path.basename(f)[:-6], True); ordena(P); escribir(ARB, f); print('Escrito', f)
-setattr_(CO, 'MaskDisplay', attr(CO, 'MaskDisplay').replace("text(32, 6, 'P*')", "text(20, 2, 'P*, Q*')"), True)
+setattr_(CO, 'MaskDisplay', q_('''Icon:line({-42, -42, 42}, {-20, 4, 4})
+Icon:line({-42, -22, -22, 0, 0, 20, 20, 40}, {-2, -2, -12, -12, -7, -7, -17, -17})'''), True)   # el dibujo arriba; abajo quedan los nombres P* y Q*
 guarda(sys.argv[2])
 
 # =============================== 7. PRUEBA DE COPIA: el mismo bloque en las fases a, b y c
@@ -231,14 +189,14 @@ for q in T.c:
     if q.k == 'Component' and attr(q, 'Name') in der:
         p = next(z for z in q.c if z.k == 'Position'); v = nums(p.val()); p.v = f'[{v[0] + 350:g}, {v[1]:g}]'
     if q.k == 'Connection' and attr(q, 'SrcComponent') in der: corre(q, 350)
-def copia(n, dx, mr):
+def copia(n, dx):
     a, m, k = clon(get(T, 'IC 1')), clon(get(T, 'Micro-red 1')), clon(get(T, 'Consigna IC 1'))
     for b, nm in ((a, f'IC {n}'), (m, f'Micro-red {n}'), (k, f'Consigna IC {n}')):
         setattr_(b, 'Name', nm, True); v = nums(attr(b, 'Position')); setattr_(b, 'Position', f'[{v[0] + dx:g}, {v[1]:g}]')
     setparam(get(sch(k), 'Perfil P*'), 'f(x)', f'P_IC{n}'); setparam(get(sch(k), 'Perfil Q*'), 'f(x)', f'Q_IC{n}')
-    for v_, x in zip(('V_th', 'R_th', 'C_bus'), mr): setparam(m, v_, x)
+    h = sch(m); setparam(get(h, 'V_th'), 'Value', f'V_th{n}'); setparam(get(h, 'Rth'), 'R', f'R_th{n}'); setparam(get(h, 'C_bus'), 'C', f'C_bus{n}'); setparam(get(h, 'C_bus'), 'v_init', f'V_th{n}')
     pon(T, a, m, k, cable(f'Consigna IC {n}', 1, (f'IC {n}', 1)), cable(f'Consigna IC {n}', 2, (f'IC {n}', 2)), cable(f'IC {n}', 5, (f'Micro-red {n}', 1), tipo='Wire'), cable(f'IC {n}', 6, (f'Micro-red {n}', 2), tipo='Wire'))
-copia(2, 380, ('400', '1.6', '2.2e-3')); copia(3, 760, ('390', '0.5', '3.3e-3'))
+copia(2, 380); copia(3, 760)
 W = lambda src, st, *d, pts=None: cable(src, st, *d, tipo='Wire', pts=pts)
 B = lambda pts, *h: N('Branch', c=[N('Points', v=f'[{pts}]')] + list(h))
 D = lambda n, k, pts=None: N('Branch', c=([N('Points', v=f'[{pts}]')] if pts else []) + [N('DstComponent', s_=n), N('DstTerminal', v=str(k))])
@@ -251,6 +209,12 @@ t = ini.s.replace('\\n', '\n').replace('\\"', '"').replace('\\\\', '\\')
 cambia('t_q1  =', '%% ---------- 4', '''t_q1  = [0 1.7 1.7001 1e6];
 Q_IC1 = [0 0 2000 2000];  Q_IC2 = [0 0 0 0];  Q_IC3 = [0 0 0 0];   % [var] (> 0: el IC entrega reactiva inductiva)
 
+''')
+cambia('%% ---------- 3.', 'f_g   =', '''%% Micro-redes 2 y 3 (para agregar otra: copiar los bloques y darle aqui sus valores)
+V_th2 = 400;  R_th2 = 1.6;  C_bus2 = 2.2e-3;    % [V, Ohm, F]
+V_th3 = 390;  R_th3 = 0.5;  C_bus3 = 3.3e-3;
+
+%% ---------- 3. IC Y SU CONTROL DISCRETO (comunes a todos los IC) -------
 ''')
 cambia('%% ---------- 6.', 'Tsim  =', '''%% ---------- 6. ENSAYO: TRES IC, UNO POR FASE ------------------------
 %%  0   - 0.4 s : los tres en 0        (desbalance base; los PLL enganchan)
