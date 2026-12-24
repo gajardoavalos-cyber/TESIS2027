@@ -32,7 +32,7 @@ sub nterm {
   my %fijo = (Resistor => 2, Inductor => 2, Capacitor => 2, Ammeter => 3, Voltmeter => 3, VoltageSource => 3,
               CurrentSource => 3, ACVoltageSource => 2, Ground => 1, Goto => 1, From => 1, Port => 1, Input => 1,
               Output => 1, Clock => 1, Function => 2, PeriodicAverage => 2, Lookup1D => 2, Sum => 3, Saturation => 2,
-              DiscreteTransferFunction => 2, TransferFunction => 2, Integrator => 2, Delay => 2, CScript => 2, Gain => 2, Constant => 1);
+              DiscreteTransferFunction => 2, TransferFunction => 2, Integrator => 2, Delay => 2, ZeroOrderHold => 2, DiscreteMean => 2, SineGenerator => 1, CScript => 2, Gain => 2, Constant => 1);
   return $fijo{$t} if $fijo{$t};
   return ancho($c) + 1 if $t eq 'SignalMux' || $t eq 'SignalDemux';
   return attr($c, 'Axes') if $t eq 'Scope';
@@ -47,7 +47,7 @@ sub entradas {             # terminales que reciben senal (no pueden tener dos f
   return 1 if $t =~ /^(Abs|Trigonometry|DiscreteIntegrator|Gain)$/;
   if ($t eq 'Reference') { my @T = grep { $_->{c} && $_->{k} eq 'Terminal' } @{ $c->{c} }; return grep { attr($T[$_ - 1], 'Type') eq 'Input' } 1 .. @T }
   my %e = (Goto => [1], Output => [1], Function => [1], PeriodicAverage => [2], Lookup1D => [1], Sum => [2, 3],
-           Saturation => [1], DiscreteTransferFunction => [1], TransferFunction => [1], CScript => [1], VoltageSource => [3], CurrentSource => [3]);
+           Saturation => [1], DiscreteTransferFunction => [1], TransferFunction => [1], Delay => [1], ZeroOrderHold => [1], DiscreteMean => [1], CScript => [1], VoltageSource => [3], CurrentSource => [3]);
   return @{ $e{$t} } if $e{$t};
   return 2 .. ancho($c) + 1 if $t eq 'SignalMux';
   return 1 if $t eq 'SignalDemux';
@@ -86,8 +86,8 @@ sub revisar {
       if attr($comp, 'Type') eq 'SignalDemux' && attr($comp, 'Direction') eq 'right' && (attr($comp, 'Flipped') // '') ne 'on';
     $c{$n} = $comp;
     my $t = attr($comp, 'Type');
-    if ($t eq 'Goto') { push @{ $goto{ param($comp, 'Tag') } }, "$ruta/$n" }
-    if ($t eq 'From') { push @{ $from{ param($comp, 'Tag') } }, "$ruta/$n" }
+    if ($t eq 'Goto') { push @{ $goto{ param($comp, 'Tag') . ((param($comp, 'Visibility') // '') eq '2' ? '@' . $ruta : '') } }, "$ruta/$n" }
+    if ($t eq 'From') { push @{ $from{ param($comp, 'Tag') . ((param($comp, 'Visibility') // '') eq '2' ? '@' . $ruta : '') } }, "$ruta/$n" }
     if ($t eq 'Subsystem') {
       my $s = schematic($comp);
       my @T = grep { $_->{c} && $_->{k} eq 'Terminal' } @{ $comp->{c} };
@@ -151,28 +151,29 @@ for my $t (sort keys %goto) {
   push @avi, "tag '$t' sin From (solo se escribe)" unless $from{$t};
 }
 
-# variables usadas en parametros vs definidas en la inicializacion
-my $ini = attr($P, 'InitializationCommands');
-$ini =~ s/\\n/\n/g;
-my %def;
-for my $l (split /\n/, $ini) { $l =~ s/%.*//; $def{$1} = 1 while $l =~ /\b([A-Za-z_]\w*)\s*=(?!=)/g }
-$def{$_} = 1 for qw(pi inf u sin cos sqrt abs exp min max round tan ones zeros i j);
+# variables usadas en parametros vs definidas. Un subsistema con mascara y parametros tiene su propio espacio:
+# adentro solo se ven sus parametros y lo que define su MaskInit (no las variables globales).
+my @base = qw(pi inf u sin cos sqrt abs exp min max round tan ones zeros i j);
+sub definidas { my ($c) = @_; $c //= ''; $c =~ s/\\n/\n/g; my %d = map { $_ => 1 } @base;
+  for my $l (split /\n/, $c) { $l =~ s/%.*//; $d{$1} = 1 while $l =~ /\b([A-Za-z_]\w*)\s*=(?!=)/g } return \%d }
 my %faltan;
+sub usa { my ($v, $d) = @_; return if $v =~ /^\|/; while ($v =~ /(?<![\w.])([A-Za-z_]\w*)/g) { $faltan{$1}++ unless $d->{$1} } }
 sub valores {
-  my ($x) = @_;
+  my ($x, $d) = @_;
+  my $es = $x->{k} eq 'Component' && (attr($x, 'Type') // '') eq 'Subsystem';
+  my @p = grep { $_->{c} && $_->{k} eq 'Parameter' } @{ $x->{c} };
+  my $dd = $d;
+  if ($es && @p) { $dd = definidas(attr($x, 'MaskInit')); my $ini = $dd; $ini->{ attr($_, 'Variable') } = 1 for @p; $dd = $ini;
+    my $m = attr($x, 'MaskInit') // ''; $m =~ s/\\n/\n/g; $m =~ s/%.*//mg; usa($m, $dd) }
   for my $it (@{ $x->{c} }) {
-    if ($it->{c}) {
-      if ($it->{k} eq 'Parameter') {
-        my $var = attr($it, 'Variable') // '';
-        next if $var =~ /^(Tag|Declarations|StartFcn|OutputFcn|UpdateFcn|DerivativeFcn|TerminateFcn|CustomMessage|DialogGeometry|.*Fcn)$/;
-        my $v = attr($it, 'Value') // '';
-        next if $v =~ /^\|/;
-        while ($v =~ /(?<![\w.])([A-Za-z_]\w*)/g) { $faltan{$1}++ unless $def{$1} }
-      } else { valores($it) }
-    }
+    next unless $it->{c};
+    if ($it->{k} eq 'Parameter') {
+      next if (attr($it, 'Variable') // '') =~ /^(Tag|Declarations|StartFcn|OutputFcn|UpdateFcn|DerivativeFcn|TerminateFcn|CustomMessage|DialogGeometry|.*Fcn)$/;
+      usa(attr($it, 'Value') // '', $d);
+    } else { valores($it, $dd) }
   }
 }
-valores(schematic($P));
+valores(schematic($P), definidas(attr($P, 'InitializationCommands')));
 
 print "== $f\n";
 print "ERRORES (" . scalar(@err) . "):\n", map { "  - $_\n" } @err;

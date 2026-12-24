@@ -28,121 +28,114 @@ Plecs {
   AlgebraicLoopWithStateMachineMsg "3"
   AssertionAction "1"
   FixedPointDatatypeOverride "1"
-  InitializationCommands "%% ====================================================================="
-"\n%%  ALIMENTADOR BT 3F-4H CON UN IC CONECTADO ENTRE LA FASE a Y EL NEUT"
-"RO\n%%  Tesis Magister USACH - F. Gajardo A. - modelo promedio (no conmu"
-"tado)\n%%  Convencion: P_IC > 0 el IC entrega a la red | P_phi > 0 la S/"
-"E entrega a la fase.\n%%  Control del IC: APF + PLL + P y Q + PI + reson"
-"ante, en un solo subsistema. P* = P_IC (> 0 entrega).\n%% =============="
-"=======================================================\n\n%% ----------"
-" 1. MUESTREO Y BUS DC ---------------------------------------\nTs   = 1/"
-"15000;   % muestreo del control del IC [s]\nTs_m = 1e-4;      % muestreo"
-" de las mediciones (200 muestras por ciclo) [s]\nV0   = 400;       % ten"
-"sion nominal del bus DC [V]\nC_bus = 4.7e-3;   % capacidad del bus DC [F"
-"]\n\n%% ---------- 2. MICRO-RED VISTA DESDE EL IC (Thevenin) -----------"
-"------\n%% Sin secundario, la BESS en droop fija V_dc = V0 - Rd_b i_dc."
-"\nPb_max = 5000;  Ib_max = Pb_max/V0;  dV_max = 10;\nV_th = V0;         "
-"      % [V]\nR_th = dV_max/Ib_max;    % resistencia de droop de la BESS "
-"[Ohm]\n\n%% ---------- 3. IC MONOFASICO: LADO AC -----------------------"
-"--------\n%% Inversor de puente completo en modelo promedio + filtro L h"
-"acia la fase (fase-neutro).\nf_g   = 50;                 % frecuencia de"
-" la red [Hz]\nVg_rms = 220;               % tension fase-neutro [V rms]"
-"\nVg_pk = sqrt(2)*Vg_rms;     % amplitud [V]\nw_g   = 2*pi*f_g;         "
-"  % [rad/s]\nL_f   = 4e-3;               % inductancia del filtro [H]\nR"
-"_f   = 0.10;               % resistencia del filtro [Ohm]\nVdc_min = 50;"
-"               % piso para dividir por V_dc en el balance de potencia [V"
-"]\n\n%% ---------- 3b. CONTROL DEL IC (un solo subsistema) -------------"
-"------\n%% Las ecuaciones estan escritas en cada bloque; aqui van solo s"
-"us constantes.\n%% Filtros y PLL en tiempo continuo (s); PI y resonante "
-"discretos a Ts (z).\nw_e = 2*pi*f_g;                      % frecuencia n"
-"ominal [rad/s]\n%% (1) APF, pasa-todo:  APF(s) = (w_e - s)/(s + w_e)    "
-"                  -> ganancia 1 y -90 grados a 50 Hz\n%% (2) Pasa-bajos:"
-"      LPF(s) = w_c/(s + w_c)\n%%     Notch:           Notch(s) = (s^2 + "
-"w_N^2)/(s^2 + N_1 s + w_N^2)    -> cero exacto en 100 Hz\nw_c = 2*pi*5; "
-"                                   % corte del pasa-bajos [rad/s] (tau ="
-" 32 ms)\nw_N = 2*w_e;                                     % frecuencia q"
-"ue elimina el Notch: 100 Hz [rad/s]\nz_N = 0.5;  N_1 = 2*z_N*w_N;       "
-"              % amortiguamiento y ancho del Notch [rad/s]\n%% (3) PI de "
-"potencia: P = V^ Id/2  ->  Kp = 2/V^ y cero del PI sobre el polo del pas"
-"a-bajos\nS_IC  = 6000;                                    % potencia apa"
-"rente del IC [VA]\nI_max = sqrt(2)*S_IC/Vg_rms;                     % am"
-"plitud maxima de corriente [A]\nId_max = 0.9*I_max;                     "
-"         % parte para P [A]\nIq_max = sqrt(I_max^2 - Id_max^2);         "
-"      % parte para Q [A]: Id^2 + Iq^2 <= I_max^2\nKp_P  = 2/Vg_pk;  Ki_P"
-" = Kp_P*w_c;               % [A/W], [A/(W s)]\nKbc_P = Ki_P/Kp_P;       "
-"                        % anti-windup (back-calculation) [1/s]\n%% (4) P"
-"LL monofasico: bloque Single-Phase PLL de PLECS, tipo SOGI, ajuste Basic"
-" (se asienta en ~0.06 s)\n%%     Convencion del bloque: v_g = V^ sin(the"
-"ta)  ->  i* = Id sin(theta) - Iq cos(theta)\n%% (6) Controlador resonant"
-"e: G(z) = k_R (z^2 - 2 r_R c_e z + r_R^2)/(z^2 - 2 c_e z + 1)\nc_e = cos"
-"(w_e*Ts);                               % coseno del angulo que avanza l"
-"a red en una muestra\nf_bw = 800;                                      %"
-" ancho de banda del lazo de corriente [Hz]\nk_R  = L_f*2*pi*f_bw;       "
-"                     % ganancia [V/A]\nr_R  = 0.996;                    "
-"                % radio de los ceros (< 1)\nV_lim = 380;                "
-"                     % tope de |v_inv*| [V], bajo el menor V_dc esperado"
-" (389 V)\n%% Consigna de potencia reactiva del IC 1 (ensayo del canal Q)"
-"\nt_q1  = [0 1.7 1.7001 1e6];\nQ_IC1 = [0 0 2000 2000];                 "
-"        % [var] (> 0: el IC entrega reactiva inductiva)\n\n%% ----------"
-" 4. SUBESTACION Y ALIMENTADOR DE 4 HILOS -------------------\nphi_a = 0;"
-"  phi_b = -2*pi/3;  phi_c = 2*pi/3;   % secuencia positiva [rad]\nr_km ="
-" 0.320;  x_km = 0.0785;   % Al 95 mm2 [Ohm/km]\nlargo_1 = 0.1;          "
-"        % tramo 1: S/E - punto cerca [km]\nlargo_2 = 0.1;               "
-"   % tramo 2: cerca - final del alimentador [km] (probar 0.4)\nlargo   ="
-" largo_1 + largo_2;    % S/E - final [km]\nR_lin1 = r_km*largo_1;  L_lin"
-"1 = x_km*largo_1/(2*pi*f_g);   % tramo 1, cada fase\nR_lin2 = r_km*largo"
-"_2;  L_lin2 = x_km*largo_2/(2*pi*f_g);   % tramo 2, cada fase\nR_neu1 = "
-"R_lin1;  L_neu1 = L_lin1;  R_neu2 = R_lin2;  L_neu2 = L_lin2;   % neutro"
-", misma seccion\n\n%% ---------- 5. CARGAS MONOFASICAS NO GESTIONADAS (d"
-"esbalance base) ----\nP_nog_a = 3000;  P_nog_b = 1500;  P_nog_c = 800;  "
-"    % a tension nominal [W]\nR_nog_a = Vg_rms^2/P_nog_a;  R_nog_b = Vg_r"
-"ms^2/P_nog_b;  R_nog_c = Vg_rms^2/P_nog_c;\n\n%% ---------- 6. ENSAYO: C"
-"ONSIGNA DEL IC 1 (FASE a) ----------------\n%%  0   - 0.4 s : P_IC = 0  "
-"     (desbalance base; el PLL engancha)\n%%  0.4 - 0.9 s : P_IC = 1850 W"
-"  (P_a queda igual al promedio de las tres fases)\n%%  0.9 - 1.4 s : P_I"
-"C = -3000 W (el IC importa: el desbalance empeora)\n%%  1.4 - 2.0 s : P_"
-"IC = 5000 W  (potencia nominal)\nTsim  = 2.0;\nt_ic1 = [0 0.4 0.4001 0.9"
-" 0.9001 1.4 1.4001 1e6];\nP_IC1 = [0 0 1850 1850 -3000 -3000 5000 5000];"
-"   % [W]\nP_IC2 = [0 0 0 0 1000 1000 -1000 -1000];  %P_IC3 = 0*P_IC1;  P"
-"_IC4 = 0*P_IC1;  P_IC5 = 0*P_IC1;  P_IC6 = 0*P_IC1;  P_IC7 = 0*P_IC1;   "
-"    \n%            t_ic1 = [0  0.4  0.4001  0.9   0.9001  1.4   1.4001  "
-"1e6]\nP_IC3        =      [0  0    -1000   -1000  -1000  -1000  0       "
-"0  ];   % [W] IC 3, fase b\n%            t_ic1 = [0  0.4  0.4001  0.9   "
-"0.9001  1.4   1.4001  1e6]\nP_IC4        =      [0  0    -2000   -2000  "
-"-2000  -2000  0       0  ];   % [W] IC 4, fase c\n%% ---------- 7. CALCU"
-"LO FASORIAL EN REGIMEN PERMANENTE ----------------\n%% Rama de cada fase"
-": E_k -> Z_l -> PCC_k -> carga G_k -> neutro lejano N -> Z_n -> tierra S"
-"/E.\n%% El IC (fp = 1) se suma a la carga de la fase a: G_a = 1/R_nog_a "
-"- P_IC/|V_an|^2.\n%% Admitancia de la rama: Y_k = G_k/(1 + Z_l G_k).  Ne"
-"utro lejano (Millman):\n%%   V_N = sum(Y_k E_k) / (sum(Y_k) + 1/Z_n),   "
-"I_k = Y_k (E_k - V_N),   V_kn = E_k - V_N - Z_l I_k\n%% G_a depende de |"
-"V_an|: se itera hasta converger.\n%% PLECS no admite numeros complejos a"
-"qui: cada fasor se lleva como parte real (r) e imaginaria (i).\nEr = Vg_"
-"rms*cos([phi_a phi_b phi_c]);  Ei = Vg_rms*sin([phi_a phi_b phi_c]);   %"
-" S/E [V rms]\n%% IC 1 y cargas al final: Z_l = Z_tramo1 + Z_tramo2 (en e"
-"l punto cerca no hay nada conectado).\nRl = r_km*largo;  Xl = x_km*largo"
-";  Rn = Rl;  Xn = Xl;\nBn_r = Rn/(Rn^2 + Xn^2);  Bn_i = -Xn/(Rn^2 + Xn^2"
-");       % 1/Z_n\nnP = length(P_IC1);\nteo_Pa = zeros(1,nP); teo_Pb = te"
-"o_Pa; teo_Pc = teo_Pa; teo_Van = teo_Pa; teo_Vbn = teo_Pa;\nteo_Vcn = te"
-"o_Pa; teo_In = teo_Pa; teo_Vn = teo_Pa;\nfor m = 1:nP\n  Van_it = Vg_rms"
-";\n  for it = 1:50\n    G = [1/R_nog_a - P_IC1(m)/Van_it^2, 1/R_nog_b, 1"
-"/R_nog_c];\n    d  = (1 + Rl*G).^2 + (Xl*G).^2;                       % "
-"Y_k = G/(1 + Z_l G)\n    Yr = G.*(1 + Rl*G)./d;   Yi = -Xl*G.^2./d;\n   "
-" Nr = sum(Yr.*Er - Yi.*Ei);   Ni = sum(Yr.*Ei + Yi.*Er);   % sum(Y_k E_k"
-")\n    Dr = sum(Yr) + Bn_r;         Di = sum(Yi) + Bn_i;         % sum(Y"
-"_k) + 1/Z_n\n    VNr = (Nr*Dr + Ni*Di)/(Dr^2 + Di^2);  VNi = (Ni*Dr - Nr"
-"*Di)/(Dr^2 + Di^2);   % V_N\n    Ar = Er - VNr;  Ai = Ei - VNi;         "
-"                 % E_k - V_N\n    Ir = Yr.*Ar - Yi.*Ai;  Ii = Yr.*Ai + Y"
-"i.*Ar;            % I_k\n    Vr = Ar - (Rl*Ir - Xl*Ii);  Vi = Ai - (Rl*I"
-"i + Xl*Ir);  % V_kn = E_k - V_N - Z_l I_k\n    Van_it = sqrt(Vr(1)^2 + V"
-"i(1)^2);\n  end\n  Vmod = sqrt(Vr.^2 + Vi.^2);  P_k = Er.*Ir + Ei.*Ii;  "
-"    % P_k = Re(E_k conj(I_k))\n  teo_Van(m) = Vmod(1);  teo_Vbn(m) = Vmo"
-"d(2);  teo_Vcn(m) = Vmod(3);\n  teo_Pa(m) = P_k(1);  teo_Pb(m) = P_k(2);"
-"  teo_Pc(m) = P_k(3);\n  teo_In(m) = sqrt(sum(Ir)^2 + sum(Ii)^2);  teo_V"
-"n(m) = sqrt(VNr^2 + VNi^2);\nend\nteo_Pdc = P_IC1 + R_f*(P_IC1./teo_Van)"
-".^2;               % sale del bus DC (incluye perdidas en R_f) [W]\nteo_"
-"Vdc = (V_th + sqrt(V_th^2 - 4*R_th*teo_Pdc))/2;      % de V_dc = V_th - "
-"R_th P_dc/V_dc [V]\n"
+  InitializationCommands "%% ================================================="
+"====================\n%%  ALIMENTADOR BT 3F-4H CON UN IC CONECTADO ENTRE LA F"
+"ASE a Y EL NEUTRO\n%%  Tesis Magister USACH - F. Gajardo A. - modelo promedio"
+" (no conmutado)\n%%  Convencion: P_IC > 0 el IC entrega a la red | P_phi > 0 "
+"la S/E entrega a la fase.\n%%  Control del IC: APF + PLL + P y Q + PI + reson"
+"ante, en un solo subsistema. P* = P_IC (> 0 entrega).\n%% ==================="
+"==================================================\n\n%% ---------- 1. MUESTR"
+"EO Y BUS DC ---------------------------------------\nTs   = 1/15000;   % mues"
+"treo del control del IC [s]\nTs_m = 1e-4;      % muestreo de las mediciones ("
+"200 muestras por ciclo) [s]\nV0   = 400;       % tension nominal del bus DC ["
+"V]\nC_bus = 4.7e-3;   % capacidad del bus DC [F]\n\n%% ---------- 2. MICRO-RE"
+"D VISTA DESDE EL IC (Thevenin) -----------------\n%% Sin secundario, la BESS "
+"en droop fija V_dc = V0 - Rd_b i_dc.\nPb_max = 5000;  Ib_max = Pb_max/V0;  dV"
+"_max = 10;\nV_th = V0;               % [V]\nR_th = dV_max/Ib_max;    % resist"
+"encia de droop de la BESS [Ohm]\n\n%% ---------- 3. IC MONOFASICO: LADO AC --"
+"-----------------------------\n%% Inversor de puente completo en modelo prome"
+"dio + filtro L hacia la fase (fase-neutro).\nf_g   = 50;                 % fr"
+"ecuencia de la red [Hz]\nVg_rms = 220;               % tension fase-neutro [V"
+" rms]\nVg_pk = sqrt(2)*Vg_rms;     % amplitud [V]\nw_g   = 2*pi*f_g;         "
+"  % [rad/s]\nL_f   = 4e-3;               % inductancia del filtro [H]\nR_f   "
+"= 0.10;               % resistencia del filtro [Ohm]\nVdc_min = 50;          "
+"     % piso para dividir por V_dc en el balance de potencia [V]\n\n%% -------"
+"--- 3b. CONTROL DEL IC (un solo subsistema) -------------------\n%% Las ecuac"
+"iones estan escritas en cada bloque; aqui van solo sus constantes.\n%% Filtro"
+"s y PLL en tiempo continuo (s); PI y resonante discretos a Ts (z).\nw_e = 2*p"
+"i*f_g;                      % frecuencia nominal [rad/s]\n%% (1) APF, pasa-to"
+"do:  APF(s) = (w_e - s)/(s + w_e)                      -> ganancia 1 y -90 gr"
+"ados a 50 Hz\n%% (2) Pasa-bajos:      LPF(s) = w_c/(s + w_c)\n%%     Notch:  "
+"         Notch(s) = (s^2 + w_N^2)/(s^2 + N_1 s + w_N^2)    -> cero exacto en "
+"100 Hz\nw_c = 2*pi*5;                                    % corte del pasa-baj"
+"os [rad/s] (tau = 32 ms)\nw_N = 2*w_e;                                     % "
+"frecuencia que elimina el Notch: 100 Hz [rad/s]\nz_N = 0.5;  N_1 = 2*z_N*w_N;"
+"                     % amortiguamiento y ancho del Notch [rad/s]\n%% (3) PI d"
+"e potencia: P = V^ Id/2  ->  Kp = 2/V^ y cero del PI sobre el polo del pasa-b"
+"ajos\nS_IC  = 6000;                                    % potencia aparente de"
+"l IC [VA]\nI_max = sqrt(2)*S_IC/Vg_rms;                     % amplitud maxima"
+" de corriente [A]\nId_max = 0.9*I_max;                              % parte p"
+"ara P [A]\nIq_max = sqrt(I_max^2 - Id_max^2);               % parte para Q [A"
+"]: Id^2 + Iq^2 <= I_max^2\nKp_P  = 2/Vg_pk;  Ki_P = Kp_P*w_c;               %"
+" [A/W], [A/(W s)]\nKbc_P = Ki_P/Kp_P;                               % anti-wi"
+"ndup (back-calculation) [1/s]\n%% (4) PLL monofasico: bloque Single-Phase PLL"
+" de PLECS, tipo SOGI, ajuste Basic (se asienta en ~0.06 s)\n%%     Convencion"
+" del bloque: v_g = V^ sin(theta)  ->  i* = Id sin(theta) - Iq cos(theta)\n%% "
+"(6) Controlador resonante: G(z) = k_R (z^2 - 2 r_R c_e z + r_R^2)/(z^2 - 2 c_"
+"e z + 1)\nc_e = cos(w_e*Ts);                               % coseno del angul"
+"o que avanza la red en una muestra\nf_bw = 800;                              "
+"        % ancho de banda del lazo de corriente [Hz]\nk_R  = L_f*2*pi*f_bw;   "
+"                         % ganancia [V/A]\nr_R  = 0.996;                     "
+"               % radio de los ceros (< 1)\nV_lim = 380;                      "
+"               % tope de |v_inv*| [V], bajo el menor V_dc esperado (389 V)\n%"
+"% Consigna de potencia reactiva del IC 1 (ensayo del canal Q)\nt_q1  = [0 1.7"
+" 1.7001 1e6];\nQ_IC1 = [0 0 2000 2000];                         % [var] (> 0:"
+" el IC entrega reactiva inductiva)\n\n%% ---------- 4. SUBESTACION Y ALIMENTA"
+"DOR DE 4 HILOS -------------------\nphi_a = 0;  phi_b = -2*pi/3;  phi_c = 2*p"
+"i/3;   % secuencia positiva [rad]\nr_km = 0.320;  x_km = 0.0785;   % Al 95 mm"
+"2 [Ohm/km]\nlargo_1 = 0.1;                  % tramo 1: S/E - punto cerca [km]"
+"\nlargo_2 = 0.1;                  % tramo 2: cerca - final del alimentador [k"
+"m] (probar 0.4)\nlargo   = largo_1 + largo_2;    % S/E - final [km]\nR_lin1 ="
+" r_km*largo_1;  L_lin1 = x_km*largo_1/(2*pi*f_g);   % tramo 1, cada fase\nR_l"
+"in2 = r_km*largo_2;  L_lin2 = x_km*largo_2/(2*pi*f_g);   % tramo 2, cada fase"
+"\nR_neu1 = R_lin1;  L_neu1 = L_lin1;  R_neu2 = R_lin2;  L_neu2 = L_lin2;   % "
+"neutro, misma seccion\n\n%% ---------- 5. CARGAS MONOFASICAS NO GESTIONADAS ("
+"desbalance base) ----\nP_nog_a = 3000;  P_nog_b = 1500;  P_nog_c = 800;      "
+"% a tension nominal [W]\nR_nog_a = Vg_rms^2/P_nog_a;  R_nog_b = Vg_rms^2/P_no"
+"g_b;  R_nog_c = Vg_rms^2/P_nog_c;\n\n%% ---------- 6. ENSAYO: CONSIGNA DEL IC"
+" 1 (FASE a) ----------------\n%%  0   - 0.4 s : P_IC = 0       (desbalance ba"
+"se; el PLL engancha)\n%%  0.4 - 0.9 s : P_IC = 1850 W  (P_a queda igual al pr"
+"omedio de las tres fases)\n%%  0.9 - 1.4 s : P_IC = -3000 W (el IC importa: e"
+"l desbalance empeora)\n%%  1.4 - 2.0 s : P_IC = 5000 W  (potencia nominal)\nT"
+"sim  = 2.0;\nt_ic1 = [0 0.4 0.4001 0.9 0.9001 1.4 1.4001 1e6];\nP_IC1 = [0 0 "
+"1850 1850 -3000 -3000 5000 5000];   % [W]\nP_IC2 = [0 0 0 0 1000 1000 -1000 -"
+"1000];  %P_IC3 = 0*P_IC1;  P_IC4 = 0*P_IC1;  P_IC5 = 0*P_IC1;  P_IC6 = 0*P_IC"
+"1;  P_IC7 = 0*P_IC1;       \n%            t_ic1 = [0  0.4  0.4001  0.9   0.90"
+"01  1.4   1.4001  1e6]\nP_IC3        =      [0  0    -1000   -1000  -1000  -1"
+"000  0       0  ];   % [W] IC 3, fase b\n%            t_ic1 = [0  0.4  0.4001"
+"  0.9   0.9001  1.4   1.4001  1e6]\nP_IC4        =      [0  0    -2000   -200"
+"0  -2000  -2000  0       0  ];   % [W] IC 4, fase c\n%% ---------- 7. CALCULO"
+" FASORIAL EN REGIMEN PERMANENTE ----------------\n%% Rama de cada fase: E_k -"
+"> Z_l -> PCC_k -> carga G_k -> neutro lejano N -> Z_n -> tierra S/E.\n%% El I"
+"C (fp = 1) se suma a la carga de la fase a: G_a = 1/R_nog_a - P_IC/|V_an|^2."
+"\n%% Admitancia de la rama: Y_k = G_k/(1 + Z_l G_k).  Neutro lejano (Millman)"
+":\n%%   V_N = sum(Y_k E_k) / (sum(Y_k) + 1/Z_n),   I_k = Y_k (E_k - V_N),   V"
+"_kn = E_k - V_N - Z_l I_k\n%% G_a depende de |V_an|: se itera hasta converger"
+".\n%% PLECS no admite numeros complejos aqui: cada fasor se lleva como parte "
+"real (r) e imaginaria (i).\nEr = Vg_rms*cos([phi_a phi_b phi_c]);  Ei = Vg_rm"
+"s*sin([phi_a phi_b phi_c]);   % S/E [V rms]\n%% IC 1 y cargas al final: Z_l ="
+" Z_tramo1 + Z_tramo2 (en el punto cerca no hay nada conectado).\nRl = r_km*la"
+"rgo;  Xl = x_km*largo;  Rn = Rl;  Xn = Xl;\nBn_r = Rn/(Rn^2 + Xn^2);  Bn_i = "
+"-Xn/(Rn^2 + Xn^2);       % 1/Z_n\nnP = length(P_IC1);\nteo_Pa = zeros(1,nP); "
+"teo_Pb = teo_Pa; teo_Pc = teo_Pa; teo_Van = teo_Pa; teo_Vbn = teo_Pa;\nteo_Vc"
+"n = teo_Pa; teo_In = teo_Pa; teo_Vn = teo_Pa;\nfor m = 1:nP\n  Van_it = Vg_rm"
+"s;\n  for it = 1:50\n    G = [1/R_nog_a - P_IC1(m)/Van_it^2, 1/R_nog_b, 1/R_n"
+"og_c];\n    d  = (1 + Rl*G).^2 + (Xl*G).^2;                       % Y_k = G/("
+"1 + Z_l G)\n    Yr = G.*(1 + Rl*G)./d;   Yi = -Xl*G.^2./d;\n    Nr = sum(Yr.*"
+"Er - Yi.*Ei);   Ni = sum(Yr.*Ei + Yi.*Er);   % sum(Y_k E_k)\n    Dr = sum(Yr)"
+" + Bn_r;         Di = sum(Yi) + Bn_i;         % sum(Y_k) + 1/Z_n\n    VNr = ("
+"Nr*Dr + Ni*Di)/(Dr^2 + Di^2);  VNi = (Ni*Dr - Nr*Di)/(Dr^2 + Di^2);   % V_N\n"
+"    Ar = Er - VNr;  Ai = Ei - VNi;                          % E_k - V_N\n    "
+"Ir = Yr.*Ar - Yi.*Ai;  Ii = Yr.*Ai + Yi.*Ar;            % I_k\n    Vr = Ar - "
+"(Rl*Ir - Xl*Ii);  Vi = Ai - (Rl*Ii + Xl*Ir);  % V_kn = E_k - V_N - Z_l I_k\n "
+"   Van_it = sqrt(Vr(1)^2 + Vi(1)^2);\n  end\n  Vmod = sqrt(Vr.^2 + Vi.^2);  P"
+"_k = Er.*Ir + Ei.*Ii;      % P_k = Re(E_k conj(I_k))\n  teo_Van(m) = Vmod(1);"
+"  teo_Vbn(m) = Vmod(2);  teo_Vcn(m) = Vmod(3);\n  teo_Pa(m) = P_k(1);  teo_Pb"
+"(m) = P_k(2);  teo_Pc(m) = P_k(3);\n  teo_In(m) = sqrt(sum(Ir)^2 + sum(Ii)^2)"
+";  teo_Vn(m) = sqrt(VNr^2 + VNi^2);\nend\nteo_Pdc = P_IC1 + R_f*(P_IC1./teo_V"
+"an).^2;               % sale del bus DC (incluye perdidas en R_f) [W]\nteo_Vd"
+"c = (V_th + sqrt(V_th^2 - 4*R_th*teo_Pdc))/2;      % de V_dc = V_th - R_th P_"
+"dc/V_dc [V]\n"
   InitialState  "1"
   SystemState   ""
   JacobianComputation "2"
@@ -723,12 +716,20 @@ Plecs {
       SampleTime    "-1"
       CodeGenDiscretizationMethod "2"
       CodeGenTarget "Generic"
-      MaskDisplay   "Icon:line({-58, -12, -12, -58, -58}, {-22, -22, 15, 15, -22})\nIcon:text"
-"(-35, -3, 'IC')\nIcon:line({8, 62, 62, 8, 8}, {-22, -22, 15, 15, -22})\n"
-"Icon:text(35, -3, 'MR')\nIcon:line({-12, 8}, {-7, -7})\nIcon:line({-12, "
-"8}, {0, 0})\nIcon:line({-35, -35}, {-45, -22})\nIcon:text(-24, -35, 'P*'"
-")\nIcon:line({-45, -45}, {15, 45})\nIcon:line({-25, -25}, {15, 45})\nIco"
-"n:text(-53, 32, 'L')\nIcon:text(-17, 32, 'N')\nIcon:text(52, 30, 'med')"
+      MaskDisplay   "Icon:line({-58, -12, -12, -58, -58}, {-22, -22, 15, 15, -"
+"22})\n"
+"Icon:text(-35, -3, 'IC')\n"
+"Icon:line({8, 62, 62, 8, 8}, {-22, -22, 15, 15, -22})\n"
+"Icon:text(35, -3, 'MR')\n"
+"Icon:line({-12, 8}, {-7, -7})\n"
+"Icon:line({-12, 8}, {0, 0})\n"
+"Icon:line({-35, -35}, {-45, -22})\n"
+"Icon:text(-24, -35, 'P*')\n"
+"Icon:line({-45, -45}, {15, 45})\n"
+"Icon:line({-25, -25}, {15, 45})\n"
+"Icon:text(-53, 32, 'L')\n"
+"Icon:text(-17, 32, 'N')\n"
+"Icon:text(52, 30, 'med')"
       MaskDisplayLang "2"
       MaskIconFrame on
       MaskIconOpaque off
@@ -771,13 +772,19 @@ Plecs {
           SampleTime    "-1"
           CodeGenDiscretizationMethod "2"
           CodeGenTarget "Generic"
-          MaskDisplay   "Icon:line({-45, 45, 45, -45, -45}, {-45, -45, 45, 45, -45})\nIcon:line({"
-"-45, 45}, {45, -45})\nIcon:line({-36, -12}, {-31, -31})\nIcon:line({-36,"
-" -12}, {-24, -24})\nIcon:line({8.0, 11.5, 15.0, 18.5, 22.0, 25.5, 29.0, "
-"32.5, 36.0}, {30.0, 25.1, 23.0, 25.1, 30.0, 34.9, 37.0, 34.9, 30.0})\nIc"
-"on:text(-88, 0, '+')\nIcon:text(-88, 40, '-')\nIcon:text(88, -40, 'L')\n"
-"Icon:text(88, -10, 'N')\nIcon:text(60, -58, 'DC')\nIcon:text(-60, -58, '"
-"v*')"
+          MaskDisplay   "Icon:line({-45, 45, 45, -45, -45}, {-45, -45, 45, 45,"
+" -45})\n"
+"Icon:line({-45, 45}, {45, -45})\n"
+"Icon:line({-36, -12}, {-31, -31})\n"
+"Icon:line({-36, -12}, {-24, -24})\n"
+"Icon:line({8.0, 11.5, 15.0, 18.5, 22.0, 25.5, 29.0, 32.5, 36.0}, {30.0, 25.1,"
+" 23.0, 25.1, 30.0, 34.9, 37.0, 34.9, 30.0})\n"
+"Icon:text(-88, 0, '+')\n"
+"Icon:text(-88, 40, '-')\n"
+"Icon:text(88, -40, 'L')\n"
+"Icon:text(88, -10, 'N')\n"
+"Icon:text(60, -58, 'DC')\n"
+"Icon:text(-60, -58, 'v*')"
           MaskDisplayLang "2"
           MaskIconFrame on
           MaskIconOpaque off
@@ -2003,10 +2010,10 @@ Plecs {
               DstTerminal   1
             }
             Annotation {
-              Name          "<html><body><p><span style=\" font-size:8pt; color:#37474F;\">v_inv*</sp"
-"an></p></body></html>"
+              Name          "<html><body><p><span style=\" font-size:8pt; colo"
+"r:#37474F;\">v_inv*</span></p></body></html>"
               Position      [80, 418]
-            }
+            } 
           }
         }
         Component {
@@ -2021,57 +2028,68 @@ Plecs {
           SampleTime    "-1"
           CodeGenDiscretizationMethod "2"
           CodeGenTarget "Generic"
-          MaskDisplay   "Icon:color({light = {0, 121, 107}, dark = {0, 137, 123}})\nIcon:patch({8"
-"0, 79.5, 78, 76, -76, -78, -79.5, -80, -80, -79.5, -78, -76, 76, 78, 79."
-"5, 80, 80}, {-31, -29, -27.5, -27, -27, -27.5, -29, -31, -42, -44, -45.5"
-", -46, -46, -45.5, -44, -42, -31})\nIcon:text(0, -37, 'Control primario "
-"IC', 'FontSize', 10, 'Color', {light = {255, 255, 255}, dark = {255, 255"
-", 255}})\nIcon:color({light = {232, 245, 233}, dark = {27, 61, 32}})\nIc"
-"on:patch({-38, -38.5, -40, -42, -76, -78, -79.5, -80, -80, -79.5, -78, -"
-"76, -42, -40, -38.5, -38, -38}, {33, 35, 36.5, 37, 37, 36.5, 35, 33, -15"
-", -17, -18.5, -19, -19, -18.5, -17, -15, 33})\nIcon:color({light = {46, "
-"125, 50}, dark = {129, 199, 132}})\nIcon:line({-38, -38.5, -40, -42, -76"
-", -78, -79.5, -80, -80, -79.5, -78, -76, -42, -40, -38.5, -38, -38}, {33"
-", 35, 36.5, 37, 37, 36.5, 35, 33, -15, -17, -18.5, -19, -19, -18.5, -17,"
-" -15, 33})\nIcon:line({-73, -71.2, -69.5, -67.8, -66, -64.2, -62.5, -60."
-"8, -59, -57.2, -55.5, -53.8, -52, -50.2, -48.5, -46.8, -45}, {12, 12, 11"
-".3, 4.7, 0.1, -3.1, -5.2, -6.7, -7.7, -8.5, -8.9, -9.3, -9.5, -9.7, -9.8"
-", -9.8, -9.9})\nIcon:line({-73, -71.2, -69.5, -67.8, -66, -64.2, -62.5, "
-"-60.8, -59, -57.2, -55.5, -53.8, -52, -50.2, -48.5, -46.8, -45}, {12.7, "
-"12.7, 12, 5.4, 0.8, -2.4, -4.5, -6, -7, -7.8, -8.2, -8.6, -8.8, -9, -9.1"
-", -9.1, -9.2})\nIcon:text(-59, 26, 'PI', 'FontSize', 10, 'Color', {light"
-" = {46, 125, 50}, dark = {129, 199, 132}})\nIcon:color({light = {227, 23"
-"8, 250}, dark = {20, 46, 84}})\nIcon:patch({10, 9.5, 8, 6, -28, -30, -31"
-".5, -32, -32, -31.5, -30, -28, 6, 8, 9.5, 10, 10}, {33, 35, 36.5, 37, 37"
-", 36.5, 35, 33, -15, -17, -18.5, -19, -19, -18.5, -17, -15, 33})\nIcon:c"
-"olor({light = {31, 95, 175}, dark = {120, 178, 245}})\nIcon:line({10, 9."
-"5, 8, 6, -28, -30, -31.5, -32, -32, -31.5, -30, -28, 6, 8, 9.5, 10, 10},"
-" {33, 35, 36.5, 37, 37, 36.5, 35, 33, -15, -17, -18.5, -19, -19, -18.5, "
-"-17, -15, 33})\nIcon:line({-25, -15.7, -15.7, -6.4, -6.4, 3}, {12, -10, "
-"12, -10, 12, -10})\nIcon:line({-25, -15.7, -15.7, -6.4, -6.4, 3}, {12.7,"
-" -9.3, 12.7, -9.3, 12.7, -9.3})\nIcon:text(-11, 26, 'PLL', 'FontSize', 1"
-"0, 'Color', {light = {31, 95, 175}, dark = {120, 178, 245}})\nIcon:color"
-"({light = {253, 234, 234}, dark = {84, 26, 26}})\nIcon:patch({58, 57.5, "
-"56, 54, 20, 18, 16.5, 16, 16, 16.5, 18, 20, 54, 56, 57.5, 58, 58}, {33, "
-"35, 36.5, 37, 37, 36.5, 35, 33, -15, -17, -18.5, -19, -19, -18.5, -17, -"
-"15, 33})\nIcon:color({light = {198, 40, 40}, dark = {244, 143, 143}})\nI"
-"con:line({58, 57.5, 56, 54, 20, 18, 16.5, 16, 16, 16.5, 18, 20, 54, 56, "
-"57.5, 58, 58}, {33, 35, 36.5, 37, 37, 36.5, 35, 33, -15, -17, -18.5, -19"
-", -19, -18.5, -17, -15, 33})\nIcon:line({23, 24.8, 26.5, 28.2, 30, 31.8,"
-" 33.5, 35.2, 37, 38.8, 40.5, 42.2, 44, 45.8, 47.5, 49.2, 51}, {1, -3.2, "
-"-6.8, -9.2, -10, -9.2, -6.8, -3.2, 1, 5.2, 8.8, 11.2, 12, 11.2, 8.8, 5.2"
-", 1})\nIcon:line({23, 24.8, 26.5, 28.2, 30, 31.8, 33.5, 35.2, 37, 38.8, "
-"40.5, 42.2, 44, 45.8, 47.5, 49.2, 51}, {1.7, -2.5, -6.1, -8.5, -9.3, -8."
-"5, -6.1, -2.5, 1.7, 5.9, 9.5, 11.9, 12.7, 11.9, 9.5, 5.9, 1.7})\nIcon:te"
-"xt(37, 26, 'Res.', 'FontSize', 10, 'Color', {light = {198, 40, 40}, dark"
-" = {244, 143, 143}})\nIcon:text(-15, -56, 'P*', 'FontSize', 8, 'Color', "
-"{light = {55, 71, 79}, dark = {207, 216, 220}})\nIcon:text(-55, -56, 'Q*"
-"', 'FontSize', 8, 'Color', {light = {55, 71, 79}, dark = {207, 216, 220}"
-"})\nIcon:text(-45, 55, 'v*', 'FontSize', 8, 'Color', {light = {55, 71, 7"
-"9}, dark = {207, 216, 220}})\nIcon:text(15, 55, 'v, i', 'FontSize', 8, '"
-"Color', {light = {55, 71, 79}, dark = {207, 216, 220}})\nIcon:text(71, 1"
-"0, 'P, Q', 'FontSize', 8, 'Color', {light = {55, 71, 79}, dark = {207, 2"
-"16, 220}})"
+          MaskDisplay   "Icon:color({light = {0, 121, 107}, dark = {0, 137, 12"
+"3}})\n"
+"Icon:patch({80, 79.5, 78, 76, -76, -78, -79.5, -80, -80, -79.5, -78, -76, 76,"
+" 78, 79.5, 80, 80}, {-31, -29, -27.5, -27, -27, -27.5, -29, -31, -42, -44, -4"
+"5.5, -46, -46, -45.5, -44, -42, -31})\n"
+"Icon:text(0, -37, 'Control primario IC', 'FontSize', 10, 'Color', {light = {2"
+"55, 255, 255}, dark = {255, 255, 255}})\n"
+"Icon:color({light = {232, 245, 233}, dark = {27, 61, 32}})\n"
+"Icon:patch({-38, -38.5, -40, -42, -76, -78, -79.5, -80, -80, -79.5, -78, -76,"
+" -42, -40, -38.5, -38, -38}, {33, 35, 36.5, 37, 37, 36.5, 35, 33, -15, -17, -"
+"18.5, -19, -19, -18.5, -17, -15, 33})\n"
+"Icon:color({light = {46, 125, 50}, dark = {129, 199, 132}})\n"
+"Icon:line({-38, -38.5, -40, -42, -76, -78, -79.5, -80, -80, -79.5, -78, -76, "
+"-42, -40, -38.5, -38, -38}, {33, 35, 36.5, 37, 37, 36.5, 35, 33, -15, -17, -1"
+"8.5, -19, -19, -18.5, -17, -15, 33})\n"
+"Icon:line({-73, -71.2, -69.5, -67.8, -66, -64.2, -62.5, -60.8, -59, -57.2, -5"
+"5.5, -53.8, -52, -50.2, -48.5, -46.8, -45}, {12, 12, 11.3, 4.7, 0.1, -3.1, -5"
+".2, -6.7, -7.7, -8.5, -8.9, -9.3, -9.5, -9.7, -9.8, -9.8, -9.9})\n"
+"Icon:line({-73, -71.2, -69.5, -67.8, -66, -64.2, -62.5, -60.8, -59, -57.2, -5"
+"5.5, -53.8, -52, -50.2, -48.5, -46.8, -45}, {12.7, 12.7, 12, 5.4, 0.8, -2.4, "
+"-4.5, -6, -7, -7.8, -8.2, -8.6, -8.8, -9, -9.1, -9.1, -9.2})\n"
+"Icon:text(-59, 26, 'PI', 'FontSize', 10, 'Color', {light = {46, 125, 50}, dar"
+"k = {129, 199, 132}})\n"
+"Icon:color({light = {227, 238, 250}, dark = {20, 46, 84}})\n"
+"Icon:patch({10, 9.5, 8, 6, -28, -30, -31.5, -32, -32, -31.5, -30, -28, 6, 8, "
+"9.5, 10, 10}, {33, 35, 36.5, 37, 37, 36.5, 35, 33, -15, -17, -18.5, -19, -19,"
+" -18.5, -17, -15, 33})\n"
+"Icon:color({light = {31, 95, 175}, dark = {120, 178, 245}})\n"
+"Icon:line({10, 9.5, 8, 6, -28, -30, -31.5, -32, -32, -31.5, -30, -28, 6, 8, 9"
+".5, 10, 10}, {33, 35, 36.5, 37, 37, 36.5, 35, 33, -15, -17, -18.5, -19, -19, "
+"-18.5, -17, -15, 33})\n"
+"Icon:line({-25, -15.7, -15.7, -6.4, -6.4, 3}, {12, -10, 12, -10, 12, -10})\n"
+"Icon:line({-25, -15.7, -15.7, -6.4, -6.4, 3}, {12.7, -9.3, 12.7, -9.3, 12.7, "
+"-9.3})\n"
+"Icon:text(-11, 26, 'PLL', 'FontSize', 10, 'Color', {light = {31, 95, 175}, da"
+"rk = {120, 178, 245}})\n"
+"Icon:color({light = {253, 234, 234}, dark = {84, 26, 26}})\n"
+"Icon:patch({58, 57.5, 56, 54, 20, 18, 16.5, 16, 16, 16.5, 18, 20, 54, 56, 57."
+"5, 58, 58}, {33, 35, 36.5, 37, 37, 36.5, 35, 33, -15, -17, -18.5, -19, -19, -"
+"18.5, -17, -15, 33})\n"
+"Icon:color({light = {198, 40, 40}, dark = {244, 143, 143}})\n"
+"Icon:line({58, 57.5, 56, 54, 20, 18, 16.5, 16, 16, 16.5, 18, 20, 54, 56, 57.5"
+", 58, 58}, {33, 35, 36.5, 37, 37, 36.5, 35, 33, -15, -17, -18.5, -19, -19, -1"
+"8.5, -17, -15, 33})\n"
+"Icon:line({23, 24.8, 26.5, 28.2, 30, 31.8, 33.5, 35.2, 37, 38.8, 40.5, 42.2, "
+"44, 45.8, 47.5, 49.2, 51}, {1, -3.2, -6.8, -9.2, -10, -9.2, -6.8, -3.2, 1, 5."
+"2, 8.8, 11.2, 12, 11.2, 8.8, 5.2, 1})\n"
+"Icon:line({23, 24.8, 26.5, 28.2, 30, 31.8, 33.5, 35.2, 37, 38.8, 40.5, 42.2, "
+"44, 45.8, 47.5, 49.2, 51}, {1.7, -2.5, -6.1, -8.5, -9.3, -8.5, -6.1, -2.5, 1."
+"7, 5.9, 9.5, 11.9, 12.7, 11.9, 9.5, 5.9, 1.7})\n"
+"Icon:text(37, 26, 'Res.', 'FontSize', 10, 'Color', {light = {198, 40, 40}, da"
+"rk = {244, 143, 143}})\n"
+"Icon:text(-15, -56, 'P*', 'FontSize', 8, 'Color', {light = {55, 71, 79}, dark"
+" = {207, 216, 220}})\n"
+"Icon:text(-55, -56, 'Q*', 'FontSize', 8, 'Color', {light = {55, 71, 79}, dark"
+" = {207, 216, 220}})\n"
+"Icon:text(-45, 55, 'v*', 'FontSize', 8, 'Color', {light = {55, 71, 79}, dark "
+"= {207, 216, 220}})\n"
+"Icon:text(15, 55, 'v, i', 'FontSize', 8, 'Color', {light = {55, 71, 79}, dark"
+" = {207, 216, 220}})\n"
+"Icon:text(71, 10, 'P, Q', 'FontSize', 8, 'Color', {light = {55, 71, 79}, dark"
+" = {207, 216, 220}})"
           MaskDisplayLang "2"
           MaskIconFrame on
           MaskIconOpaque off
@@ -2469,7 +2487,8 @@ Plecs {
             }
             Component {
               Type          Reference
-              SrcComponent  "Components/Control/Discrete/Discrete PID\\nController"
+              SrcComponent  "Components/Control/Discrete/Discrete PID\\nContro"
+"ller"
               Name          "PI de P"
               Show          on
               Position      [890, 155]
@@ -2822,7 +2841,8 @@ Plecs {
             }
             Component {
               Type          Reference
-              SrcComponent  "Components/Control/Discrete/Discrete PID\\nController"
+              SrcComponent  "Components/Control/Discrete/Discrete PID\\nContro"
+"ller"
               Name          "PI de Q"
               Show          on
               Position      [890, 315]
@@ -3641,19 +3661,19 @@ Plecs {
               LabelPosition south
               Frame         [-15, -30; 15, 30]
               Location      [0, 71; 1710, 1036]
-              State         "AAAA/wAAAAD9AAAAAgAAAAEAAAAAAAAAAPwCAAAAA/sAAAAQAFoAbwBvAG0AQQByAGUAYQAA"
-"AAAA/////wAAANAA////+wAAABQAUwBhAHYAZQBkAFYAaQBlAHcAcwAAAAAA/////wAAAGIA"
-"////+wAAAAwAVAByAGEAYwBlAHMAAAAAAP////8AAABiAP///wAAAAMAAAAAAAAAAPwBAAAA"
-"AfsAAAAUAEQAYQB0AGEAVwBpAGQAZwBlAHQAAAAAAP////8AAABEAP///wAABq4AAAOmAAAA"
-"BAAAAAQAAAAIAAAACPwAAAABAAAAAgAAAAEAAAAOAFQAbwBvAGwAQgBhAHIBAAAAAP////8A"
-"AAAAAAAAAA=="
+              State         "AAAA/wAAAAD9AAAAAgAAAAEAAAAAAAAAAPwCAAAAA/sAAAAQA"
+"FoAbwBvAG0AQQByAGUAYQAAAAAA/////wAAANAA////+wAAABQAUwBhAHYAZQBkAFYAaQBlAHcAcw"
+"AAAAAA/////wAAAGIA////+wAAAAwAVAByAGEAYwBlAHMAAAAAAP////8AAABiAP///wAAAAMAAAA"
+"AAAAAAPwBAAAAAfsAAAAUAEQAYQB0AGEAVwBpAGQAZwBlAHQAAAAAAP////8AAABEAP///wAABq4A"
+"AAOmAAAABAAAAAQAAAAIAAAACPwAAAABAAAAAgAAAAEAAAAOAFQAbwBvAGwAQgBhAHIBAAAAAP///"
+"/8AAAAAAAAAAA=="
               SavedViews    "AAAAAgAAAAA="
-              HeaderState   "{\"DefaultSecSize\":0,\"FirstSecSize\":113,\"Labels\":[],\"VisualIdxs\":"
-"[]}"
-              PlotPalettes  "AAAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
-"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
-"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
-"AAA="
+              HeaderState   "{\"DefaultSecSize\":0,\"FirstSecSize\":113,\"Labe"
+"ls\":[],\"VisualIdxs\":[]}"
+              PlotPalettes  "AAAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+"AAAAAAAAAAAAAAAA="
               Axes          "5"
               TimeRange     "0"
               ScrollingMode "1"
@@ -3719,10 +3739,10 @@ Plecs {
                 BaselineValue 0
               }
               Fourier {
-                SingleXAxis   on
-                AxisLabel     "Frequency / Hz"
-                Scaling       0
-                PhaseDisplay  0
+                SingleXAxis       on
+                AxisLabel         "Frequency / Hz"
+                Scaling           0
+                PhaseDisplay      0
                 ShowFourierLegend off
                 Axis {
                   Name          ""
@@ -4577,99 +4597,100 @@ Plecs {
               DstTerminal   1
             }
             Annotation {
-              Name          "<html><body><p><span style=\" font-size:8pt; color:#37474F;\">v_g, i_ac<"
-"/span></p></body></html>"
+              Name          "<html><body><p><span style=\" font-size:8pt; colo"
+"r:#37474F;\">v_g, i_ac</span></p></body></html>"
               Position      [40, 218]
-            }
+            } 
             Annotation {
-              Name          "<html><body><p><span style=\" font-size:8pt; color:#37474F;\">P*</span><"
-"/p></body></html>"
+              Name          "<html><body><p><span style=\" font-size:8pt; colo"
+"r:#37474F;\">P*</span></p></body></html>"
               Position      [710, 88]
-            }
+            } 
             Annotation {
-              Name          "<html><body><p><span style=\" font-size:8pt; color:#37474F;\">Q*</span><"
-"/p></body></html>"
+              Name          "<html><body><p><span style=\" font-size:8pt; colo"
+"r:#37474F;\">Q*</span></p></body></html>"
               Position      [710, 248]
-            }
+            } 
             Annotation {
-              Name          "<html><body><p><span style=\" font-size:8pt; color:#37474F;\">v_inv*</sp"
-"an></p></body></html>"
+              Name          "<html><body><p><span style=\" font-size:8pt; colo"
+"r:#37474F;\">v_inv*</span></p></body></html>"
               Position      [2170, 223]
-            }
+            } 
             Annotation {
-              Name          "<html><body><p><span style=\" font-size:8pt; color:#37474F;\">P, Q medid"
-"as</span></p></body></html>"
+              Name          "<html><body><p><span style=\" font-size:8pt; colo"
+"r:#37474F;\">P, Q medidas</span></p></body></html>"
               Position      [2060, 83]
-            }
+            } 
             Annotation {
-              Name          "<html><body>\n<p><span style=\" font-size:10pt; font-weight:600; color:#"
-"6a1b9a;\"> APF</span></p></body></html>"
+              Name          "<html><body>\n<p><span style=\" font-size:10pt; f"
+"ont-weight:600; color:#6a1b9a;\"> APF</span></p></body></html>"
               Position      [220, 475]
-            }
+            } 
             Annotation {
-              Name          "<html><body>\n<p><span style=\" font-size:10pt; font-weight:600; color:#"
-"8b4513;\">Potencias P y Q</span></p></body></html>"
+              Name          "<html><body>\n<p><span style=\" font-size:10pt; f"
+"ont-weight:600; color:#8b4513;\">Potencias P y Q</span></p></body></html>"
               Position      [510, 95]
-            }
+            } 
             Annotation {
-              Name          "<html><body>\n<p><span style=\" font-size:10pt; font-weight:600; color:#"
-"2e7d32;\"> PI de potencia</span></p></body></html>"
+              Name          "<html><body>\n<p><span style=\" font-size:10pt; f"
+"ont-weight:600; color:#2e7d32;\"> PI de potencia</span></p></body></html>"
               Position      [815, 90]
-            }
+            } 
             Annotation {
-              Name          "<html><body>\n<p><span style=\" font-size:10pt; font-weight:600; color:#"
-"00838f;\"> Referencia de corriente</span></p></body></html>"
+              Name          "<html><body>\n<p><span style=\" font-size:10pt; f"
+"ont-weight:600; color:#00838f;\"> Referencia de corriente</span></p></body></"
+"html>"
               Position      [1380, 90]
-            }
+            } 
             Annotation {
-              Name          "<html><body>\n<p><span style=\" font-size:10pt; font-weight:600; color:#"
-"c62828;\"> Control resonante</span></p></body></html>"
+              Name          "<html><body>\n<p><span style=\" font-size:10pt; f"
+"ont-weight:600; color:#c62828;\"> Control resonante</span></p></body></html>"
               Position      [1905, 180]
-            }
+            } 
             RectangleAnnotation {
-              Position      [515, 230]
-              Width         320
-              Height        310
-              CornerRadius  3
-              Thickness     2
-              PenColor      4278190080
-              PenAlpha      1
-              BrushColor    0
-              BrushAlpha    0
-            }
+              Position     [515, 230]
+              Width        320
+              Height       310
+              CornerRadius 3
+              Thickness    2
+              PenColor     4278190080
+              PenAlpha     1
+              BrushColor   0
+              BrushAlpha   0
+            } 
             RectangleAnnotation {
-              Position      [815, 230]
-              Width         260
-              Height        310
-              CornerRadius  3
-              Thickness     2
-              PenColor      4278190080
-              PenAlpha      1
-              BrushColor    0
-              BrushAlpha    0
-            }
+              Position     [815, 230]
+              Width        260
+              Height       310
+              CornerRadius 3
+              Thickness    2
+              PenColor     4278190080
+              PenAlpha     1
+              BrushColor   0
+              BrushAlpha   0
+            } 
             RectangleAnnotation {
-              Position      [1375, 225]
-              Width         320
-              Height        310
-              CornerRadius  3
-              Thickness     2
-              PenColor      4278190080
-              PenAlpha      1
-              BrushColor    0
-              BrushAlpha    0
-            }
+              Position     [1375, 225]
+              Width        320
+              Height       310
+              CornerRadius 3
+              Thickness    2
+              PenColor     4278190080
+              PenAlpha     1
+              BrushColor   0
+              BrushAlpha   0
+            } 
             RectangleAnnotation {
-              Position      [1910, 255]
-              Width         450
-              Height        190
-              CornerRadius  3
-              Thickness     2
-              PenColor      4278190080
-              PenAlpha      1
-              BrushColor    0
-              BrushAlpha    0
-            }
+              Position     [1910, 255]
+              Width        450
+              Height       190
+              CornerRadius 3
+              Thickness    2
+              PenColor     4278190080
+              PenAlpha     1
+              BrushColor   0
+              BrushAlpha   0
+            } 
           }
         }
         Component {
@@ -4684,12 +4705,18 @@ Plecs {
           SampleTime    "-1"
           CodeGenDiscretizationMethod "2"
           CodeGenTarget "Generic"
-          MaskDisplay   "Icon:line({-42, -18}, {-4, -4})\nIcon:line({-36, -24}, {4, 4})\nIcon:lin"
-"e({-30, -30, -12}, {-4, -20, -20})\nIcon:line({-12, -9, -3, 3, 9, 15, 18"
-"}, {-20, -26, -14, -26, -14, -26, -20})\nIcon:line({18, 60}, {-20, -20})"
-"\nIcon:line({-30, -30, 60}, {4, 20, 20})\nIcon:line({40, 40}, {-20, -4})"
-"\nIcon:line({32, 48}, {-4, -4})\nIcon:line({32, 48}, {4, 4})\nIcon:line("
-"{40, 40}, {4, 20})\nIcon:text(-30, 32, 'V_th')\nIcon:text(3, -6, 'R_th')"
+          MaskDisplay   "Icon:line({-42, -18}, {-4, -4})\n"
+"Icon:line({-36, -24}, {4, 4})\n"
+"Icon:line({-30, -30, -12}, {-4, -20, -20})\n"
+"Icon:line({-12, -9, -3, 3, 9, 15, 18}, {-20, -26, -14, -26, -14, -26, -20})\n"
+"Icon:line({18, 60}, {-20, -20})\n"
+"Icon:line({-30, -30, 60}, {4, 20, 20})\n"
+"Icon:line({40, 40}, {-20, -4})\n"
+"Icon:line({32, 48}, {-4, -4})\n"
+"Icon:line({32, 48}, {4, 4})\n"
+"Icon:line({40, 40}, {4, 20})\n"
+"Icon:text(-30, 32, 'V_th')\n"
+"Icon:text(3, -6, 'R_th')"
           MaskDisplayLang "2"
           MaskIconFrame on
           MaskIconOpaque off
@@ -5187,17 +5214,18 @@ Plecs {
           LabelPosition south
           Frame         [-15, -20; 15, 20]
           Location      [0, 71; 1710, 1036]
-          State         "AAAA/wAAAAD9AAAAAgAAAAEAAAAAAAAAAPwCAAAAA/sAAAAQAFoAbwBvAG0AQQByAGUAYQAA"
-"AAAA/////wAAAIAA////+wAAABQAUwBhAHYAZQBkAFYAaQBlAHcAcwAAAAAA/////wAAAGIA"
-"////+wAAAAwAVAByAGEAYwBlAHMAAAAAAP////8AAABiAP///wAAAAMAAAAAAAAAAPwBAAAA"
-"AfsAAAAUAEQAYQB0AGEAVwBpAGQAZwBlAHQAAAAAAP////8AAABEAP///wAABq4AAAOmAAAA"
-"BAAAAAQAAAAIAAAACPwAAAABAAAAAgAAAAEAAAAOAFQAbwBvAGwAQgBhAHIBAAAAAP////8A"
-"AAAAAAAAAA=="
+          State         "AAAA/wAAAAD9AAAAAgAAAAEAAAAAAAAAAPwCAAAAA/sAAAAQAFoAb"
+"wBvAG0AQQByAGUAYQAAAAAA/////wAAAIAA////+wAAABQAUwBhAHYAZQBkAFYAaQBlAHcAcwAAAA"
+"AA/////wAAAGIA////+wAAAAwAVAByAGEAYwBlAHMAAAAAAP////8AAABiAP///wAAAAMAAAAAAAA"
+"AAPwBAAAAAfsAAAAUAEQAYQB0AGEAVwBpAGQAZwBlAHQAAAAAAP////8AAABEAP///wAABq4AAAOm"
+"AAAABAAAAAQAAAAIAAAACPwAAAABAAAAAgAAAAEAAAAOAFQAbwBvAGwAQgBhAHIBAAAAAP////8AA"
+"AAAAAAAAA=="
           SavedViews    "AAAAAgAAAAA="
-          HeaderState   "{\"DefaultSecSize\":0,\"FirstSecSize\":152,\"Labels\":[],\"VisualIdxs\":"
-"[]}"
-          PlotPalettes  "AAAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
-"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+          HeaderState   "{\"DefaultSecSize\":0,\"FirstSecSize\":152,\"Labels\""
+":[],\"VisualIdxs\":[]}"
+          PlotPalettes  "AAAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+"AAAA=="
           Axes          "3"
           TimeRange     "0"
           ScrollingMode "1"
@@ -5241,10 +5269,10 @@ Plecs {
             BaselineValue 0
           }
           Fourier {
-            SingleXAxis   on
-            AxisLabel     "Frequency / Hz"
-            Scaling       0
-            PhaseDisplay  0
+            SingleXAxis       on
+            AxisLabel         "Frequency / Hz"
+            Scaling           0
+            PhaseDisplay      0
             ShowFourierLegend off
             Axis {
               Name          ""
@@ -5456,8 +5484,10 @@ Plecs {
       SampleTime    "-1"
       CodeGenDiscretizationMethod "2"
       CodeGenTarget "Generic"
-      MaskDisplay   "Icon:line({-40, -40, 40}, {-20, 18, 18})\nIcon:line({-40, -20, -20, 0, 0"
-", 20, 20, 38}, {8, 8, -6, -6, 14, 14, -16, -16})\nIcon:text(32, 6, 'P*')"
+      MaskDisplay   "Icon:line({-40, -40, 40}, {-20, 18, 18})\n"
+"Icon:line({-40, -20, -20, 0, 0, 20, 20, 38}, {8, 8, -6, -6, 14, 14, -16, -16}"
+")\n"
+"Icon:text(32, 6, 'P*')"
       MaskDisplayLang "2"
       MaskIconFrame on
       MaskIconOpaque off
@@ -5538,15 +5568,6 @@ Plecs {
           SrcTerminal   2
           DstComponent  "P_IC*"
           DstTerminal   1
-        }
-        Annotation {
-          Name          "<html><body><p><span style=\" font-size:10pt; font-weight:600; color:#E7"
-"7500;\">Consigna P_IC* (nivel superior)</span></p><p><span style=\" font"
-"-size:8pt; color:#37474F;\">perfil de ensayo t_ic1, P_IC1 (Initializatio"
-"n) &middot; P_IC &gt; 0: el IC entrega a la red</span></p><p><span style"
-"=\" font-size:8pt; color:#37474F;\">en una copia, cambiar P_IC1 por P_IC"
-"2 (o por otro perfil)</span></p></body></html>"
-          Position      [160, 30]
         }
       }
     }
@@ -8967,11 +8988,11 @@ Plecs {
           DstTerminal   1
         }
         Annotation {
-          Name          "<html><body><p><span style=\" font-size:10pt; font-weight:600; color:#78"
-"909C;\">Medici&oacute;n (promedio de un ciclo de 50 Hz)</span></p></body"
-"></html>"
+          Name          "<html><body><p><span style=\" font-size:10pt; font-we"
+"ight:600; color:#78909C;\">Medici&oacute;n (promedio de un ciclo de 50 Hz)</s"
+"pan></p></body></html>"
           Position      [230, -20]
-        }
+        } 
       }
     }
     Component {
@@ -11113,10 +11134,11 @@ Plecs {
           DstTerminal   1
         }
         Annotation {
-          Name          "<html><body><p><span style=\" font-size:10pt; font-weight:600; color:#78"
-"909C;\">Se&ntilde;ales que leen los scopes</span></p></body></html>"
+          Name          "<html><body><p><span style=\" font-size:10pt; font-we"
+"ight:600; color:#78909C;\">Se&ntilde;ales que leen los scopes</span></p></bod"
+"y></html>"
           Position      [230, 20]
-        }
+        } 
       }
     }
     Component {
@@ -11129,17 +11151,17 @@ Plecs {
       LabelPosition south
       Frame         [-15, -15; 15, 15]
       Location      [0, 71; 1710, 1036]
-      State         "AAAA/wAAAAD9AAAAAgAAAAEAAAAAAAAAAPwCAAAAA/sAAAAQAFoAbwBvAG0AQQByAGUAYQAA"
-"AAAA/////wAAAFgA////+wAAABQAUwBhAHYAZQBkAFYAaQBlAHcAcwAAAAAA/////wAAAGIA"
-"////+wAAAAwAVAByAGEAYwBlAHMAAAAAAP////8AAABiAP///wAAAAMAAAAAAAAAAPwBAAAA"
-"AfsAAAAUAEQAYQB0AGEAVwBpAGQAZwBlAHQAAAAAAP////8AAABEAP///wAABq4AAAOmAAAA"
-"BAAAAAQAAAAIAAAACPwAAAABAAAAAgAAAAEAAAAOAFQAbwBvAGwAQgBhAHIBAAAAAP////8A"
-"AAAAAAAAAA=="
+      State         "AAAA/wAAAAD9AAAAAgAAAAEAAAAAAAAAAPwCAAAAA/sAAAAQAFoAbwBvA"
+"G0AQQByAGUAYQAAAAAA/////wAAAFgA////+wAAABQAUwBhAHYAZQBkAFYAaQBlAHcAcwAAAAAA//"
+"///wAAAGIA////+wAAAAwAVAByAGEAYwBlAHMAAAAAAP////8AAABiAP///wAAAAMAAAAAAAAAAPw"
+"BAAAAAfsAAAAUAEQAYQB0AGEAVwBpAGQAZwBlAHQAAAAAAP////8AAABEAP///wAABq4AAAOmAAAA"
+"BAAAAAQAAAAIAAAACPwAAAABAAAAAgAAAAEAAAAOAFQAbwBvAGwAQgBhAHIBAAAAAP////8AAAAAA"
+"AAAAA=="
       SavedViews    "AAAAAgAAAAA="
-      HeaderState   "{\"DefaultSecSize\":0,\"FirstSecSize\":209,\"Labels\":[],\"VisualIdxs\":"
-"[]}"
-      PlotPalettes  "AAAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
-"AAAAAAAAAAAAAAAAAAA="
+      HeaderState   "{\"DefaultSecSize\":0,\"FirstSecSize\":209,\"Labels\":[],"
+"\"VisualIdxs\":[]}"
+      PlotPalettes  "AAAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
       Axes          "2"
       TimeRange     "0"
       ScrollingMode "1"
@@ -11172,10 +11194,10 @@ Plecs {
         BaselineValue 0
       }
       Fourier {
-        SingleXAxis   on
-        AxisLabel     "Frequency / Hz"
-        Scaling       0
-        PhaseDisplay  0
+        SingleXAxis       on
+        AxisLabel         "Frequency / Hz"
+        Scaling           0
+        PhaseDisplay      0
         ShowFourierLegend off
         Axis {
           Name          ""
@@ -11279,17 +11301,17 @@ Plecs {
       LabelPosition south
       Frame         [-15, -15; 15, 15]
       Location      [0, 71; 1710, 1036]
-      State         "AAAA/wAAAAD9AAAAAgAAAAEAAAAAAAAAAPwCAAAAA/sAAAAQAFoAbwBvAG0AQQByAGUAYQAA"
-"AAAA/////wAAAFgA////+wAAABQAUwBhAHYAZQBkAFYAaQBlAHcAcwAAAAAA/////wAAAGIA"
-"////+wAAAAwAVAByAGEAYwBlAHMAAAAAAP////8AAABiAP///wAAAAMAAAAAAAAAAPwBAAAA"
-"AfsAAAAUAEQAYQB0AGEAVwBpAGQAZwBlAHQAAAAAAP////8AAABEAP///wAABq4AAAOmAAAA"
-"BAAAAAQAAAAIAAAACPwAAAABAAAAAgAAAAEAAAAOAFQAbwBvAGwAQgBhAHIBAAAAAP////8A"
-"AAAAAAAAAA=="
+      State         "AAAA/wAAAAD9AAAAAgAAAAEAAAAAAAAAAPwCAAAAA/sAAAAQAFoAbwBvA"
+"G0AQQByAGUAYQAAAAAA/////wAAAFgA////+wAAABQAUwBhAHYAZQBkAFYAaQBlAHcAcwAAAAAA//"
+"///wAAAGIA////+wAAAAwAVAByAGEAYwBlAHMAAAAAAP////8AAABiAP///wAAAAMAAAAAAAAAAPw"
+"BAAAAAfsAAAAUAEQAYQB0AGEAVwBpAGQAZwBlAHQAAAAAAP////8AAABEAP///wAABq4AAAOmAAAA"
+"BAAAAAQAAAAIAAAACPwAAAABAAAAAgAAAAEAAAAOAFQAbwBvAGwAQgBhAHIBAAAAAP////8AAAAAA"
+"AAAAA=="
       SavedViews    "AAAAAgAAAAA="
-      HeaderState   "{\"DefaultSecSize\":0,\"FirstSecSize\":214,\"Labels\":[],\"VisualIdxs\":"
-"[]}"
-      PlotPalettes  "AAAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
-"AAAAAAAAAAAAAAAAAAA="
+      HeaderState   "{\"DefaultSecSize\":0,\"FirstSecSize\":214,\"Labels\":[],"
+"\"VisualIdxs\":[]}"
+      PlotPalettes  "AAAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
       Axes          "2"
       TimeRange     "0"
       ScrollingMode "1"
@@ -11322,10 +11344,10 @@ Plecs {
         BaselineValue 0
       }
       Fourier {
-        SingleXAxis   on
-        AxisLabel     "Frequency / Hz"
-        Scaling       0
-        PhaseDisplay  0
+        SingleXAxis       on
+        AxisLabel         "Frequency / Hz"
+        Scaling           0
+        PhaseDisplay      0
         ShowFourierLegend off
         Axis {
           Name          ""
@@ -11429,17 +11451,17 @@ Plecs {
       LabelPosition south
       Frame         [-15, -15; 15, 15]
       Location      [0, 71; 1710, 1036]
-      State         "AAAA/wAAAAD9AAAAAgAAAAEAAAAAAAAAAPwCAAAAA/sAAAAQAFoAbwBvAG0AQQByAGUAYQAA"
-"AAAA/////wAAAFgA////+wAAABQAUwBhAHYAZQBkAFYAaQBlAHcAcwAAAAAA/////wAAAGIA"
-"////+wAAAAwAVAByAGEAYwBlAHMAAAAAAP////8AAABiAP///wAAAAMAAAAAAAAAAPwBAAAA"
-"AfsAAAAUAEQAYQB0AGEAVwBpAGQAZwBlAHQAAAAAAP////8AAABEAP///wAABq4AAAOmAAAA"
-"BAAAAAQAAAAIAAAACPwAAAABAAAAAgAAAAEAAAAOAFQAbwBvAGwAQgBhAHIBAAAAAP////8A"
-"AAAAAAAAAA=="
+      State         "AAAA/wAAAAD9AAAAAgAAAAEAAAAAAAAAAPwCAAAAA/sAAAAQAFoAbwBvA"
+"G0AQQByAGUAYQAAAAAA/////wAAAFgA////+wAAABQAUwBhAHYAZQBkAFYAaQBlAHcAcwAAAAAA//"
+"///wAAAGIA////+wAAAAwAVAByAGEAYwBlAHMAAAAAAP////8AAABiAP///wAAAAMAAAAAAAAAAPw"
+"BAAAAAfsAAAAUAEQAYQB0AGEAVwBpAGQAZwBlAHQAAAAAAP////8AAABEAP///wAABq4AAAOmAAAA"
+"BAAAAAQAAAAIAAAACPwAAAABAAAAAgAAAAEAAAAOAFQAbwBvAGwAQgBhAHIBAAAAAP////8AAAAAA"
+"AAAAA=="
       SavedViews    "AAAAAgAAAAA="
-      HeaderState   "{\"DefaultSecSize\":0,\"FirstSecSize\":175,\"Labels\":[],\"VisualIdxs\":"
-"[]}"
-      PlotPalettes  "AAAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
-"AAAAAAAAAAAAAAAAAAA="
+      HeaderState   "{\"DefaultSecSize\":0,\"FirstSecSize\":175,\"Labels\":[],"
+"\"VisualIdxs\":[]}"
+      PlotPalettes  "AAAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
       Axes          "2"
       TimeRange     "0"
       ScrollingMode "1"
@@ -11472,10 +11494,10 @@ Plecs {
         BaselineValue 0
       }
       Fourier {
-        SingleXAxis   on
-        AxisLabel     "Frequency / Hz"
-        Scaling       0
-        PhaseDisplay  0
+        SingleXAxis       on
+        AxisLabel         "Frequency / Hz"
+        Scaling           0
+        PhaseDisplay      0
         ShowFourierLegend off
         Axis {
           Name          ""
@@ -11579,19 +11601,19 @@ Plecs {
       LabelPosition south
       Frame         [-15, -30; 15, 30]
       Location      [0, 71; 1710, 1036]
-      State         "AAAA/wAAAAD9AAAAAgAAAAEAAAAAAAAAAPwCAAAAA/sAAAAQAFoAbwBvAG0AQQByAGUAYQAA"
-"AAAA/////wAAANAA////+wAAABQAUwBhAHYAZQBkAFYAaQBlAHcAcwAAAAAA/////wAAAGIA"
-"////+wAAAAwAVAByAGEAYwBlAHMAAAAAAP////8AAABiAP///wAAAAMAAAAAAAAAAPwBAAAA"
-"AfsAAAAUAEQAYQB0AGEAVwBpAGQAZwBlAHQAAAAAAP////8AAABEAP///wAABq4AAAOmAAAA"
-"BAAAAAQAAAAIAAAACPwAAAABAAAAAgAAAAEAAAAOAFQAbwBvAGwAQgBhAHIBAAAAAP////8A"
-"AAAAAAAAAA=="
+      State         "AAAA/wAAAAD9AAAAAgAAAAEAAAAAAAAAAPwCAAAAA/sAAAAQAFoAbwBvA"
+"G0AQQByAGUAYQAAAAAA/////wAAANAA////+wAAABQAUwBhAHYAZQBkAFYAaQBlAHcAcwAAAAAA//"
+"///wAAAGIA////+wAAAAwAVAByAGEAYwBlAHMAAAAAAP////8AAABiAP///wAAAAMAAAAAAAAAAPw"
+"BAAAAAfsAAAAUAEQAYQB0AGEAVwBpAGQAZwBlAHQAAAAAAP////8AAABEAP///wAABq4AAAOmAAAA"
+"BAAAAAQAAAAIAAAACPwAAAABAAAAAgAAAAEAAAAOAFQAbwBvAGwAQgBhAHIBAAAAAP////8AAAAAA"
+"AAAAA=="
       SavedViews    "AAAAAgAAAAA="
-      HeaderState   "{\"DefaultSecSize\":0,\"FirstSecSize\":115,\"Labels\":[],\"VisualIdxs\":"
-"[]}"
-      PlotPalettes  "AAAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
-"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
-"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
-"AAA="
+      HeaderState   "{\"DefaultSecSize\":0,\"FirstSecSize\":115,\"Labels\":[],"
+"\"VisualIdxs\":[]}"
+      PlotPalettes  "AAAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+"AAAAAAAA="
       Axes          "5"
       TimeRange     "0"
       ScrollingMode "1"
@@ -11657,10 +11679,10 @@ Plecs {
         BaselineValue 0
       }
       Fourier {
-        SingleXAxis   on
-        AxisLabel     "Frequency / Hz"
-        Scaling       0
-        PhaseDisplay  0
+        SingleXAxis       on
+        AxisLabel         "Frequency / Hz"
+        Scaling           0
+        PhaseDisplay      0
         ShowFourierLegend off
         Axis {
           Name          ""
@@ -11899,18 +11921,18 @@ Plecs {
       LabelPosition south
       Frame         [-15, -25; 15, 25]
       Location      [0, 71; 1710, 1036]
-      State         "AAAA/wAAAAD9AAAAAgAAAAEAAAAAAAAAAPwCAAAAA/sAAAAQAFoAbwBvAG0AQQByAGUAYQAA"
-"AAAA/////wAAAKgA////+wAAABQAUwBhAHYAZQBkAFYAaQBlAHcAcwAAAAAA/////wAAAGIA"
-"////+wAAAAwAVAByAGEAYwBlAHMAAAAAAP////8AAABiAP///wAAAAMAAAAAAAAAAPwBAAAA"
-"AfsAAAAUAEQAYQB0AGEAVwBpAGQAZwBlAHQAAAAAAP////8AAABEAP///wAABq4AAAOmAAAA"
-"BAAAAAQAAAAIAAAACPwAAAABAAAAAgAAAAEAAAAOAFQAbwBvAGwAQgBhAHIBAAAAAP////8A"
-"AAAAAAAAAA=="
+      State         "AAAA/wAAAAD9AAAAAgAAAAEAAAAAAAAAAPwCAAAAA/sAAAAQAFoAbwBvA"
+"G0AQQByAGUAYQAAAAAA/////wAAAKgA////+wAAABQAUwBhAHYAZQBkAFYAaQBlAHcAcwAAAAAA//"
+"///wAAAGIA////+wAAAAwAVAByAGEAYwBlAHMAAAAAAP////8AAABiAP///wAAAAMAAAAAAAAAAPw"
+"BAAAAAfsAAAAUAEQAYQB0AGEAVwBpAGQAZwBlAHQAAAAAAP////8AAABEAP///wAABq4AAAOmAAAA"
+"BAAAAAQAAAAIAAAACPwAAAABAAAAAgAAAAEAAAAOAFQAbwBvAGwAQgBhAHIBAAAAAP////8AAAAAA"
+"AAAAA=="
       SavedViews    "AAAAAgAAAAA="
-      HeaderState   "{\"DefaultSecSize\":0,\"FirstSecSize\":183,\"Labels\":[],\"VisualIdxs\":"
-"[]}"
-      PlotPalettes  "AAAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
-"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
-"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+      HeaderState   "{\"DefaultSecSize\":0,\"FirstSecSize\":183,\"Labels\":[],"
+"\"VisualIdxs\":[]}"
+      PlotPalettes  "AAAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
       Axes          "4"
       TimeRange     "0"
       ScrollingMode "1"
@@ -11965,10 +11987,10 @@ Plecs {
         BaselineValue 0
       }
       Fourier {
-        SingleXAxis   on
-        AxisLabel     "Frequency / Hz"
-        Scaling       0
-        PhaseDisplay  0
+        SingleXAxis       on
+        AxisLabel         "Frequency / Hz"
+        Scaling           0
+        PhaseDisplay      0
         ShowFourierLegend off
         Axis {
           Name          ""
@@ -12675,24 +12697,24 @@ Plecs {
       DstTerminal   1
     }
     Annotation {
-      Name          "<html><body><p><span style=\" font-size:8pt; color:#455A64;\"><b>a</b></"
-"span></p></body></html>"
+      Name          "<html><body><p><span style=\" font-size:8pt; color:#455A6"
+"4;\"><b>a</b></span></p></body></html>"
       Position      [200, 388]
-    }
+    } 
     Annotation {
-      Name          "<html><body><p><span style=\" font-size:8pt; color:#455A64;\"><b>b</b></"
-"span></p></body></html>"
+      Name          "<html><body><p><span style=\" font-size:8pt; color:#455A6"
+"4;\"><b>b</b></span></p></body></html>"
       Position      [200, 448]
-    }
+    } 
     Annotation {
-      Name          "<html><body><p><span style=\" font-size:8pt; color:#455A64;\"><b>c</b></"
-"span></p></body></html>"
+      Name          "<html><body><p><span style=\" font-size:8pt; color:#455A6"
+"4;\"><b>c</b></span></p></body></html>"
       Position      [200, 508]
-    }
+    } 
     Annotation {
-      Name          "<html><body><p><span style=\" font-size:8pt; color:#455A64;\"><b>n</b></"
-"span></p></body></html>"
+      Name          "<html><body><p><span style=\" font-size:8pt; color:#455A6"
+"4;\"><b>n</b></span></p></body></html>"
       Position      [200, 588]
-    }
+    } 
   }
 }
